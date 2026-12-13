@@ -46,12 +46,14 @@ public final class NexoraNpc extends PluginBase implements Listener {
     private final Map<String, Skin> skinCache = new HashMap<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
     private Config data;
+    private FarmerQuests farmerQuests;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         for (String s : BUILTIN_SKINS) saveResource("skins/" + s, false);
         loadAll();
+        farmerQuests = new FarmerQuests(this);
         getServer().getPluginManager().registerEvents(this, this);
         // Respawn NPCs that were lost (restart, chunk unload, crash) and keep their heads turned to players.
         getServer().getScheduler().scheduleDelayedRepeatingTask(this, this::keepAlive, 40, 100);
@@ -234,6 +236,11 @@ public final class NexoraNpc extends PluginBase implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
+        if (command.getName().equalsIgnoreCase("farmerquests")) {
+            if (!(sender instanceof Player player)) { sender.sendMessage("Только для игрока."); return true; }
+            farmerQuests.open(player);
+            return true;
+        }
         if (!sender.hasPermission("nexora.npc.admin")) {
             sender.sendMessage("§cНет прав.");
             return true;
