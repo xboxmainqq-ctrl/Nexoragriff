@@ -51,8 +51,8 @@ public final class FarmerQuests {
         q("potato_1000","Овощи","potato","Картофельный король",1000,3200,110,"Сдай тысячу картофелин."),
         q("pumpkin_16","Овощи","pumpkin","Первые тыквы",16,180,12,"Выращивай и принеси тыквы."),
         q("pumpkin_64","Овощи","pumpkin","Тыквенный урожай",64,800,40,"Сдай 64 тыквы."),
-        q("melon_64","Овощи","melon","Сладкий урожай",64,700,35,"Принеси ломтики арбуза."),
-        q("melon_256","Овощи","melon","Арбузный сезон",256,2400,90,"Сдай 256 ломтиков арбуза."),
+        q("melon_64","Овощи","melon_slice","Сладкий урожай",64,700,35,"Принеси ломтики арбуза."),
+        q("melon_256","Овощи","melon_slice","Арбузный сезон",256,2400,90,"Сдай 256 ломтиков арбуза."),
         q("apple_32","Фрукты и ягоды","apple","Яблочный сбор",32,250,15,"Собери яблоки."),
         q("apple_128","Фрукты и ягоды","apple","Яблочный сад",128,1100,55,"Принеси большой запас яблок."),
         q("sweet_berries_64","Фрукты и ягоды","sweet_berries","Колючий урожай",64,300,18,"Собери сладкие ягоды."),
@@ -263,13 +263,15 @@ public final class FarmerQuests {
 
     /** Resolve both legacy and namespaced item identifiers used by Nukkit-MOT. */
     private Item template(Quest q) {
-        try {
-            Item item = Item.fromString(q.item);
-            if (item != null && item.getId() != Item.AIR) return item;
-        } catch (RuntimeException ignored) { }
+        // Use the same namespaced identifier format as NEXORA_Menus.
+        // On some Nukkit builds an unqualified alias can resolve to a legacy block.
         try {
             Item item = Item.fromString("minecraft:" + q.item);
-            if (item != null && item.getId() != Item.AIR) return item;
+            if (item != null && !item.isNull() && item.getId() != Item.AIR) return item;
+        } catch (RuntimeException ignored) { }
+        try {
+            Item item = Item.fromString(q.item);
+            if (item != null && !item.isNull() && item.getId() != Item.AIR) return item;
         } catch (RuntimeException ignored) { }
         return null;
     }
