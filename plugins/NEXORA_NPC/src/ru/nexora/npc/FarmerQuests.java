@@ -216,7 +216,7 @@ public final class FarmerQuests {
             player.sendMessage("§6✦ NEXORA §8» §cЭто задание уже выполнено.");
             return false;
         }
-        Item template = Item.fromString("minecraft:" + q.item);
+        Item template = template(q);
         if (template == null || template.getId() == Item.AIR) {
             player.sendMessage("§6✦ NEXORA §8» §cПредмет задания не найден: " + q.item);
             return false;
@@ -261,26 +261,56 @@ public final class FarmerQuests {
         return true;
     }
 
+    /** Resolve both legacy and namespaced item identifiers used by Nukkit-MOT. */
+    private Item template(Quest q) {
+        try {
+            Item item = Item.fromString(q.item);
+            if (item != null && item.getId() != Item.AIR) return item;
+        } catch (RuntimeException ignored) { }
+        try {
+            Item item = Item.fromString("minecraft:" + q.item);
+            if (item != null && item.getId() != Item.AIR) return item;
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
+
     private int count(Player player, Quest q) {
-        Item template = Item.fromString("minecraft:" + q.item);
-        if (template == null || template.getId() == Item.AIR) return 0;
+        Item template = template(q);
+        if (template == null) return 0;
         int total = 0;
-        for (Item item : player.getInventory().getContents().values()) {
-            if (item != null && item.getId() == template.getId() && item.getDamage() == template.getDamage()) total += item.getCount();
+        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+            Item item = player.getInventory().getItem(slot);
+            if (item != null && !item.isNull()
+                    && item.getId() == template.getId()
+                    && item.getDamage() == template.getDamage()) {
+                total += item.getCount();
+            }
         }
         return total;
     }
 
     private boolean remove(Player player, Item template, int amount) {
+        int available = 0;
+        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+            Item stack = player.getInventory().getItem(slot);
+            if (stack != null && !stack.isNull()
+                    && stack.getId() == template.getId()
+                    && stack.getDamage() == template.getDamage()) {
+                available += stack.getCount();
+            }
+        }
+        if (available < amount) return false;
+
         int left = amount;
         for (int slot = 0; slot < player.getInventory().getSize() && left > 0; slot++) {
             Item stack = player.getInventory().getItem(slot);
-            if (stack == null || stack.getId() != template.getId() || stack.getDamage() != template.getDamage()) continue;
+            if (stack == null || stack.isNull()
+                    || stack.getId() != template.getId()
+                    || stack.getDamage() != template.getDamage()) continue;
             int take = Math.min(left, stack.getCount());
             int remain = stack.getCount() - take;
-            if (remain <= 0) {
-                player.getInventory().setItem(slot, Item.get(Item.AIR));
-            } else {
+            if (remain <= 0) player.getInventory().setItem(slot, Item.get(Item.AIR));
+            else {
                 stack.setCount(remain);
                 player.getInventory().setItem(slot, stack);
             }
@@ -306,7 +336,7 @@ public final class FarmerQuests {
     }
 
     private String itemName(Quest q) {
-        Item item = Item.fromString("minecraft:" + q.item);
+        Item item = template(q);
         return item == null ? q.item : item.getName();
     }
 }
