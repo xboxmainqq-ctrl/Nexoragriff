@@ -5,6 +5,7 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.item.Item;
 import cn.nukkit.utils.Config;
 import cn.nukkit.utils.ConfigSection;
+import cn.nukkit.plugin.Plugin;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -51,7 +52,7 @@ final class ShopModule {
     }
 
     private record Good(String name, String description, int price, int count, boolean single, Item icon,
-                        Supplier<List<Item>> factory) {
+                        int itemId, int itemMeta, Supplier<List<Item>> factory) {
     }
 
     ShopModule(NEXORASurvival plugin) {
@@ -140,7 +141,7 @@ final class ShopModule {
             int pieces = gear.armorSet() ? 4 : 1;
             int price = raw.getInt("price", gear.price());
             Item icon = ChestIcons.numeric(gear.itemId(), 0);
-            return new Good(gear.name(), gear.description(), price, pieces, true, icon, () -> GearModule.createItems(gear));
+            return new Good(gear.name(), gear.description(), price, pieces, true, icon, -1, -1, () -> GearModule.createItems(gear));
         }
         int[] spec = parseItem(raw.getString("item", ""));
         if (spec == null) {
@@ -160,7 +161,7 @@ final class ShopModule {
         }
         int meta = spec[1];
         int id = spec[0];
-        return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon,
+        return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon, id, meta,
                 () -> List.of(Item.get(id, meta, count)));
     }
 
@@ -183,6 +184,48 @@ final class ShopModule {
         int[] spec = parseItem(text);
         Item icon = spec == null ? null : ChestIcons.numeric(spec[0], spec[1]);
         return ChestIcons.valid(icon) ? icon : ChestIcons.paper();
+    }
+
+    /**
+     * Seller is the source of truth for sell prices. Keep the shop's pack price at least 1.5x
+     * the corresponding seller value, so raising a Seller price automatically raises /shop too.
+     */
+    private int effectivePrice(Good good) {
+        if (good.itemId() < 0) {
+            return good.price();
+        }
+        int sellPrice = sellerPrice(good.itemId(), good.itemMeta());
+        if (sellPrice <= 0) {
+            return good.price();
+        }
+        long floor = (long) Math.ceil(sellPrice * 1.5d * good.count());
+        return (int) Math.min(Integer.MAX_VALUE, Math.max((long) good.price(), floor));
+    }
+
+    private int sellerPrice(int itemId, int meta) {
+        Plugin seller = plugin.getServer().getPluginManager().getPlugin("NEXORA_Seller");
+        if (seller == null) {
+            return 0;
+        }
+        ConfigSection categories = seller.getConfig().getSection("categories");
+        int exact = 0;
+        int anyMeta = 0;
+        for (String categoryId : categories.getKeys(false)) {
+            ConfigSection items = categories.getSection(categoryId).getSection("items");
+            for (String key : items.getKeys(false)) {
+                int[] spec = parseItem(key);
+                if (spec == null || spec[0] != itemId) {
+                    continue;
+                }
+                int price = items.getInt(key + ".price", 0);
+                if (key.indexOf(':') >= 0 && spec[1] == meta) {
+                    exact = Math.max(exact, price);
+                } else if (key.indexOf(':') < 0) {
+                    anyMeta = Math.max(anyMeta, price);
+                }
+            }
+        }
+        return exact > 0 ? exact : anyMeta;
     }
 
     // ------------------------------------------------------------------ pages
@@ -223,11 +266,12 @@ final class ShopModule {
         int first = view.page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && first + i < goods.size(); i++) {
             Good good = goods.get(first + i);
-            boolean afford = balance >= good.price();
+            int currentPrice = effectivePrice(good);
+            boolean afford = balance >= currentPrice;
             Item item = ChestIcons.make(good.icon(), good.name(),
                     "§7" + good.description(),
                     "§7В пачке: §f" + sizeText(good),
-                    "§7Цена: " + (afford ? "§e" : "§c") + fmt(good.price()) + " §6" + currency(),
+                    "§7Цена: " + (afford ? "§e" : "§c") + fmt(currentPrice) + " §6" + currency(),
                     "",
                     "§e▶ Нажми, чтобы выбрать");
             if (!good.single()) {
@@ -255,17 +299,18 @@ final class ShopModule {
         Section section = view.section;
         Good good = view.good;
         long balance = plugin.economy().balance(player.getUniqueId());
+        int currentPrice = effectivePrice(good);
         Item shown = ChestIcons.make(good.icon(), good.name(),
                 "§7" + good.description(),
                 "§7В пачке: §f" + sizeText(good),
-                "§7Цена пачки: §e" + fmt(good.price()) + " §6" + currency(),
+                "§7Цена пачки: §e" + fmt(currentPrice) + " §6" + currency(),
                 "§7Твой баланс: §f" + fmt(balance) + " §6" + currency());
         window.set(22, shown, null);
         int[] packs = good.single() ? new int[]{1} : PACKS;
         int[] spots = good.single() ? new int[]{31} : new int[]{29, 31, 33};
         for (int i = 0; i < packs.length; i++) {
             int pack = packs[i];
-            long total = (long) good.price() * pack;
+            long total = (long) currentPrice * pack;
             boolean afford = balance >= total;
             String what = good.single() ? "Купить" : "Купить ×" + pack;
             Item button = ChestIcons.make(afford ? ChestIcons.greenPane() : ChestIcons.redPane(),
@@ -303,7 +348,7 @@ final class ShopModule {
     // ------------------------------------------------------------------ buying
 
     private void buy(Player player, Good good, int packs) {
-        long total = (long) good.price() * packs;
+        long total = (long) effectivePrice(good) * packs;
         long balance = plugin.economy().balance(player.getUniqueId());
         if (balance < total) {
             player.sendMessage(PREFIX + "§cНе хватает монет. Нужно §e" + fmt(total) + "§c, у тебя §e" + fmt(balance) + "§c.");
