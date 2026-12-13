@@ -7,7 +7,7 @@ on:
       - '.github/workflows/build-nexora-seller.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: write
 jobs:
   build:
@@ -29,3 +29,13 @@ jobs:
           path: plugins/NEXORA_Seller/target/*.jar
           if-no-files-found: error
           retention-days: 90
+
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          cp plugins/NEXORA_Seller/target/NEXORA_Seller.jar dist/plugins/NEXORA_Seller.jar
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f dist/plugins/NEXORA_Seller.jar
+          git diff --cached --quiet || (git commit -m "Build NEXORA_Seller.jar [skip ci]" && git push)
