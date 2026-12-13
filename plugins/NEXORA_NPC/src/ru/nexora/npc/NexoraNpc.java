@@ -67,6 +67,20 @@ public final class NexoraNpc extends PluginBase implements Listener {
         for (Npc n : npcs.values()) despawn(n);
     }
 
+
+    /** Public bridge used by NEXORA_Menus to render and process the farmer chest GUI. */
+    public java.util.List<java.util.Map<String, Object>> farmerMenuRows(Player player) {
+        return farmerQuests == null ? java.util.Collections.emptyList() : farmerQuests.menuRows(player);
+    }
+
+    public int farmerMenuCompleted(Player player) {
+        return farmerQuests == null ? 0 : farmerQuests.menuCompleted(player);
+    }
+
+    public boolean farmerMenuClaim(Player player, String questId) {
+        return farmerQuests != null && farmerQuests.menuClaim(player, questId);
+    }
+
     // ---------- storage ----------
 
     /**
@@ -82,7 +96,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         addTypeIfMissing("auction", "&e&lАУКЦИОН", "&7Покупка и продажа между игроками", "ah", "auction.png");
         addTypeIfMissing("quests", "&2&lЗАДАНИЯ", "&7Выполняй и получай награды", "quests", "quests.png");
         addTypeIfMissing("arena", "&c&lАРЕНА", "&7Сражения с игроками", "arena", "arena.png");
-        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "farmerquests", "farmer.png");
+        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "menu farmer", "farmer.png");
         addTypeIfMissing("kits", "&6&lНАБОРЫ", "&7Стартовые и ежедневные киты", "kit", "kits.png");
         saveConfig();
     }
