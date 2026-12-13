@@ -8,7 +8,7 @@
 # и напишет об этом в консоль. Пять разделов на главной странице.
 # При обновлении плагина старый shop.yml сохраняется как shop-old-v<версия>.yml и заменяется (shop-version).
 
-shop-version: 9
+shop-version: 10
 
 sections:
   food:
@@ -24,9 +24,7 @@ sections:
       cake: {name: "§fТорт", desc: "Праздничная еда", item: "354", count: 1, price: 320}
       raw_chicken: {name: "§fСырая курица", desc: "Для приготовления", item: "365", count: 16, price: 100}
       raw_pork: {name: "§6Сырая свинина", desc: "Для приготовления", item: "319", count: 16, price: 140}
-      cooked_mutton: {name: "§6Жареная баранина", desc: "Сытная еда", item: "424", count: 16, price: 260}
       raw_rabbit: {name: "§fСырой кролик", desc: "Для приготовления", item: "411", count: 8, price: 90}
-      cooked_rabbit: {name: "§6Жареный кролик", desc: "Готовая еда", item: "412", count: 8, price: 190}
       beetroot_food: {name: "§cСвёкла", desc: "Урожай для еды", item: "457", count: 16, price: 160}
       cooked_chicken: {name: "§6Жареная курица", desc: "Сытная еда", item: "366", count: 16, price: 205}
       cooked_porkchop: {name: "§6Жареная свинина", desc: "Сытная еда", item: "320", count: 16, price: 260}
@@ -138,12 +136,10 @@ sections:
       bone_meal: {name: "§fКостная мука", desc: "Ускоряет рост растений", item: "351:15", count: 16, price: 135}
       water_bucket: {name: "§bВедро воды", desc: "Для полива и ферм", item: "325:8", count: 1, price: 270}
       beetroot: {name: "§cСвёкла", desc: "Урожай для еды и семян", item: "457", count: 16, price: 140}
-      beetroot_seeds: {name: "§aСемена свёклы", desc: "Посадка свёклы", item: "458", count: 16, price: 100}
       melon_slice: {name: "§aЛомтики арбуза", desc: "Урожай с арбузной фермы", item: "360", count: 32, price: 180}
       brown_mushroom: {name: "§6Коричневый гриб", desc: "Для грибной фермы", item: " brown_mushroom", count: 16, price: 120}
       red_mushroom: {name: "§cКрасный гриб", desc: "Для грибной фермы", item: " red_mushroom", count: 16, price: 120}
       cocoa_beans: {name: "§6Какао-бобы", desc: "Для какао-фермы", item: "351:3", count: 16, price: 180}
-      nether_wart: {name: "§cАдский нарост", desc: "Для ферм и зелий", item: "372", count: 8, price: 160}
       oak_sapling: {name: "§aСаженец дуба", desc: "Для древесной фермы", item: "6:0", count: 16, price: 100}
       acacia_sapling: {name: "§aСаженец акации", desc: "Для древесной фермы", item: "6:4", count: 16, price: 100}
       dark_oak_sapling: {name: "§8Саженец тёмного дуба", desc: "Для древесной фермы", item: "6:5", count: 16, price: 100}
