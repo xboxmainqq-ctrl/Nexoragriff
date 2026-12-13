@@ -70,19 +70,32 @@ public final class NexoraNpc extends PluginBase implements Listener {
     // ---------- storage ----------
 
     /**
-     * saveDefaultConfig() does not merge new defaults into an existing server config.
-     * Migrate older installations by adding the farmer type when it is missing.
+     * Existing installations keep their old config.yml. Add every missing built-in
+     * type without overwriting settings that the server owner already customized.
      */
     private void ensureBuiltInTypes() {
-        ConfigSection farmer = getConfig().getSection("types.farmer");
-        if (farmer == null || farmer.isEmpty()) {
-            getConfig().set("types.farmer.title", "&a&lФЕРМЕР");
-            getConfig().set("types.farmer.subtitle", "&7Одноразовые задания за урожай");
-            getConfig().set("types.farmer.command", "farmerquests");
-            getConfig().set("types.farmer.skin", "farmer.png");
-            saveConfig();
-            getLogger().info("Добавлен тип NPC farmer в существующий config.yml.");
-        }
+        addTypeIfMissing("dshop", "&d&lДОНАТ-ШОП", "&7Скины, сферы, талисманы", "dshop", "donate.png");
+        addTypeIfMissing("seller", "&a&lСКУПЩИК", "&7Продай ресурсы за монеты", "seller", "seller.png");
+        addTypeIfMissing("shop", "&9&lМАГАЗИН", "&7Блоки и расходники", "menu shop", "shop.png");
+        addTypeIfMissing("teleporter", "&b&lТЕЛЕПОРТЕР", "&7Варпы и телепорты", "menu warps", "teleporter.png");
+        addTypeIfMissing("cases", "&6&lКЕЙСЫ", "&7Открой и испытай удачу", "cases", "cases.png");
+        addTypeIfMissing("auction", "&e&lАУКЦИОН", "&7Покупка и продажа между игроками", "ah", "auction.png");
+        addTypeIfMissing("quests", "&2&lЗАДАНИЯ", "&7Выполняй и получай награды", "quests", "quests.png");
+        addTypeIfMissing("arena", "&c&lАРЕНА", "&7Сражения с игроками", "arena", "arena.png");
+        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "farmerquests", "farmer.png");
+        addTypeIfMissing("kits", "&6&lНАБОРЫ", "&7Стартовые и ежедневные киты", "kit", "kits.png");
+        saveConfig();
+    }
+
+    private void addTypeIfMissing(String type, String title, String subtitle, String command, String skin) {
+        ConfigSection section = getConfig().getSection("types." + type);
+        if (section != null && !section.isEmpty()) return;
+        String path = "types." + type + ".";
+        getConfig().set(path + "title", title);
+        getConfig().set(path + "subtitle", subtitle);
+        getConfig().set(path + "command", command);
+        getConfig().set(path + "skin", skin);
+        getLogger().info("Добавлен отсутствующий тип NPC: " + type);
     }
 
     private void loadAll() {
