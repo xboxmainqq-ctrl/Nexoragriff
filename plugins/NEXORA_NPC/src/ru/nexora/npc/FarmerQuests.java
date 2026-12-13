@@ -239,6 +239,10 @@ public final class FarmerQuests {
         try {
             Method deposit = economy.getClass().getMethod("deposit", UUID.class, long.class);
             deposit.invoke(economy, player.getUniqueId(), q.coins);
+            int questIndex = QUESTS.indexOf(q);
+            boolean stageComplete = (questIndex + 1) % 8 == 0;
+            long stageBonus = stageComplete ? ((questIndex + 1) / 8) * 1000L : 0L;
+            if (stageBonus > 0) deposit.invoke(economy, player.getUniqueId(), stageBonus);
         } catch (ReflectiveOperationException ex) {
             // Return the items if the economy bridge is not compatible.
             player.getInventory().addItem(Item.get(template.getId(), template.getDamage(), q.amount));
@@ -247,11 +251,15 @@ public final class FarmerQuests {
             return false;
         }
         if (q.experience > 0) player.addExperience(q.experience);
+        int questIndex = QUESTS.indexOf(q);
+        boolean stageComplete = (questIndex + 1) % 8 == 0;
+        int stageBonusXp = stageComplete ? ((questIndex + 1) / 8) * 50 : 0;
+        if (stageBonusXp > 0) player.addExperience(stageBonusXp);
         progress.set("claimed." + player.getUniqueId() + "." + q.id, true);
         progress.save();
         player.sendMessage("§6✦ NEXORA §8» §aЗадание выполнено: §f" + q.title);
         player.sendMessage("§6✦ NEXORA §8» §e+" + q.coins + " монет §7и §a+" + q.experience + " опыта");
-        showQuest(player, q);
+        if (stageComplete) player.sendMessage("§6✦ NEXORA §8» §aЭтап " + ((questIndex + 1) / 8) + " завершён! Бонус: §6+" + (((questIndex + 1) / 8) * 1000L) + " монет §7и §a+" + stageBonusXp + " опыта");
         return true;
     }
 
