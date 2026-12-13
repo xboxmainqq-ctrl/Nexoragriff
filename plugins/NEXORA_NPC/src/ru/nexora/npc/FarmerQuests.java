@@ -224,7 +224,6 @@ public final class FarmerQuests {
         int have = count(player, q);
         if (have < q.amount) {
             player.sendMessage("§6✦ NEXORA §8» §cНе хватает предметов: " + have + "/" + q.amount);
-            showQuest(player, q);
             return false;
         }
         Plugin economy = plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
@@ -238,11 +237,10 @@ public final class FarmerQuests {
         }
         try {
             Method deposit = economy.getClass().getMethod("deposit", UUID.class, long.class);
-            deposit.invoke(economy, player.getUniqueId(), q.coins);
             int questIndex = QUESTS.indexOf(q);
             boolean stageComplete = (questIndex + 1) % 8 == 0;
             long stageBonus = stageComplete ? ((questIndex + 1) / 8) * 1000L : 0L;
-            if (stageBonus > 0) deposit.invoke(economy, player.getUniqueId(), stageBonus);
+            deposit.invoke(economy, player.getUniqueId(), q.coins + stageBonus);
         } catch (ReflectiveOperationException ex) {
             // Return the items if the economy bridge is not compatible.
             player.getInventory().addItem(Item.get(template.getId(), template.getDamage(), q.amount));
