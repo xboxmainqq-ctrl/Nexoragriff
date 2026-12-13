@@ -243,7 +243,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
     private void handleMenuSlot(Player player, FarmMenu menu, int slot) {
         FarmSession session = sessions.get(player.getUniqueId());
         if (session == null || session.menu != menu) return;
-        if (slot >= 10 && slot <= 14) {
+        if (slot >= 10 && slot <= 12) {
             String[] types = {"hoe", "can", "sickle"};
             Item item = createItem(types[slot - 10]);
             if (player.getInventory().canAddItem(item)) {
@@ -327,7 +327,14 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
                 player.sendMessage(PREFIX + "§eВ области 3×3 нет культур, которые можно ускорить.");
             }
         } else if (is(held, SICKLE)) {
-            if (harvestWheat(clicked, player)) { event.setCancelled(); player.sendMessage(PREFIX + "§6Урожай собран и пересажен."); }
+            event.setCancelled();
+            if (ownedRegionAt(player, clicked.getLevel(), clicked.getFloorX(), clicked.getFloorZ()) == null) {
+                player.sendMessage(PREFIX + "§cСерп работает только на твоём приватном участке.");
+                return;
+            }
+            if (harvestWheat(clicked, player)) {
+                player.sendMessage(PREFIX + "§6Урожай собран и пересажен.");
+            }
         }
     }
 
@@ -407,7 +414,13 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
         int id = crop.getId();
         if ((id != 59 && id != 141 && id != 142 && id != 244) || crop.getDamage() < (id == 244 ? 3 : 7)) return false;
         Item[] drops = crop.getDrops(Item.get(0));
-        if (drops != null && drops.length > 0) player.getInventory().addItem(drops);
+        if (drops != null && drops.length > 0) {
+            for (Item leftover : player.getInventory().addItem(drops)) {
+                if (leftover != null && !leftover.isNull()) {
+                    crop.getLevel().dropItem(player, leftover);
+                }
+            }
+        }
         crop.getLevel().setBlock(crop, Block.get(id, 0), true, true);
         return true;
     }
