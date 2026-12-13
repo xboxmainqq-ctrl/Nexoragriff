@@ -63,6 +63,9 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         if (!getConfig().getBoolean("join.enabled", true)) return;
         String rank = donorRank(player.getUniqueId());
         String message = getConfig().getString("join.messages." + rank, "");
+        if (message == null || message.isBlank()) {
+            message = getConfig().getString("join.messages.default", "§8[§a+§8] §f%player% §7зашёл на сервер NEXORA!");
+        }
         if (message != null && !message.isBlank()) {
             event.setJoinMessage(message
                 .replace("%player%", player.getName())
