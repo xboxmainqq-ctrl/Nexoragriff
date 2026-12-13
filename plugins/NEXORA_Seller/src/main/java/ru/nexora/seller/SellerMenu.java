@@ -22,7 +22,6 @@ final class SellerMenu extends ContainerInventory {
     private final Button[] buttons = new Button[SIZE];
     /** The department shown now, or null for the main page. */
     PriceBook.Category category;
-    boolean secretPage;
     int page;
 
     SellerMenu(NexoraSeller plugin, String title) {
