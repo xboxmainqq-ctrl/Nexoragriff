@@ -1,6 +1,6 @@
 # NEXORA_Seller 2.0 — самостоятельный список цен скупщика.
 # Цены указаны за 1 предмет. Они не ограничиваются конфигом NEXORA_Survival.
-config-version: 5
+config-version: 6
 
 economy:
   currency: "монет"
