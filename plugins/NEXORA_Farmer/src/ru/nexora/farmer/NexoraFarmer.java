@@ -35,6 +35,7 @@ public final class NexoraFarmer extends PluginBase {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateOldConfig();
         progress = new Config(new File(getDataFolder(), "progress.yml"), Config.YAML);
         try {
             loadQuests();
@@ -42,6 +43,22 @@ public final class NexoraFarmer extends PluginBase {
             getLogger().error("Не удалось прочитать config.yml фермера", e);
         }
         getLogger().info("Фермер: заданий " + quests.size());
+    }
+
+    /** An early build wrote milestones with numeric keys, which this server cannot read: replace such a config. */
+    private void migrateOldConfig() {
+        File cfg = new File(getDataFolder(), "config.yml");
+        try {
+            String text = java.nio.file.Files.readString(cfg.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+            if (text.matches("(?s).*\\n\\s+\\d+:\\s*\\d+\\s*\\n.*") || !text.contains("quests:")) {
+                java.nio.file.Files.move(cfg.toPath(), new File(getDataFolder(), "config-old.yml").toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                saveResource("config.yml", true);
+                getLogger().warning("Старый config.yml заменён новым (копия: config-old.yml).");
+            }
+        } catch (Exception e) {
+            getLogger().warning("Проверка config.yml не удалась: " + e);
+        }
     }
 
     private void loadQuests() {
