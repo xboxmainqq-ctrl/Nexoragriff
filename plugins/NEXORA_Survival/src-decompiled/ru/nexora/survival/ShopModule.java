@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  */
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
-    private static final int CATALOG_VERSION = 3;
+    private static final int CATALOG_VERSION = 4;
     private static final int[] PACKS = {1, 5, 10};
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Where the sections stand on the main page: three rows of three. */
