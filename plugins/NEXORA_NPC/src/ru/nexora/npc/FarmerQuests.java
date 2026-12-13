@@ -228,7 +228,12 @@ final class FarmerQuests {
             if (stack == null || stack.getId() != template.getId() || stack.getDamage() != template.getDamage()) continue;
             int take = Math.min(left, stack.getCount());
             int remain = stack.getCount() - take;
-            player.getInventory().setItem(slot, remain <= 0 ? Item.get(Item.AIR) : (stack.setCount(remain), stack));
+            if (remain <= 0) {
+                player.getInventory().setItem(slot, Item.get(Item.AIR));
+            } else {
+                stack.setCount(remain);
+                player.getInventory().setItem(slot, stack);
+            }
             left -= take;
         }
         return left == 0;
