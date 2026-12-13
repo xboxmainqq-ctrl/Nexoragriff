@@ -51,6 +51,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        ensureBuiltInTypes();
         for (String s : BUILTIN_SKINS) saveResource("skins/" + s, false);
         loadAll();
         farmerQuests = new FarmerQuests(this);
@@ -67,6 +68,22 @@ public final class NexoraNpc extends PluginBase implements Listener {
     }
 
     // ---------- storage ----------
+
+    /**
+     * saveDefaultConfig() does not merge new defaults into an existing server config.
+     * Migrate older installations by adding the farmer type when it is missing.
+     */
+    private void ensureBuiltInTypes() {
+        ConfigSection farmer = getConfig().getSection("types.farmer");
+        if (farmer == null || farmer.isEmpty()) {
+            getConfig().set("types.farmer.title", "&a&lФЕРМЕР");
+            getConfig().set("types.farmer.subtitle", "&7Одноразовые задания за урожай");
+            getConfig().set("types.farmer.command", "farmerquests");
+            getConfig().set("types.farmer.skin", "farmer.png");
+            saveConfig();
+            getLogger().info("Добавлен тип NPC farmer в существующий config.yml.");
+        }
+    }
 
     private void loadAll() {
         for (Npc n : npcs.values()) despawn(n);
