@@ -4,7 +4,6 @@ version: "2.0.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Отдельный плагин скупщика ресурсов для NEXORA"
-depend: ["NEXORA_Survival"]
 commands:
   sell:
     description: Открыть меню скупщика или продать предметы
@@ -15,4 +14,4 @@ commands:
     aliases: ["sellmenu"]
   prices:
     description: Посмотреть цены скупщика
-    usage: "/prices"
+    usage: "/prices [страница]"
