@@ -6,6 +6,9 @@ on:
       - 'plugins/**'
       - '.github/workflows/build-audit-plugins.yml'
   workflow_dispatch:
+concurrency:
+  group: nexora-audit-safe-fixes-build
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: write
