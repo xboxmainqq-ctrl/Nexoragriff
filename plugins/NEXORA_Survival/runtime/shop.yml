@@ -8,7 +8,7 @@
 # и напишет об этом в консоль. Пять разделов на главной странице.
 # При обновлении плагина старый shop.yml сохраняется как shop-old-v<версия>.yml и заменяется (shop-version).
 
-shop-version: 6
+shop-version: 7
 
 sections:
   food:
@@ -48,6 +48,18 @@ sections:
       gold_block: {name: "§6Блок золота", desc: "Хранение золота", item: "41", count: 1, price: 235}
       diamond_block: {name: "§bАлмазный блок", desc: "Хранение алмазов", item: "57", count: 1, price: 1440}
       emerald_block: {name: "§aИзумрудный блок", desc: "Хранение изумрудов", item: "133", count: 1, price: 865}
+      coal_ore: {name: "§8Угольная руда", desc: "Руда для добычи угля", item: "16", count: 16, price: 260}
+      iron_ore: {name: "§fЖелезная руда", desc: "Руда для плавки", item: "15", count: 8, price: 280}
+      gold_ore: {name: "§6Золотая руда", desc: "Руда для плавки", item: "14", count: 8, price: 360}
+      lapis_ore: {name: "§9Лазуритовая руда", desc: "Руда с лазуритом", item: "21", count: 8, price: 300}
+      redstone_ore: {name: "§cРедстоуновая руда", desc: "Руда для механизмов", item: "73", count: 8, price: 320}
+      lit_redstone_ore: {name: "§cСветящаяся редстоуновая руда", desc: "Активированная руда", item: "74", count: 8, price: 360}
+      lapis_block: {name: "§9Блок лазурита", desc: "Хранение лазурита", item: "22", count: 4, price: 430}
+      redstone_block: {name: "§cБлок редстоуна", desc: "Для механизмов", item: "152", count: 4, price: 360}
+      quartz_ore: {name: "§fКварцевая руда", desc: "Руда Нижнего мира", item: "153", count: 8, price: 420}
+      quartz_block_ore: {name: "§fКварцевый блок", desc: "Декоративный минерал", item: "155", count: 8, price: 460}
+      nether_brick_item: {name: "§cНезерский кирпич", desc: "Материал Нижнего мира", item: " nether_brick", count: 8, price: 300}
+      glowstone_dust: {name: "§eСветопыль", desc: "Для светокамня и зелий", item: " glowstone_dust", count: 16, price: 280}
   blocks:
     title: "§7Блоки"
     hint: "Камень, дерево, стекло и всё для стройки"
@@ -106,6 +118,20 @@ sections:
       sapling_jungle: {name: "§aСаженец тропического дерева", desc: "Посадка дерева", item: "6:3", count: 8, price: 40}
       bone_meal: {name: "§fКостная мука", desc: "Ускоряет рост растений", item: "351:15", count: 16, price: 135}
       water_bucket: {name: "§bВедро воды", desc: "Для полива и ферм", item: "325:8", count: 1, price: 270}
+      beetroot: {name: "§cСвёкла", desc: "Урожай для еды и семян", item: " beetroot", count: 16, price: 140}
+      beetroot_seeds: {name: "§aСемена свёклы", desc: "Посадка свёклы", item: "458", count: 16, price: 100}
+      melon_slice: {name: "§aЛомтики арбуза", desc: "Урожай с арбузной фермы", item: "360", count: 32, price: 180}
+      brown_mushroom: {name: "§6Коричневый гриб", desc: "Для грибной фермы", item: " brown_mushroom", count: 16, price: 120}
+      red_mushroom: {name: "§cКрасный гриб", desc: "Для грибной фермы", item: " red_mushroom", count: 16, price: 120}
+      cocoa_beans: {name: "§6Какао-бобы", desc: "Для какао-фермы", item: "351:3", count: 16, price: 180}
+      nether_wart: {name: "§cАдский нарост", desc: "Для ферм и зелий", item: "372", count: 8, price: 160}
+      bamboo: {name: "§aБамбук", desc: "Быстрорастущая культура", item: " bamboo", count: 16, price: 160}
+      kelp: {name: "§2Ламинария", desc: "Для водных ферм", item: " kelp", count: 16, price: 140}
+      sweet_berries: {name: "§cСладкие ягоды", desc: "Урожай ягодного куста", item: " sweet_berries", count: 16, price: 180}
+      oak_sapling: {name: "§aСаженец дуба", desc: "Для древесной фермы", item: "6:0", count: 16, price: 100}
+      acacia_sapling: {name: "§aСаженец акации", desc: "Для древесной фермы", item: "6:4", count: 16, price: 100}
+      dark_oak_sapling: {name: "§8Саженец тёмного дуба", desc: "Для древесной фермы", item: "6:5", count: 16, price: 100}
+      vine: {name: "§2Лианы", desc: "Для джунглевых ферм", item: "106", count: 16, price: 140}
   misc:
     title: "§6Разное"
     hint: "Верстаки, печи, кровати и полезные мелочи"
@@ -131,3 +157,19 @@ sections:
       anvil: {name: "§7Наковальня", desc: "Для ремонта и переименования", item: "145", count: 1, price: 1500}
       ender_chest: {name: "§5Сундук Края", desc: "Личное хранилище везде", item: "130", count: 1, price: 3000}
       enchanting_table: {name: "§dСтол зачарований", desc: "Зачаровывать вещи", item: "116", count: 1, price: 5000}
+      brewing_stand: {name: "§dЗельеварка", desc: "Для приготовления зелий", item: "379", count: 1, price: 900}
+      cauldron: {name: "§7Котёл", desc: "Для хранения воды", item: "380", count: 1, price: 650}
+      ender_pearl: {name: "§5Жемчуг Края", desc: "Для перемещения", item: "368", count: 4, price: 900}
+      slime_ball: {name: "§aСгусток слизи", desc: "Для липких механизмов", item: "341", count: 8, price: 500}
+      string: {name: "§fНить", desc: "Для луков и механизмов", item: "287", count: 16, price: 220}
+      gunpowder: {name: "§8Порох", desc: "Для фейерверков и TNT", item: "289", count: 16, price: 350}
+      bone: {name: "§fКость", desc: "Для костной муки", item: "352", count: 16, price: 180}
+      leather: {name: "§6Кожа", desc: "Для книг и предметов", item: "334", count: 8, price: 260}
+      spider_eye: {name: "§5Паучий глаз", desc: "Ингредиент для зелий", item: "375", count: 8, price: 360}
+      rotten_flesh: {name: "§6Гнилая плоть", desc: "Трофей с зомби", item: "367", count: 16, price: 180}
+      feather: {name: "§fПеро", desc: "Для стрел и книг", item: "288", count: 16, price: 220}
+      blaze_powder: {name: "§6Огненный порошок", desc: "Ингредиент для зелий", item: "377", count: 8, price: 900}
+      blaze_rod: {name: "§6Огненный стержень", desc: "Трофей из Нижнего мира", item: "369", count: 4, price: 1200}
+      ghast_tear: {name: "§fСлеза гаста", desc: "Редкий ингредиент", item: "370", count: 2, price: 1400}
+      magma_cream: {name: "§cСгусток магмы", desc: "Для огнестойких зелий", item: "378", count: 4, price: 850}
+      ender_pearl_misc: {name: "§5Жемчуг Края", desc: "Трофей странника Края", item: "368", count: 4, price: 900}
