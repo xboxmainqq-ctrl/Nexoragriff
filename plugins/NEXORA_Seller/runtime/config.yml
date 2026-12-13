@@ -1,6 +1,6 @@
 # NEXORA_Seller — исходная версия с сундуком на 54 слота и пятью отделами.
 # Цены за один предмет; источник общих цен — economy.sell-prices в NEXORA_Survival.
-config-version: 16
+config-version: 17
 
 economy:
   currency: "монет"
