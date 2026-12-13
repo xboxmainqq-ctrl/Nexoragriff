@@ -50,7 +50,7 @@ import java.util.function.Predicate;
 public final class NexoraSeller extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Version of the config layout and price level; an older config is replaced (the old one is kept). */
-    private static final int CONFIG_VERSION = 4;
+    private static final int CONFIG_VERSION = 5;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<String, Item> icons = new HashMap<>();
