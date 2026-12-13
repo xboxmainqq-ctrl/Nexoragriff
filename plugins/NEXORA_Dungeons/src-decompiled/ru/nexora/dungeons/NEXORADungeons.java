@@ -122,6 +122,7 @@ implements Listener {
         int x;
         int x2;
         int x3;
+        int d2;
         int h;
         int z2;
         Level level = p.getLevel();
@@ -132,8 +133,8 @@ implements Listener {
         p.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7e\u0421\u0442\u0440\u043e\u044e \u0437\u0430\u0431\u0440\u043e\u0448\u0435\u043d\u043d\u0443\u044e \u0448\u0430\u0445\u0442\u0443... \u042d\u0442\u043e \u043c\u043e\u0436\u0435\u0442 \u0437\u0430\u043d\u044f\u0442\u044c \u043d\u0435\u0441\u043a\u043e\u043b\u044c\u043a\u043e \u0441\u0435\u043a\u0443\u043d\u0434.");
         for (int x4 = -24; x4 <= 24; ++x4) {
             for (z2 = -24; z2 <= 24; ++z2) {
-                double d2 = Math.sqrt(x4 * x4 + z2 * z2);
-                if (d2 > 24.0) continue;
+                double distance = Math.sqrt(x4 * x4 + z2 * z2);
+                if (distance > 24.0) continue;
                 int wx = cx + x4;
                 int wz = cz + z2;
                 for (int y = 0; y <= 9; ++y) {
@@ -141,7 +142,7 @@ implements Listener {
                 }
                 int floor = random.nextInt(100) < 13 ? 48 : (random.nextInt(100) < 10 ? 13 : 4);
                 this.put(level, wx, cy - 1, wz, floor, 0);
-                if (d2 >= 21.5) {
+                if (distance >= 21.5) {
                     int height = 7 + random.nextInt(3);
                     for (h = 0; h < height; ++h) {
                         int rock = random.nextInt(100) < 18 ? 48 : (random.nextBoolean() ? 1 : 4);
