@@ -51,14 +51,13 @@ public final class NexoraSeller extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Version of the config layout and price level; an older config is replaced (the old one is kept). */
     // Keep the five original departments and their shared legacy sell-price table.
-    private static final int CONFIG_VERSION = 11;
+    private static final int CONFIG_VERSION = 12;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<String, Item> icons = new HashMap<>();
     private final Pages pages = new Pages(this);
     private PriceBook book;
     private Plugin survival;
-    private Config balances;
     private String currency;
     private boolean debug;
     private boolean swapHalves;
@@ -71,7 +70,9 @@ public final class NexoraSeller extends PluginBase implements Listener {
         migrateOldConfig();
         survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (survival == null) {
-            balances = new Config(new File(getDataFolder(), "seller-balances.yml"), Config.YAML);
+            getLogger().error("NEXORA_Survival обязателен: скупщик отключён, отдельный баланс не создаётся.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
         }
         currency = survival != null
                 ? survival.getConfig().getString("economy.currency", getConfig().getString("economy.currency", "монет"))
@@ -107,9 +108,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
             removeWindowItems(player);
         }
         sessions.clear();
-        if (balances != null) {
-            balances.save();
-        }
     }
 
     // ------------------------------------------------------------------ price list
@@ -123,16 +121,18 @@ public final class NexoraSeller extends PluginBase implements Listener {
             return;
         }
         File file = new File(getDataFolder(), "config.yml");
-        File backup = new File(getDataFolder(), "config-old.yml");
-        if (backup.exists() && !backup.delete()) {
-            getLogger().warning("Скупщик: не удалось удалить прежний config-old.yml");
+        int oldVersion = getConfig().getInt("config-version", 1);
+        File backup = new File(getDataFolder(), "config-old-v" + oldVersion + ".yml");
+        int suffix = 2;
+        while (backup.exists()) {
+            backup = new File(getDataFolder(), "config-old-v" + oldVersion + "-" + suffix++ + ".yml");
         }
         if (file.exists() && !file.renameTo(backup)) {
             getLogger().warning("Скупщик: не удалось переименовать старый config.yml в config-old.yml");
         }
         saveResource("config.yml", true);
         reloadConfig();
-        getLogger().info("Скупщик: прежний config.yml сохранён как config-old.yml, создан новый (новые цены и список отделов).");
+        getLogger().info("Скупщик: прежний config.yml сохранён в отдельную резервную копию, создан новый (новые цены и список отделов).");
     }
 
     private void loadBook() {
@@ -254,10 +254,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
                 getLogger().error("Не удалось получить баланс из NEXORA_Survival", error);
             }
         }
-        if (balances == null) {
-            return 0;
-        }
-        return balances.getLong("balances." + id, getConfig().getLong("economy.start-balance", 100L));
+        return 0L;
     }
 
     private void deposit(Player player, long amount) {
@@ -270,11 +267,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
                 getLogger().error("Не удалось зачислить деньги в NEXORA_Survival", error);
             }
         }
-        if (balances != null) {
-            balances.set("balances." + id, balance(id) + amount);
-            balances.set("names." + id, player.getName());
-            balances.save();
-        }
+        // The only wallet is owned by NEXORA_Survival; never create a Seller-local balance.
     }
 
     // ------------------------------------------------------------------ selling

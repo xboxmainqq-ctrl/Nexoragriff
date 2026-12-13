@@ -1,6 +1,6 @@
 # NEXORA_Seller — исходная версия с сундуком на 54 слота и пятью отделами.
 # Цены за один предмет; источник общих цен — economy.sell-prices в NEXORA_Survival.
-config-version: 11
+config-version: 12
 
 economy:
   currency: "монет"
@@ -75,7 +75,7 @@ categories:
       "103": {name: "Арбузный блок", price: 4}
 
   drops:
-    title: "§l§cДОБЫЧА"
+    title: "§l§6РАЗНОЕ"
     description: "Предметы с мобов и существ"
     icon: "289"
     items:

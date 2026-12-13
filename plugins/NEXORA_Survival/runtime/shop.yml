@@ -3,15 +3,12 @@
 # Раздел: title, hint, icon (id или id:мета для иконки на главной странице), goods.
 # Товар-предмет: name, desc, item ("id" или "id:мета"), count (штук в пачке), price (за пачку),
 #   single: true - одна кнопка покупки вместо пачек x1/x5/x10 (для дорогих предметов).
-# Товар-экипировка: gear: "id" (оружие и инструменты из NEXORA_Survival);
-#   цена берётся у самой экипировки, price здесь её переопределяет.
-#
 # Магазин не продаёт предмет дешевле, чем 1,5 цены его скупки (economy.sell-prices в config.yml),
 # иначе можно было бы купить дёшево и продать скупщику дороже; такую цену плагин поднимет сам
-# и напишет об этом в консоль. Максимум 9 разделов на главную страницу.
-# При обновлении плагина старый shop.yml сохраняется как shop-old.yml и заменяется (shop-version).
+# и напишет об этом в консоль. Пять разделов на главной странице.
+# При обновлении плагина старый shop.yml сохраняется как shop-old-v<версия>.yml и заменяется (shop-version).
 
-shop-version: 5
+shop-version: 6
 
 sections:
   food:
@@ -33,7 +30,24 @@ sections:
       steak: {name: "§6Стейк", desc: "Самая сытная еда", item: "364", count: 16, price: 310}
       golden_carrot: {name: "§eЗолотая морковь", desc: "Сытная и долго не кончается", item: "396", count: 8, price: 310}
       golden_apple: {name: "§eЗолотое яблоко", desc: "Редкая еда для PvP", item: "322", count: 2, price: 385}
-
+  ores:
+    title: "§bРуды"
+    hint: "Уголь, слитки, алмазы и редкие минералы"
+    icon: "264"
+    goods:
+      iron: {name: "§fЖелезный слиток", desc: "Материал для крафта", item: "265", count: 16, price: 310}
+      gold: {name: "§6Золотой слиток", desc: "Материал для крафта", item: "266", count: 8, price: 205}
+      diamond: {name: "§bАлмаз", desc: "Ценный ресурс", item: "264", count: 4, price: 640}
+      emerald: {name: "§aИзумруд", desc: "Ценный ресурс", item: "388", count: 4, price: 385}
+      coal: {name: "§8Уголь", desc: "Топливо для печи", item: "263", count: 32, price: 205}
+      charcoal: {name: "§8Древесный уголь", desc: "Топливо для печи", item: "263:1", count: 32, price: 205}
+      redstone: {name: "§cКрасная пыль", desc: "Для механизмов", item: "331", count: 32, price: 105}
+      lapis: {name: "§9Лазурит", desc: "Для зачарования и краски", item: "351:4", count: 16, price: 155}
+      quartz: {name: "§fНезерский кварц", desc: "Для механизмов и декора", item: "406", count: 16, price: 205}
+      iron_block: {name: "§fБлок железа", desc: "Хранение железа", item: "42", count: 4, price: 695}
+      gold_block: {name: "§6Блок золота", desc: "Хранение золота", item: "41", count: 1, price: 235}
+      diamond_block: {name: "§bАлмазный блок", desc: "Хранение алмазов", item: "57", count: 1, price: 1440}
+      emerald_block: {name: "§aИзумрудный блок", desc: "Хранение изумрудов", item: "133", count: 1, price: 865}
   blocks:
     title: "§7Блоки"
     hint: "Камень, дерево, стекло и всё для стройки"
@@ -69,7 +83,6 @@ sections:
       netherrack: {name: "§cНезерак", desc: "Блок Нижнего мира", item: "87", count: 32, price: 105}
       end_stone: {name: "§eЭндерняк", desc: "Блок Края", item: "121", count: 16, price: 205}
       obsidian: {name: "§5Обсидиан", desc: "Прочный блок для баз", item: "49", count: 16, price: 410}
-
   farm:
     title: "§aФерма"
     hint: "Семена, урожай и всё для грядок"
@@ -93,71 +106,6 @@ sections:
       sapling_jungle: {name: "§aСаженец тропического дерева", desc: "Посадка дерева", item: "6:3", count: 8, price: 40}
       bone_meal: {name: "§fКостная мука", desc: "Ускоряет рост растений", item: "351:15", count: 16, price: 135}
       water_bucket: {name: "§bВедро воды", desc: "Для полива и ферм", item: "325:8", count: 1, price: 270}
-
-  resources:
-    title: "§dРесурсы"
-    hint: "Руды, самоцветы и материалы для крафта"
-    icon: "264"
-    goods:
-      iron: {name: "§fЖелезный слиток", desc: "Материал для крафта", item: "265", count: 16, price: 310}
-      gold: {name: "§6Золотой слиток", desc: "Материал для крафта", item: "266", count: 8, price: 205}
-      diamond: {name: "§bАлмаз", desc: "Ценный ресурс", item: "264", count: 4, price: 640}
-      emerald: {name: "§aИзумруд", desc: "Ценный ресурс", item: "388", count: 4, price: 385}
-      coal: {name: "§8Уголь", desc: "Топливо для печи", item: "263", count: 32, price: 205}
-      charcoal: {name: "§8Древесный уголь", desc: "Топливо для печи", item: "263:1", count: 32, price: 205}
-      redstone: {name: "§cКрасная пыль", desc: "Для механизмов", item: "331", count: 32, price: 105}
-      lapis: {name: "§9Лазурит", desc: "Для зачарования и краски", item: "351:4", count: 16, price: 155}
-      quartz: {name: "§fНезерский кварц", desc: "Для механизмов и декора", item: "406", count: 16, price: 205}
-      string: {name: "§fНить", desc: "Для крафта", item: "287", count: 16, price: 105}
-      gunpowder: {name: "§7Порох", desc: "Для крафта", item: "289", count: 16, price: 155}
-      leather: {name: "§6Кожа", desc: "Для крафта", item: "334", count: 16, price: 155}
-      feather: {name: "§fПеро", desc: "Для стрел", item: "288", count: 16, price: 105}
-      bone: {name: "§fКость", desc: "Для крафта", item: "352", count: 16, price: 55}
-      slime: {name: "§aСлизь", desc: "Для механизмов", item: "341", count: 8, price: 105}
-      glowstone_dust: {name: "§eСветящаяся пыль", desc: "Для зелий", item: "348", count: 16, price: 105}
-      blaze_rod: {name: "§6Огненный стержень", desc: "Для зелий и топлива", item: "369", count: 4, price: 195}
-      ender_pearl: {name: "§5Жемчуг Края", desc: "Для перемещения", item: "368", count: 4, price: 320}
-      iron_block: {name: "§fБлок железа", desc: "Хранение железа", item: "42", count: 4, price: 695}
-      gold_block: {name: "§6Блок золота", desc: "Хранение золота", item: "41", count: 1, price: 235}
-      diamond_block: {name: "§bАлмазный блок", desc: "Хранение алмазов", item: "57", count: 1, price: 1440}
-      emerald_block: {name: "§aИзумрудный блок", desc: "Хранение изумрудов", item: "133", count: 1, price: 865}
-
-  tools:
-    title: "§eИнструменты"
-    hint: "Кирки, топоры, лопаты и другое"
-    icon: "278"
-    goods:
-      stone_pickaxe: {gear: "stone_pickaxe"}
-      iron_pickaxe: {gear: "iron_pickaxe"}
-      diamond_pickaxe: {gear: "diamond_pickaxe"}
-      stone_axe: {gear: "stone_axe"}
-      iron_axe: {gear: "iron_axe"}
-      diamond_axe: {gear: "diamond_axe"}
-      stone_shovel: {gear: "stone_shovel"}
-      iron_shovel: {gear: "iron_shovel"}
-      diamond_shovel: {gear: "diamond_shovel"}
-      iron_hoe: {gear: "iron_hoe"}
-      diamond_hoe: {gear: "diamond_hoe"}
-      shears: {gear: "shears"}
-      fishing_rod: {gear: "fishing_rod"}
-      flint_steel: {gear: "flint_steel"}
-
-  weapons:
-    title: "§cОружие"
-    hint: "Мечи, топоры, луки и особое оружие"
-    icon: "276"
-    goods:
-      gold_dagger: {gear: "gold_dagger"}
-      hunter_bow: {gear: "hunter_bow"}
-      diamond_edge: {gear: "diamond_edge"}
-      war_axe: {gear: "war_axe"}
-      arcane_staff: {gear: "arcane_staff"}
-      assassin_dagger: {gear: "assassin_dagger"}
-      blood_blade: {gear: "blood_blade"}
-      frost_sword: {gear: "frost_sword"}
-      thunder_hammer: {gear: "thunder_hammer"}
-      arrows: {name: "§fСтрелы", desc: "Для лука", item: "262", count: 32, price: 105}
-
   misc:
     title: "§6Разное"
     hint: "Верстаки, печи, кровати и полезные мелочи"

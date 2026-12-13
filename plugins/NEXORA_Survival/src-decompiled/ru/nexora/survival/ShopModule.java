@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  */
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
-    private static final int CATALOG_VERSION = 5;
+    private static final int CATALOG_VERSION = 6;
     /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
     private static final double MIN_MARKUP = 1.5;
     private static final int[] PACKS = {1, 5, 10};
@@ -30,11 +30,12 @@ final class ShopModule {
     /** Where the sections stand on the main page: three rows of three. */
     private static final int[] SPOTS = {11, 13, 15, 20, 22, 24, 29, 31, 33};
     /** Layouts for fewer sections, so the main page stays tidy: 7 sections go 4 + 3, 8 go 4 + 4. */
+    private static final int[] SPOTS_5 = {10, 13, 16, 28, 31};
     private static final int[] SPOTS_7 = {10, 12, 14, 16, 20, 22, 24};
     private static final int[] SPOTS_8 = {10, 12, 14, 16, 28, 30, 32, 34};
 
     private static int[] spotsFor(int count) {
-        return count == 7 ? SPOTS_7 : count == 8 ? SPOTS_8 : SPOTS;
+        return count == 5 ? SPOTS_5 : count == 7 ? SPOTS_7 : count == 8 ? SPOTS_8 : SPOTS;
     }
     private static final int PER_PAGE = 45;
 
@@ -94,14 +95,16 @@ final class ShopModule {
         if (file.exists()) {
             Config existing = new Config(file, Config.YAML);
             if (existing.getInt("shop-version", 0) < CATALOG_VERSION) {
-                File backup = new File(plugin.getDataFolder(), "shop-old.yml");
-                if (backup.exists() && !backup.delete()) {
-                    plugin.getLogger().warning("Магазин: не удалось удалить прежний shop-old.yml");
+                int oldVersion = existing.getInt("shop-version", 0);
+                File backup = new File(plugin.getDataFolder(), "shop-old-v" + oldVersion + ".yml");
+                int suffix = 2;
+                while (backup.exists()) {
+                    backup = new File(plugin.getDataFolder(), "shop-old-v" + oldVersion + "-" + suffix++ + ".yml");
                 }
                 if (!file.renameTo(backup)) {
                     plugin.getLogger().warning("Магазин: не удалось сохранить старый shop.yml как shop-old.yml");
                 }
-                plugin.getLogger().info("Магазин: каталог обновлён, прежний shop.yml сохранён как shop-old.yml.");
+                plugin.getLogger().info("Магазин: каталог обновлён, прежний shop.yml сохранён в отдельную резервную копию.");
             }
         }
         plugin.saveResource("shop.yml", false);
