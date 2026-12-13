@@ -32,7 +32,7 @@ import java.util.*;
 public final class NexoraNpc extends PluginBase implements Listener {
 
     private static final String TAG = "nxnpc";
-    private static final String[] BUILTIN_SKINS = {"donate.png", "seller.png", "shop.png", "teleporter.png", "cases.png",
+    private static final String[] BUILTIN_SKINS = {"donate.png", "shop.png", "teleporter.png", "cases.png",
             "auction.png", "quests.png", "arena.png", "kits.png", "farmer_v2.png"};
 
     /** One saved NPC. */
@@ -94,7 +94,6 @@ public final class NexoraNpc extends PluginBase implements Listener {
      */
     private void ensureBuiltInTypes() {
         addTypeIfMissing("dshop", "&d&lДОНАТ-ШОП", "&7Скины, сферы, талисманы", "dshop", "donate.png");
-        addTypeIfMissing("seller", "&a&lСКУПЩИК", "&7Продай ресурсы за монеты", "seller", "seller.png");
         addTypeIfMissing("shop", "&9&lМАГАЗИН", "&7Блоки и расходники", "menu shop", "shop.png");
         addTypeIfMissing("teleporter", "&b&lТЕЛЕПОРТЕР", "&7Варпы и телепорты", "menu warps", "teleporter.png");
         addTypeIfMissing("cases", "&6&lКЕЙСЫ", "&7Открой и испытай удачу", "cases", "cases.png");
@@ -103,6 +102,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         addTypeIfMissing("arena", "&c&lАРЕНА", "&7Сражения с игроками", "arena", "arena.png");
         addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "farmer", "farmer_v2.png");
         addTypeIfMissing("kits", "&6&lНАБОРЫ", "&7Стартовые и ежедневные киты", "kit", "kits.png");
+        getConfig().remove("types.seller"); // Seller NPC belongs only to NEXORA_Seller; remove old type from existing configs.
         saveConfig();
     }
 
@@ -133,6 +133,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         reloadConfig();
         data = new Config(new File(getDataFolder(), "npcs.yml"), Config.YAML);
         ConfigSection root = data.getSection("npcs");
+        boolean removedSellerNpc = false;
         for (String id : root.getKeys(false)) {
             ConfigSection s = root.getSection(id);
             Npc n = new Npc();
@@ -141,6 +142,11 @@ public final class NexoraNpc extends PluginBase implements Listener {
             n.title = s.getString("title", "");
             n.subtitle = s.getString("subtitle", "");
             n.command = s.getString("command", "");
+            if (n.type.equalsIgnoreCase("seller") || n.command.equalsIgnoreCase("seller") || n.command.equalsIgnoreCase("sell")) {
+                data.remove("npcs." + id);
+                removedSellerNpc = true;
+                continue;
+            }
             if (n.command.equals("menu farmer")) n.command = "farmer"; // farmer quests are now a separate plugin
             n.skinFile = s.getString("skin", "donate.png");
             if (n.skinFile.equals("farmer.png")) n.skinFile = "farmer_v2.png"; // the old farmer skin file was broken
@@ -148,6 +154,10 @@ public final class NexoraNpc extends PluginBase implements Listener {
             n.x = s.getDouble("x"); n.y = s.getDouble("y"); n.z = s.getDouble("z");
             n.yaw = s.getDouble("yaw");
             npcs.put(id, n);
+        }
+        if (removedSellerNpc) {
+            data.save();
+            getLogger().info("Удалены старые NPC скупщика: теперь скупщик находится только в NEXORA_Seller.");
         }
     }
 
