@@ -460,7 +460,11 @@ public final class NexoraMenus extends PluginBase implements Listener {
         }
         session.lastClick = now;
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
-            if (player.isOnline() && session.current == menu) {
+            // Bedrock can send its close response immediately after a button transaction.
+            // That may clear session.current before this one-tick task runs. The click was
+            // already validated and cancelled above, so still execute its action; navigation
+            // will then open the requested page instead of leaving the player with a closed UI.
+            if (player.isOnline()) {
                 button.click().run(player);
             }
         }, 1);
