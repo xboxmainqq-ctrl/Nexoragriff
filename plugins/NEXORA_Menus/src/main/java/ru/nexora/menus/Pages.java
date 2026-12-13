@@ -86,7 +86,7 @@ final class Pages {
                 return () -> clans(player);
             case "farmer":
             case "фермер":
-                return () -> farmer(player, 0);
+                return () -> farmer(player, -1);
             case "donate":
             case "донат":
             case "privileges":
@@ -580,12 +580,18 @@ final class Pages {
 
     // ------------------------------------------------------------------ farmer
 
+    /** NEXORA_Farmer holds the quests; this window only draws them and starts the delivery. */
+    private Plugin farmerPlugin() {
+        Plugin farmer = plugin.getServer().getPluginManager().getPlugin("NEXORA_Farmer");
+        return farmer != null && farmer.isEnabled() ? farmer : null;
+    }
+
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> farmerRows(Player player) {
-        Plugin npc = plugin.getServer().getPluginManager().getPlugin("NEXORA_NPC");
-        if (npc == null || !npc.isEnabled()) return null;
+        Plugin farmer = farmerPlugin();
+        if (farmer == null) return null;
         try {
-            Object value = npc.getClass().getMethod("farmerMenuRows", Player.class).invoke(npc, player);
+            Object value = farmer.getClass().getMethod("menuRows", Player.class).invoke(farmer, player);
             return value instanceof List<?> ? (List<Map<String, Object>>) value : null;
         } catch (ReflectiveOperationException | RuntimeException error) {
             plugin.getLogger().warning("Farmer menu bridge: " + error);
@@ -593,34 +599,11 @@ final class Pages {
         }
     }
 
-    private int farmerCompleted(Player player) {
-        Plugin npc = plugin.getServer().getPluginManager().getPlugin("NEXORA_NPC");
-        if (npc == null || !npc.isEnabled()) return 0;
-        try {
-            Object value = npc.getClass().getMethod("farmerMenuCompleted", Player.class).invoke(npc, player);
-            return value instanceof Number n ? n.intValue() : 0;
-        } catch (ReflectiveOperationException | RuntimeException ignored) { return 0; }
-    }
-
-    private boolean farmerClaim(Player player, String id) {
-        Plugin npc = plugin.getServer().getPluginManager().getPlugin("NEXORA_NPC");
-        if (npc == null || !npc.isEnabled()) return false;
-        try {
-            Object value = npc.getClass().getMethod("farmerMenuClaim", Player.class, String.class)
-                    .invoke(npc, player, id);
-            return Boolean.TRUE.equals(value);
-        } catch (ReflectiveOperationException | RuntimeException error) {
-            plugin.getLogger().warning("Farmer claim bridge: " + error);
-            player.sendMessage("§cНе удалось сдать урожай. Проверь NEXORA_NPC.");
-            return false;
-        }
-    }
-
     private String farmerLast(Player player) {
-        Plugin npc = plugin.getServer().getPluginManager().getPlugin("NEXORA_NPC");
-        if (npc == null || !npc.isEnabled()) return "";
+        Plugin farmer = farmerPlugin();
+        if (farmer == null) return "";
         try {
-            Object value = npc.getClass().getMethod("farmerMenuLast", Player.class).invoke(npc, player);
+            Object value = farmer.getClass().getMethod("menuLast", Player.class).invoke(farmer, player);
             return value == null ? "" : String.valueOf(value);
         } catch (ReflectiveOperationException | RuntimeException ignored) { return ""; }
     }
@@ -635,48 +618,115 @@ final class Pages {
         return value instanceof Number n ? n.intValue() : 0;
     }
 
+    private boolean flag(Map<String, Object> row, String key) {
+        return Boolean.TRUE.equals(row.get(key));
+    }
+
+    /** A progress bar such as ▰▰▰▱▱▱ with the filled part in green. */
+    private String bar(long have, long need, int width) {
+        int filled = need <= 0 ? width : (int) Math.min(width, have * width / need);
+        return "§a" + "▰".repeat(filled) + "§8" + "▰".repeat(width - filled);
+    }
+
+    private Item cropIcon(Map<String, Object> row) {
+        try {
+            Item item = Item.get(number(row, "itemId"), number(row, "itemMeta"), 1);
+            if (item != null && !item.isNull()) return item;
+        } catch (RuntimeException ignored) { }
+        return Items.stack("minecraft:wheat", 296, 0);
+    }
+
+    /** Stage of the quest chain a row belongs to, with the stage name. */
+    private String stageLine(Map<String, Object> row) {
+        return "§7Этап §e" + text(row, "stage") + "§7/§e5 §8| §f" + text(row, "stageName");
+    }
+
+    /** The reward lines shared by the list and the detail window. */
+    private List<String> rewardLines(Map<String, Object> row) {
+        List<String> lines = new ArrayList<>();
+        lines.add("§6✦ Награда:");
+        lines.add("  §e" + coins(number(row, "coins")) + " §7монет");
+        lines.add("  §a" + number(row, "xp") + " §7опыта");
+        if (!text(row, "rewardText").isEmpty()) lines.add("  §b" + text(row, "rewardText"));
+        return lines;
+    }
+
     ChestMenu farmer(Player player, int page) {
         ChestMenu menu = window("Фермер");
         footer(menu, () -> main(player));
         List<Map<String, Object>> rows = farmerRows(player);
-        if (rows == null) {
-            header(menu, Items.chest(), "§a§lФермер", "§cNEXORA_NPC не найден или не поддерживает меню.");
+        if (rows == null || rows.isEmpty()) {
+            header(menu, Items.chest(), "§a§lФермер", "§cNEXORA_Farmer не найден или заданий нет.");
             return menu;
         }
-        int done = farmerCompleted(player);
-        header(menu, Items.stack("minecraft:hay_block", 170, 0), "§a§lФЕРМЕРСКАЯ ГИЛЬДИЯ",
-                "§7Прогресс: §a" + done + "§7/§f" + rows.size() + " заданий",
-                "§7Этап: §e" + Math.min(5, done / 8 + 1) + " §8| §7Каждые 8 заданий — новый этап",
-                "", "§8Зелёные доступны, серые закрыты");
+        int total = rows.size();
+        int done = 0;
+        Map<String, Object> current = null;
+        for (Map<String, Object> row : rows) {
+            if (flag(row, "claimed")) done++;
+            if (flag(row, "current")) current = row;
+        }
+        int pages = Math.max(1, (total + INNER.length - 1) / INNER.length);
+        int shown = page < 0 ? Math.min(pages - 1, done / INNER.length) : Math.min(page, pages - 1);
+
+        String last = farmerLast(player);
+        List<String> head = new ArrayList<>();
+        head.add("§7Прогресс: " + bar(done, total, 20) + " §f" + done + "§7/§f" + total);
+        head.add(current == null ? "§aВсе задания выполнены!" : stageLine(current));
+        head.add("");
+        head.add(current == null ? "§7Ты настоящая легенда полей." : "§7Сейчас: §e" + text(current, "title"));
+        head.add("§8Задания открываются по порядку,");
+        head.add("§8чем дальше, тем больше нужно и тем щедрее награда.");
+        if (!last.isEmpty()) { head.add(""); head.add("§7Последний результат:"); head.add("§f" + last); }
+        header(menu, Items.stack("minecraft:hay_block", 170, 0), "§a§l✦ ФЕРМЕРСКАЯ ГИЛЬДИЯ ✦", head.toArray(new String[0]));
+
         List<Button> buttons = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             String id = text(row, "id");
             String title = text(row, "title");
-            String category = text(row, "category");
-            int have = number(row, "have"), amount = number(row, "amount");
-            boolean claimed = Boolean.TRUE.equals(row.get("claimed"));
-            boolean unlocked = Boolean.TRUE.equals(row.get("unlocked"));
-            String state = claimed ? "§a✔ Выполнено" : !unlocked ? "§8🔒 Закрыто" : "§e" + Math.min(have, amount) + "/" + amount;
-            Item icon;
-            try { icon = Item.fromString("minecraft:" + text(row, "item")); }
-            catch (RuntimeException error) { icon = null; }
-            if (icon == null || icon.isNull()) icon = Items.stack("minecraft:wheat", 296, 0);
-            if (claimed) icon = Items.stack("minecraft:lime_dye", 351, 10);
-            if (!unlocked && !claimed) icon = Items.barrier();
-            Item button = Items.make(icon, (claimed ? "§a" : unlocked ? "§f" : "§8") + title,
-                    "§7Категория: §f" + category, "§7Прогресс: " + state,
-                    "§7Награда: §6" + text(row, "coins") + " монет",
-                    "", unlocked && !claimed ? "§eНажми, чтобы открыть задание" : "§8Недоступно");
-            buttons.add(new Button(button, unlocked && !claimed
-                    ? p -> plugin.go(p, () -> farmerQuest(p, id)) : null));
+            int amount = number(row, "amount");
+            int index = number(row, "index") + 1;
+            if (flag(row, "claimed")) {
+                Item icon = Items.stack("minecraft:lime_stained_glass_pane", 160, 5);
+                buttons.add(new Button(Items.make(icon, "§a§l✔ §a" + title,
+                        "§8Задание " + index + "/" + total, stageLine(row), "", "§aВыполнено"), null));
+            } else if (flag(row, "current")) {
+                int have = number(row, "have");
+                List<String> lore = new ArrayList<>();
+                lore.add("§8Задание " + index + "/" + total);
+                lore.add(stageLine(row));
+                lore.add("");
+                lore.add("§7Нужно сдать: §f" + amount + " §7× §f" + text(row, "itemName"));
+                lore.add("§7У тебя: " + (have >= amount ? "§a" : "§c") + have + "§7/§f" + amount);
+                lore.add(bar(have, amount, 14));
+                lore.add("");
+                lore.addAll(rewardLines(row));
+                lore.add("");
+                lore.add(have >= amount ? "§a§l▶ Нажми, чтобы сдать урожай" : "§e▶ Нажми, чтобы открыть задание");
+                Item icon = Items.glint(cropIcon(row));
+                buttons.add(new Button(Items.make(icon, "§e§l▶ " + title, lore.toArray(new String[0])),
+                        p -> plugin.go(p, () -> farmerQuest(p, id))));
+            } else {
+                List<String> lore = new ArrayList<>();
+                lore.add("§8Задание " + index + "/" + total);
+                lore.add(stageLine(row));
+                lore.add("");
+                lore.add("§7Нужно: §f" + amount + " §7× §f" + text(row, "itemName"));
+                lore.add("§7Награда: §e" + coins(number(row, "coins")) + " §7монет"
+                        + (text(row, "rewardText").isEmpty() ? "" : " §8+ §b" + text(row, "rewardText")));
+                lore.add("");
+                lore.add("§c🔒 Выполни предыдущие задания");
+                Item icon = Items.stack("minecraft:black_stained_glass_pane", 160, 15);
+                buttons.add(new Button(Items.make(icon, "§8🔒 " + title, lore.toArray(new String[0])), null));
+            }
         }
-        fill(menu, buttons, page, target -> farmer(player, target));
+        fill(menu, buttons, shown, target -> farmer(player, target));
         return menu;
     }
 
     private ChestMenu farmerQuest(Player player, String id) {
         ChestMenu menu = window("Задание фермера");
-        footer(menu, () -> farmer(player, 0));
+        footer(menu, () -> farmer(player, -1));
         List<Map<String, Object>> rows = farmerRows(player);
         Map<String, Object> row = null;
         if (rows != null) for (Map<String, Object> candidate : rows) {
@@ -687,30 +737,37 @@ final class Pages {
             return menu;
         }
         int have = number(row, "have"), amount = number(row, "amount");
-        boolean unlocked = Boolean.TRUE.equals(row.get("unlocked"));
-        boolean claimed = Boolean.TRUE.equals(row.get("claimed"));
-        header(menu, Items.stack("minecraft:hay_block", 170, 0), "§a§l" + text(row, "title"),
-                "§7Этап: §e" + text(row, "stage") + "§8/§75",
-                "§7" + text(row, "description"),
-                "", "§7Предметы: §f" + text(row, "item"),
-                "§7Нужно: §e" + amount + " §8| §7У тебя: §e" + have + "/" + amount,
-                "§7Награда: §6" + text(row, "coins") + " монет §8+ §a" + text(row, "xp") + " опыта",
-                "", claimed ? "§aЗадание уже выполнено" : !unlocked ? "§8Сначала выполни предыдущие задания" :
-                        have >= amount ? "§eУрожай готов к сдаче" : "§cСобери недостающий урожай",
-                "", "§7Последний результат: " + (farmerLast(player).isEmpty() ? "§8—" : farmerLast(player)));
-        if (!claimed && unlocked) {
-            menu.set(22, Items.make(Items.emerald(), have >= amount ? "§a§lСДАТЬ УРОЖАЙ" : "§e§lПРОВЕРИТЬ ЗАДАНИЕ",
-                    "§7Списание произойдёт только если", "§7в инвентаре есть весь урожай."),
+        boolean claimed = flag(row, "claimed");
+        boolean current = flag(row, "current");
+        String last = farmerLast(player);
+        header(menu, Items.glint(cropIcon(row)), "§a§l" + text(row, "title"),
+                stageLine(row), "", "§7" + text(row, "description"),
+                last.isEmpty() ? "" : "§7Последний результат: §f" + last);
+
+        menu.set(20, Items.make(cropIcon(row), "§f§lЧто нужно сдать",
+                "§e" + amount + " §7× §f" + text(row, "itemName"), "",
+                "§7У тебя: " + (have >= amount ? "§a" : "§c") + have + "§7/§f" + amount,
+                bar(have, amount, 16)), null);
+
+        if (claimed) {
+            menu.set(22, Items.make(Items.stack("minecraft:lime_dye", 351, 10), "§a§lВЫПОЛНЕНО"), null);
+        } else if (!current) {
+            menu.set(22, Items.make(Items.barrier(), "§8§lЗАКРЫТО", "§7Сначала выполни предыдущие задания"), null);
+        } else if (have >= amount) {
+            menu.set(22, Items.make(Items.emerald(), "§a§l✔ СДАТЬ УРОЖАЙ",
+                    "§7Будет списано: §e" + amount + " §7× §f" + text(row, "itemName"), "", "§eНажми, чтобы сдать"),
                     p -> {
-                        // Deliver outside the fake chest: close it, then NEXORA_NPC runs the delivery and shows a form.
+                        // Delivery runs outside the fake chest: the menu closes, NEXORA_Farmer delivers and reopens it.
                         plugin.getLogger().info("[Фермер] кнопка сдачи: " + p.getName() + " задание " + id);
                         plugin.run(p, "farmerdeliver " + id);
                     });
         } else {
-            menu.set(22, Items.make(claimed ? Items.stack("minecraft:lime_dye", 351, 10) : Items.barrier(),
-                    claimed ? "§a§lВЫПОЛНЕНО" : "§8§lЗАКРЫТО"), null);
+            menu.set(22, Items.make(Items.redstone(), "§c§lНЕ ХВАТАЕТ УРОЖАЯ",
+                    "§7Принеси ещё §e" + (amount - have) + " §7× §f" + text(row, "itemName")), null);
         }
-        menu.set(31, Items.make(Items.arrow(), "§e← К списку заданий"), p -> plugin.go(p, () -> farmer(p, 0)));
+
+        List<String> reward = rewardLines(row);
+        menu.set(24, Items.make(Items.gold(), reward.get(0), reward.subList(1, reward.size()).toArray(new String[0])), null);
         return menu;
     }
 

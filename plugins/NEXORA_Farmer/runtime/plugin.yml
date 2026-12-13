@@ -10,6 +10,9 @@ commands:
     description: Открыть фермерские задания
     usage: "/farmer"
     aliases: [fermer]
+  farmerdeliver:
+    description: Сдать текущее задание фермера (служебная команда меню)
+    usage: "/farmerdeliver <id>"
   farmeradmin:
     description: Служебные команды фермера
     usage: "/farmeradmin <reload|reset <ник>|check <id>>"

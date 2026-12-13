@@ -44,6 +44,17 @@ final class Items {
         return item;
     }
 
+    /** Gives an item the enchantment glint without a visible enchantment name (an unknown enchantment id). */
+    static Item glint(Item item) {
+        Item copy = item.clone();
+        CompoundTag tag = copy.hasCompoundTag() ? copy.getNamedTag() : new CompoundTag();
+        cn.nukkit.nbt.tag.ListTag<CompoundTag> ench = new cn.nukkit.nbt.tag.ListTag<>("ench");
+        ench.add(new CompoundTag().putShort("id", 255).putShort("lvl", 1));
+        tag.putList(ench);
+        copy.setNamedTag(tag);
+        return copy;
+    }
+
     static boolean isMarked(Item item) {
         return item != null && item.hasCompoundTag() && item.getNamedTag().contains(MARK);
     }

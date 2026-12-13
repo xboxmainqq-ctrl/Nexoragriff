@@ -11,9 +11,6 @@ commands:
   farmerquests:
     description: Открыть фермерские задания
     usage: "/farmerquests"
-  farmerdeliver:
-    description: Сдать урожай фермеру (служебная команда меню)
-    usage: "/farmerdeliver <id>"
 permissions:
   nexora.npc.admin:
     description: Создание и удаление NPC

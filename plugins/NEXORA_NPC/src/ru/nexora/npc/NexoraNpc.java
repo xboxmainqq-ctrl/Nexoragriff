@@ -308,11 +308,6 @@ public final class NexoraNpc extends PluginBase implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
-        if (command.getName().equalsIgnoreCase("farmerdeliver")) {
-            if (!(sender instanceof Player player) || a.length < 1) return true;
-            if (farmerQuests != null) farmerQuests.deliver(player, a[0]);
-            return true;
-        }
         if (command.getName().equalsIgnoreCase("farmerquests")) {
             if (!(sender instanceof Player player)) { sender.sendMessage("Только для игрока."); return true; }
             // Keep the legacy command, but route it to the new chest GUI.

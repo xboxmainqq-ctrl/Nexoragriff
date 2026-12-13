@@ -1,349 +1,308 @@
-# NEXORA_Farmer. Каждое задание можно выполнить один раз.
+# NEXORA_Farmer. Одна цепочка заданий: следующее открывается после выполнения предыдущего.
 # item: числовой id предмета, как в sell-prices NEXORA_Survival ("296") или "id:мета" ("351:3").
-# Если мета не указана, подходит любой предмет с этим id.
-# Награда выдаётся через экономику NEXORA_Survival.
-title: "&2&lФЕРМЕР"
-# Бонус за общее число выполненных заданий (одноразовый)
+# commands: команды от консоли после награды ({player} - ник игрока).
+config-version: 2
+# Бонус за каждые 8 выполненных заданий (одноразовый)
 milestones:
-  - {count: 5, coins: 5000}
-  - {count: 10, coins: 15000}
-  - {count: 20, coins: 40000}
-  - {count: 30, coins: 90000}
-  - {count: 40, coins: 200000}
+  - {count: 8, coins: 10000}
+  - {count: 16, coins: 30000}
+  - {count: 24, coins: 80000}
+  - {count: 32, coins: 200000}
+  - {count: 40, coins: 500000}
 quests:
-  - id: wheat_64
-    category: "Зерновые"
+  - id: q01
     item: "296"
-    title: "Первые колосья"
+    title: "Пшеница I"
     amount: 64
-    coins: 2000
+    coins: 4150
     xp: 10
-    description: "Собери первый урожай пшеницы."
-  - id: wheat_256
-    category: "Зерновые"
-    item: "296"
-    title: "Запасы пшеницы"
-    amount: 256
+    description: "Этап «Новичок». Принеси 64 шт. и получи награду."
+  - id: q02
+    item: "391"
+    title: "Морковь I"
+    amount: 80
+    coins: 5400
+    xp: 15
+    description: "Этап «Новичок». Принеси 80 шт. и получи награду."
+  - id: q03
+    item: "392"
+    title: "Картофель I"
+    amount: 96
+    coins: 6700
+    xp: 20
+    description: "Этап «Новичок». Принеси 96 шт. и получи награду."
+  - id: q04
+    item: "457"
+    title: "Свёкла I"
+    amount: 80
+    coins: 7150
+    xp: 25
+    description: "Этап «Новичок». Принеси 80 шт. и получи награду."
+  - id: q05
+    item: "338"
+    title: "Сахарный тростник I"
+    amount: 120
     coins: 9000
     xp: 30
-    description: "Большой запас пшеницы для амбара."
-  - id: wheat_1000
-    category: "Зерновые"
-    item: "296"
-    title: "Золотое поле"
-    amount: 1000
-    coins: 40000
-    xp: 100
-    description: "Тысяча единиц пшеницы."
-  - id: seeds_128
-    category: "Зерновые"
-    item: "295"
-    title: "Запас семян"
-    amount: 128
-    coins: 1500
-    xp: 12
-    description: "Семена для новых посевов."
-  - id: beet_64
-    category: "Зерновые"
-    item: "457"
-    title: "Свекольный урожай"
-    amount: 64
-    coins: 2500
-    xp: 15
-    description: "Собери свёклу."
-  - id: beet_256
-    category: "Зерновые"
-    item: "457"
-    title: "Свекольное поле"
-    amount: 256
-    coins: 11000
-    xp: 45
-    description: "Большой урожай свёклы."
-  - id: carrot_64
-    category: "Овощи"
-    item: "391"
-    title: "Морковный старт"
-    amount: 64
-    coins: 2300
-    xp: 12
-    description: "Собери морковь."
-  - id: carrot_256
-    category: "Овощи"
-    item: "391"
-    title: "Морковные запасы"
-    amount: 256
-    coins: 10000
-    xp: 40
-    description: "256 морковок."
-  - id: carrot_1000
-    category: "Овощи"
-    item: "391"
-    title: "Морковный магнат"
-    amount: 1000
-    coins: 42000
-    xp: 110
-    description: "Тысяча морковок."
-  - id: potato_64
-    category: "Овощи"
-    item: "392"
-    title: "Картофельный урожай"
-    amount: 64
-    coins: 2300
-    xp: 12
-    description: "Собери картофель."
-  - id: potato_256
-    category: "Овощи"
-    item: "392"
-    title: "Картофельные поля"
-    amount: 256
-    coins: 10000
-    xp: 40
-    description: "256 картофелин."
-  - id: potato_1000
-    category: "Овощи"
-    item: "392"
-    title: "Картофельный король"
-    amount: 1000
-    coins: 42000
-    xp: 110
-    description: "Тысяча картофелин."
-  - id: pumpkin_16
-    category: "Овощи"
-    item: "86"
-    title: "Первые тыквы"
-    amount: 16
-    coins: 2000
-    xp: 12
-    description: "Вырасти и принеси тыквы."
-  - id: pumpkin_64
-    category: "Овощи"
-    item: "86"
-    title: "Тыквенный урожай"
-    amount: 64
-    coins: 9500
-    xp: 40
-    description: "64 тыквы."
-  - id: melon_64
-    category: "Овощи"
+    description: "Этап «Новичок». Принеси 120 шт. и получи награду."
+    commands: ["give {player} iron_ingot 16"]
+    reward-text: "16 железных слитков"
+  - id: q06
     item: "360"
-    title: "Сладкий урожай"
-    amount: 64
-    coins: 2000
+    title: "Арбуз I"
+    amount: 136
+    coins: 9600
     xp: 35
-    description: "Ломтики арбуза."
-  - id: melon_256
-    category: "Овощи"
-    item: "360"
-    title: "Арбузный сезон"
-    amount: 256
-    coins: 8500
-    xp: 90
-    description: "256 ломтиков арбуза."
-  - id: apple_32
-    category: "Фрукты и ягоды"
-    item: "260"
-    title: "Яблочный сбор"
-    amount: 32
-    coins: 1800
-    xp: 15
-    description: "Собери яблоки."
-  - id: apple_128
-    category: "Фрукты и ягоды"
-    item: "260"
-    title: "Яблочный сад"
-    amount: 128
-    coins: 7500
-    xp: 55
-    description: "Большой запас яблок."
-  - id: berries_64
-    category: "Фрукты и ягоды"
-    item: "477"
-    title: "Колючий урожай"
-    amount: 64
-    coins: 3500
-    xp: 18
-    description: "Сладкие ягоды."
-  - id: berries_256
-    category: "Фрукты и ягоды"
-    item: "477"
-    title: "Ягодный сезон"
-    amount: 256
-    coins: 15000
-    xp: 60
-    description: "256 сладких ягод."
-  - id: cocoa_32
-    category: "Фрукты и ягоды"
-    item: "351:3"
-    title: "Какао-бобы"
-    amount: 32
-    coins: 2500
-    xp: 20
-    description: "Собери какао-бобы."
-  - id: cocoa_128
-    category: "Фрукты и ягоды"
-    item: "351:3"
-    title: "Какао-плантация"
-    amount: 128
-    coins: 10000
-    xp: 65
-    description: "128 какао-бобов."
-  - id: cane_64
-    category: "Растения"
-    item: "338"
-    title: "Сахарный тростник"
-    amount: 64
-    coins: 2500
-    xp: 16
-    description: "Собери тростник."
-  - id: cane_256
-    category: "Растения"
-    item: "338"
-    title: "Тростниковая плантация"
-    amount: 256
-    coins: 11000
-    xp: 55
-    description: "256 тростника."
-  - id: cactus_64
-    category: "Растения"
-    item: "81"
-    title: "Пустынный сбор"
-    amount: 64
-    coins: 3000
-    xp: 18
-    description: "Собери кактусы."
-  - id: cactus_256
-    category: "Растения"
-    item: "81"
-    title: "Кактусовая ферма"
-    amount: 256
-    coins: 12500
-    xp: 60
-    description: "256 кактусов."
-  - id: kelp_128
-    category: "Растения"
-    item: "335"
-    title: "Морская ферма"
-    amount: 128
-    coins: 3500
-    xp: 20
-    description: "Собери ламинарии."
-  - id: dried_kelp_64
-    category: "Растения"
-    item: "464"
-    title: "Сушёные водоросли"
-    amount: 64
-    coins: 4500
-    xp: 25
-    description: "Высуши и принеси водоросли."
-  - id: brown_32
-    category: "Грибы"
-    item: "39"
-    title: "Бурые грибы"
-    amount: 32
-    coins: 2800
-    xp: 18
-    description: "Собери бурые грибы."
-  - id: red_32
-    category: "Грибы"
-    item: "40"
-    title: "Красные грибы"
-    amount: 32
-    coins: 2800
-    xp: 18
-    description: "Собери красные грибы."
-  - id: brown_128
-    category: "Грибы"
-    item: "39"
-    title: "Грибная ферма"
-    amount: 128
-    coins: 12000
-    xp: 55
-    description: "128 бурых грибов."
-  - id: red_128
-    category: "Грибы"
-    item: "40"
-    title: "Красная грибница"
-    amount: 128
-    coins: 12000
-    xp: 55
-    description: "128 красных грибов."
-  - id: wart_32
-    category: "Редкие культуры"
-    item: "372"
-    title: "Незерский урожай"
-    amount: 32
-    coins: 5500
-    xp: 30
-    description: "Незерский нарост."
-  - id: wart_128
-    category: "Редкие культуры"
-    item: "372"
-    title: "Мастер Незера"
-    amount: 128
-    coins: 22000
-    xp: 90
-    description: "128 незерских наростов."
-  - id: chorus_16
-    category: "Редкие культуры"
-    item: "432"
-    title: "Плод Края"
-    amount: 16
-    coins: 7000
+    description: "Этап «Новичок». Принеси 136 шт. и получи награду."
+  - id: q07
+    item: "86"
+    title: "Тыква I"
+    amount: 72
+    coins: 17300
     xp: 40
-    description: "Плоды хоруса."
-  - id: chorus_64
-    category: "Редкие культуры"
+    description: "Этап «Новичок». Принеси 72 шт. и получи награду."
+  - id: q08
+    item: "260"
+    title: "Яблоко I"
+    amount: 80
+    coins: 18400
+    xp: 45
+    description: "Этап «Новичок». Принеси 80 шт. и получи награду."
+  - id: q09
+    item: "351:3"
+    title: "Какао-бобы I"
+    amount: 88
+    coins: 19550
+    xp: 50
+    description: "Этап «Земледелец». Принеси 88 шт. и получи награду."
+  - id: q10
+    item: "81"
+    title: "Кактус I"
+    amount: 144
+    coins: 20750
+    xp: 55
+    description: "Этап «Земледелец». Принеси 144 шт. и получи награду."
+    commands: ["give {player} gold_ingot 16"]
+    reward-text: "16 золотых слитков"
+  - id: q11
+    item: "477"
+    title: "Ягоды I"
+    amount: 104
+    coins: 22050
+    xp: 60
+    description: "Этап «Земледелец». Принеси 104 шт. и получи награду."
+  - id: q12
+    item: "39"
+    title: "Бурые грибы I"
+    amount: 112
+    coins: 23400
+    xp: 65
+    description: "Этап «Земледелец». Принеси 112 шт. и получи награду."
+  - id: q13
+    item: "40"
+    title: "Красные грибы I"
+    amount: 120
+    coins: 24850
+    xp: 70
+    description: "Этап «Земледелец». Принеси 120 шт. и получи награду."
+  - id: q14
+    item: "335"
+    title: "Ламинария I"
+    amount: 248
+    coins: 26400
+    xp: 75
+    description: "Этап «Земледелец». Принеси 248 шт. и получи награду."
+  - id: q15
+    item: "372"
+    title: "Незерский нарост I"
+    amount: 96
+    coins: 28800
+    xp: 80
+    description: "Этап «Земледелец». Принеси 96 шт. и получи награду."
+    commands: ["give {player} diamond 4"]
+    reward-text: "4 алмаза"
+  - id: q16
     item: "432"
-    title: "Сад Края"
-    amount: 64
-    coins: 26000
+    title: "Плод хоруса I"
+    amount: 48
+    coins: 30600
+    xp: 85
+    description: "Этап «Земледелец». Принеси 48 шт. и получи награду."
+  - id: q17
+    item: "296"
+    title: "Пшеница II"
+    amount: 288
+    coins: 32500
+    xp: 90
+    description: "Этап «Агроном». Принеси 288 шт. и получи награду."
+  - id: q18
+    item: "391"
+    title: "Морковь II"
+    amount: 304
+    coins: 34500
+    xp: 95
+    description: "Этап «Агроном». Принеси 304 шт. и получи награду."
+  - id: q19
+    item: "392"
+    title: "Картофель II"
+    amount: 320
+    coins: 36600
     xp: 100
-    description: "64 плода хоруса."
-  - id: dandelion_64
-    category: "Цветы"
-    item: "37"
-    title: "Цветочная поляна"
-    amount: 64
-    coins: 3000
-    xp: 18
-    description: "Одуванчики."
-  - id: poppy_64
-    category: "Цветы"
-    item: "38:0"
-    title: "Красные маки"
-    amount: 64
-    coins: 3000
-    xp: 18
-    description: "Маки."
-  - id: orchid_32
-    category: "Цветы"
-    item: "38:1"
-    title: "Голубые орхидеи"
-    amount: 32
-    coins: 5000
-    xp: 25
-    description: "Голубые орхидеи."
-  - id: allium_32
-    category: "Цветы"
-    item: "38:2"
-    title: "Лиловый цветник"
-    amount: 32
-    coins: 5000
-    xp: 25
-    description: "Аллиум."
-  - id: sunflower_16
-    category: "Цветы"
-    item: "175:0"
-    title: "Солнечное поле"
-    amount: 16
-    coins: 6000
-    xp: 30
-    description: "Подсолнухи."
-  - id: rose_16
-    category: "Цветы"
-    item: "175:4"
-    title: "Розовый сад"
-    amount: 16
-    coins: 6000
-    xp: 30
-    description: "Розовые кусты."
+    description: "Этап «Агроном». Принеси 320 шт. и получи награду."
+  - id: q20
+    item: "457"
+    title: "Свёкла II"
+    amount: 248
+    coins: 38850
+    xp: 105
+    description: "Этап «Агроном». Принеси 248 шт. и получи награду."
+    commands: ["give {player} emerald 8"]
+    reward-text: "8 изумрудов"
+  - id: q21
+    item: "338"
+    title: "Сахарный тростник II"
+    amount: 344
+    coins: 41250
+    xp: 110
+    description: "Этап «Агроном». Принеси 344 шт. и получи награду."
+  - id: q22
+    item: "360"
+    title: "Арбуз II"
+    amount: 360
+    coins: 43750
+    xp: 115
+    description: "Этап «Агроном». Принеси 360 шт. и получи награду."
+  - id: q23
+    item: "86"
+    title: "Тыква II"
+    amount: 184
+    coins: 66250
+    xp: 120
+    description: "Этап «Агроном». Принеси 184 шт. и получи награду."
+  - id: q24
+    item: "260"
+    title: "Яблоко II"
+    amount: 192
+    coins: 70250
+    xp: 125
+    description: "Этап «Агроном». Принеси 192 шт. и получи награду."
+  - id: q25
+    item: "351:3"
+    title: "Какао-бобы II"
+    amount: 200
+    coins: 74500
+    xp: 130
+    description: "Этап «Мастер-фермер». Принеси 200 шт. и получи награду."
+    commands: ["give {player} diamond 12"]
+    reward-text: "12 алмазов"
+  - id: q26
+    item: "81"
+    title: "Кактус II"
+    amount: 312
+    coins: 79000
+    xp: 135
+    description: "Этап «Мастер-фермер». Принеси 312 шт. и получи награду."
+  - id: q27
+    item: "477"
+    title: "Ягоды II"
+    amount: 216
+    coins: 83800
+    xp: 140
+    description: "Этап «Мастер-фермер». Принеси 216 шт. и получи награду."
+  - id: q28
+    item: "39"
+    title: "Бурые грибы II"
+    amount: 224
+    coins: 88900
+    xp: 145
+    description: "Этап «Мастер-фермер». Принеси 224 шт. и получи награду."
+  - id: q29
+    item: "40"
+    title: "Красные грибы II"
+    amount: 232
+    coins: 94300
+    xp: 150
+    description: "Этап «Мастер-фермер». Принеси 232 шт. и получи награду."
+  - id: q30
+    item: "335"
+    title: "Ламинария II"
+    amount: 472
+    coins: 100000
+    xp: 155
+    description: "Этап «Мастер-фермер». Принеси 472 шт. и получи награду."
+    commands: ["give {player} golden_apple 8"]
+    reward-text: "8 золотых яблок"
+  - id: q31
+    item: "372"
+    title: "Незерский нарост II"
+    amount: 184
+    coins: 106050
+    xp: 160
+    description: "Этап «Мастер-фермер». Принеси 184 шт. и получи награду."
+  - id: q32
+    item: "432"
+    title: "Плод хоруса II"
+    amount: 96
+    coins: 112450
+    xp: 165
+    description: "Этап «Мастер-фермер». Принеси 96 шт. и получи награду."
+  - id: q33
+    item: "296"
+    title: "Пшеница III"
+    amount: 512
+    coins: 119250
+    xp: 170
+    description: "Этап «Легенда полей». Принеси 512 шт. и получи награду."
+  - id: q34
+    item: "391"
+    title: "Морковь III"
+    amount: 528
+    coins: 126450
+    xp: 175
+    description: "Этап «Легенда полей». Принеси 528 шт. и получи награду."
+  - id: q35
+    item: "392"
+    title: "Картофель III"
+    amount: 544
+    coins: 134100
+    xp: 180
+    description: "Этап «Легенда полей». Принеси 544 шт. и получи награду."
+    commands: ["give {player} diamond 24"]
+    reward-text: "24 алмаза"
+  - id: q36
+    item: "457"
+    title: "Свёкла III"
+    amount: 416
+    coins: 142200
+    xp: 185
+    description: "Этап «Легенда полей». Принеси 416 шт. и получи награду."
+  - id: q37
+    item: "338"
+    title: "Сахарный тростник III"
+    amount: 568
+    coins: 150800
+    xp: 190
+    description: "Этап «Легенда полей». Принеси 568 шт. и получи награду."
+  - id: q38
+    item: "360"
+    title: "Арбуз III"
+    amount: 584
+    coins: 159900
+    xp: 195
+    description: "Этап «Легенда полей». Принеси 584 шт. и получи награду."
+  - id: q39
+    item: "86"
+    title: "Тыква III"
+    amount: 296
+    coins: 169550
+    xp: 200
+    description: "Этап «Легенда полей». Принеси 296 шт. и получи награду."
+  - id: q40
+    item: "260"
+    title: "Яблоко III"
+    amount: 304
+    coins: 179750
+    xp: 205
+    description: "Этап «Легенда полей». Принеси 304 шт. и получи награду."
+    commands: ["give {player} diamond_block 8"]
+    reward-text: "8 алмазных блоков"

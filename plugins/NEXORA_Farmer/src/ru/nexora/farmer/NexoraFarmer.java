@@ -16,21 +16,21 @@ import java.lang.reflect.Method;
 import java.util.*;
 
 /**
- * Farmer delivery quests. Everything happens in ordinary forms (no chest windows):
- * categories -> quests -> deliver. Items are taken only when the whole amount is in the inventory.
+ * Farmer delivery quests: one linear chain, the next quest opens only after the previous one is done.
+ * The chest menu lives in NEXORA_Menus (it calls the public menu* methods below); /farmer falls back to forms.
  */
 public final class NexoraFarmer extends PluginBase {
 
     private static final String PREFIX = "§6✦ NEXORA §8» ";
+    private static final String[] STAGES = {"Новичок", "Земледелец", "Агроном", "Мастер-фермер", "Легенда полей"};
 
-    private record Quest(String id, String category, int itemId, int meta, boolean anyMeta,
-                         String title, int amount, long coins, int xp, String description) { }
+    private record Quest(String id, int itemId, int meta, boolean anyMeta, String title, int amount, long coins,
+                         int xp, String description, List<String> commands, String rewardText) { }
 
     private final List<Quest> quests = new ArrayList<>();
-    private final List<String> categories = new ArrayList<>();
     private final TreeMap<Integer, Long> milestones = new TreeMap<>();
+    private final Map<UUID, String> last = new HashMap<>();
     private Config progress;
-    private String title;
 
     @Override
     public void onEnable() {
@@ -45,15 +45,16 @@ public final class NexoraFarmer extends PluginBase {
         getLogger().info("Фермер: заданий " + quests.size());
     }
 
-    /** An early build wrote milestones with numeric keys, which this server cannot read: replace such a config. */
+    /** Configs of earlier builds (other quest format) are replaced; the old one is kept as config-old.yml. */
     private void migrateOldConfig() {
         File cfg = new File(getDataFolder(), "config.yml");
         try {
             String text = java.nio.file.Files.readString(cfg.toPath(), java.nio.charset.StandardCharsets.UTF_8);
-            if (text.matches("(?s).*\\n\\s+\\d+:\\s*\\d+\\s*\\n.*") || !text.contains("quests:")) {
+            if (!text.contains("config-version: 2")) {
                 java.nio.file.Files.move(cfg.toPath(), new File(getDataFolder(), "config-old.yml").toPath(),
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 saveResource("config.yml", true);
+                // progress of the old category quests does not apply to the new chain
                 getLogger().warning("Старый config.yml заменён новым (копия: config-old.yml).");
             }
         } catch (Exception e) {
@@ -63,24 +64,20 @@ public final class NexoraFarmer extends PluginBase {
 
     private void loadQuests() {
         quests.clear();
-        categories.clear();
         milestones.clear();
         reloadConfig();
-        title = getConfig().getString("title", "&2&lФЕРМЕР").replace('&', '§');
         for (Object o : getConfig().getList("quests", new ArrayList<>())) {
             if (!(o instanceof Map<?, ?> m)) continue;
             try {
-                String item = String.valueOf(m.get("item"));
-                String[] parts = item.split(":");
-                int id = Integer.parseInt(parts[0].trim());
+                String[] parts = String.valueOf(m.get("item")).split(":");
                 boolean anyMeta = parts.length < 2;
-                int meta = anyMeta ? 0 : Integer.parseInt(parts[1].trim());
-                String category = String.valueOf(m.get("category"));
-                Quest q = new Quest(String.valueOf(m.get("id")), category, id, meta, anyMeta,
-                        String.valueOf(m.get("title")), num(m.get("amount")), num(m.get("coins")),
-                        num(m.get("xp")), String.valueOf(m.get("description")));
-                quests.add(q);
-                if (!categories.contains(category)) categories.add(category);
+                List<String> commands = new ArrayList<>();
+                if (m.get("commands") instanceof List<?> list) for (Object c : list) commands.add(String.valueOf(c));
+                quests.add(new Quest(String.valueOf(m.get("id")), Integer.parseInt(parts[0].trim()),
+                        anyMeta ? 0 : Integer.parseInt(parts[1].trim()), anyMeta,
+                        String.valueOf(m.get("title")), num(m.get("amount")), num(m.get("coins")), num(m.get("xp")),
+                        String.valueOf(m.get("description")), commands,
+                        m.get("reward-text") == null ? "" : String.valueOf(m.get("reward-text"))));
             } catch (RuntimeException e) {
                 getLogger().warning("Неверное задание в config.yml: " + o + " (" + e + ")");
             }
@@ -106,6 +103,12 @@ public final class NexoraFarmer extends PluginBase {
         int n = 0;
         for (Quest q : quests) if (done(p, q)) n++;
         return n;
+    }
+
+    /** Index of the first quest that is not done yet (quests.size() when everything is done). */
+    private int currentIndex(Player p) {
+        for (int i = 0; i < quests.size(); i++) if (!done(p, quests.get(i))) return i;
+        return quests.size();
     }
 
     private static boolean matches(Item stack, Quest q) {
@@ -158,101 +161,109 @@ public final class NexoraFarmer extends PluginBase {
 
     // ---------- delivery ----------
 
-    /** Returns a message for the player and whether it succeeded. */
-    private String deliver(Player p, Quest q, boolean[] ok) {
-        ok[0] = false;
-        if (done(p, q)) return "§cЭто задание уже выполнено.";
+    private void say(Player p, String message) {
+        last.put(p.getUniqueId(), message.replace("\n", " §7| "));
+        p.sendMessage(PREFIX + message.replace("\n", " §7| "));
+        p.sendPopup(message.split("\n")[0]);
+    }
+
+    /** Delivers the player's current quest if it is the quest with this id. Returns true on success. */
+    private boolean deliver(Player p, String id) {
+        int index = currentIndex(p);
+        Quest q = null;
+        int at = -1;
+        for (int i = 0; i < quests.size(); i++) if (quests.get(i).id().equals(id)) { q = quests.get(i); at = i; break; }
+        if (q == null) { say(p, "§cЗадание не найдено."); return false; }
+        if (done(p, q)) { say(p, "§cЭто задание уже выполнено."); return false; }
+        if (at != index) { say(p, "§cСначала выполни предыдущие задания."); return false; }
         int have = have(p, q);
         getLogger().info(p.getName() + " сдаёт " + q.id() + ": есть " + have + "/" + q.amount());
-        if (have < q.amount()) return "§cНе хватает: " + have + "/" + q.amount() + " (" + itemName(q) + ")";
+        if (have < q.amount()) {
+            say(p, "§cНе хватает: " + have + "/" + q.amount() + " (" + itemName(q) + ")");
+            return false;
+        }
         take(p, q, q.amount());
         long reward = q.coins();
         progress.set("players." + p.getUniqueId() + "." + q.id(), true);
         int total = doneCount(p);
         long bonus = milestones.getOrDefault(total, 0L);
-        if (bonus > 0 && !progress.getBoolean("players." + p.getUniqueId() + ".milestone" + total, false)) {
-            progress.set("players." + p.getUniqueId() + ".milestone" + total, true);
+        String bonusKey = "players." + p.getUniqueId() + ".milestone" + total;
+        if (bonus > 0 && !progress.getBoolean(bonusKey, false)) {
+            progress.set(bonusKey, true);
             reward += bonus;
         } else {
             bonus = 0;
         }
         if (!deposit(p.getUniqueId(), reward)) {
-            // roll everything back
             progress.remove("players." + p.getUniqueId() + "." + q.id());
-            if (bonus > 0) progress.remove("players." + p.getUniqueId() + ".milestone" + total);
+            if (bonus > 0) progress.remove(bonusKey);
             p.getInventory().addItem(Item.get(q.itemId(), q.meta(), q.amount()));
-            return "§cЭкономика сейчас недоступна, предметы возвращены.";
+            say(p, "§cЭкономика сейчас недоступна, предметы возвращены.");
+            return false;
         }
         progress.save();
         if (q.xp() > 0) p.addExperience(q.xp());
-        ok[0] = true;
+        for (String command : q.commands()) {
+            try {
+                getServer().dispatchCommand(getServer().getConsoleSender(), command.replace("{player}", p.getName()));
+            } catch (RuntimeException e) {
+                getLogger().warning("Команда награды не выполнена: " + command + " (" + e + ")");
+            }
+        }
         getLogger().info(p.getName() + " выполнил " + q.id() + ", награда " + reward);
-        return "§aЗадание «" + q.title() + "» выполнено!\n§fНаграда: §6" + q.coins() + " монет §fи §a" + q.xp() + " опыта"
-                + (bonus > 0 ? "\n§eБонус за " + total + " заданий: §6+" + bonus + " монет" : "");
+        say(p, "§aЗадание «" + q.title() + "» выполнено!\n§fНаграда: §6" + q.coins() + " монет§f, §a" + q.xp() + " опыта"
+                + (q.rewardText().isEmpty() ? "" : "§f, §b" + q.rewardText())
+                + (bonus > 0 ? "\n§eБонус этапа: §6+" + bonus + " монет" : ""));
+        return true;
     }
 
-    // ---------- forms ----------
+    // ---------- bridge for the chest menu (NEXORA_Menus calls these by reflection) ----------
 
-    private void openMain(Player p) {
-        FormWindowSimple form = new FormWindowSimple(title,
-                "§7Сдавай урожай и получай монеты и опыт.\n§fВыполнено: §a" + doneCount(p) + "§f/§a" + quests.size()
-                        + "\n§7Каждое задание можно выполнить один раз.");
-        for (String c : categories) {
-            int total = 0, ok = 0;
-            for (Quest q : quests) if (q.category().equals(c)) { total++; if (done(p, q)) ok++; }
-            form.addButton(new ElementButton("§2" + c + "\n§7" + ok + "/" + total));
+    public List<Map<String, Object>> menuRows(Player p) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        int current = currentIndex(p);
+        for (int i = 0; i < quests.size(); i++) {
+            Quest q = quests.get(i);
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", q.id()); row.put("index", i); row.put("title", q.title());
+            row.put("description", q.description()); row.put("itemId", q.itemId()); row.put("itemMeta", q.meta());
+            row.put("itemName", itemName(q)); row.put("amount", q.amount()); row.put("coins", q.coins());
+            row.put("xp", q.xp()); row.put("rewardText", q.rewardText());
+            row.put("have", i == current ? have(p, q) : 0);
+            row.put("claimed", i < current);
+            row.put("current", i == current);
+            row.put("unlocked", i <= current);
+            row.put("stage", i / 8 + 1);
+            row.put("stageName", STAGES[Math.min(STAGES.length - 1, i / 8)]);
+            rows.add(row);
         }
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed()) return;
-            int i = form.getResponse().getClickedButtonId();
-            if (i >= 0 && i < categories.size()) openCategory(p, categories.get(i));
-        }));
-        p.showFormWindow(form);
+        return rows;
     }
 
-    private void openCategory(Player p, String category) {
-        FormWindowSimple form = new FormWindowSimple(title + " §8» §a" + category, "§7Выбери задание.");
-        List<Quest> list = new ArrayList<>();
-        for (Quest q : quests) if (q.category().equals(category)) list.add(q);
-        for (Quest q : list) {
-            String state = done(p, q) ? "§8✔ выполнено" : "§e" + Math.min(have(p, q), q.amount()) + "/" + q.amount();
-            form.addButton(new ElementButton((done(p, q) ? "§8" : "§a") + q.title() + "\n" + state));
+    public int menuCompleted(Player p) { return currentIndex(p); }
+
+    public String menuLast(Player p) { return last.getOrDefault(p.getUniqueId(), ""); }
+
+    // ---------- fallback forms (when the chest menu plugin is missing) ----------
+
+    private void openForm(Player p) {
+        int index = currentIndex(p);
+        if (index >= quests.size()) {
+            say(p, "§aТы выполнил все фермерские задания!");
+            return;
         }
-        form.addButton(new ElementButton("§cНазад"));
-        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed()) return;
-            int i = form.getResponse().getClickedButtonId();
-            if (i == list.size()) openMain(p);
-            else if (i >= 0 && i < list.size()) openQuest(p, list.get(i));
-        }));
-        p.showFormWindow(form);
-    }
-
-    private void openQuest(Player p, Quest q) {
-        boolean claimed = done(p, q);
+        Quest q = quests.get(index);
         int have = have(p, q);
-        FormWindowSimple form = new FormWindowSimple("§2" + q.title(),
+        FormWindowSimple form = new FormWindowSimple("§2" + q.title() + " §8(" + (index + 1) + "/" + quests.size() + ")",
                 "§7" + q.description() + "\n\n§fНужно: §e" + q.amount() + " §f" + itemName(q)
                         + "\n§fУ тебя: " + (have >= q.amount() ? "§a" : "§c") + have + "§f/" + q.amount()
-                        + "\n§fНаграда: §6" + q.coins() + " монет §fи §a" + q.xp() + " опыта"
-                        + (claimed ? "\n\n§8Задание уже выполнено." : ""));
-        form.addButton(new ElementButton(claimed ? "§8Выполнено" : "§aСдать урожай"));
-        form.addButton(new ElementButton("§cНазад"));
+                        + "\n§fНаграда: §6" + q.coins() + " монет§f, §a" + q.xp() + " опыта"
+                        + (q.rewardText().isEmpty() ? "" : "§f, §b" + q.rewardText()));
+        form.addButton(new ElementButton("§aСдать урожай"));
+        form.addButton(new ElementButton("§7Закрыть"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed()) return;
-            int i = form.getResponse().getClickedButtonId();
-            if (i == 1) { openCategory(p, q.category()); return; }
-            if (i != 0 || claimed) { if (i == 0) openCategory(p, q.category()); return; }
-            boolean[] ok = new boolean[1];
-            String message = deliver(p, q, ok);
-            p.sendMessage(PREFIX + message.replace("\n", " §7| "));
-            FormWindowSimple result = new FormWindowSimple(ok[0] ? "§2Урожай сдан" : "§cСдача не удалась", message);
-            result.addButton(new ElementButton("§aК заданиям"));
-            result.addButton(new ElementButton("§7Закрыть"));
-            result.addHandler(FormResponseHandler.withoutPlayer(ignored2 -> {
-                if (!result.wasClosed() && result.getResponse().getClickedButtonId() == 0) openCategory(p, q.category());
-            }));
-            p.showFormWindow(result);
+            if (form.wasClosed() || form.getResponse().getClickedButtonId() != 0) return;
+            if (deliver(p, q.id())) openForm(p);
         }));
         p.showFormWindow(form);
     }
@@ -261,13 +272,20 @@ public final class NexoraFarmer extends PluginBase {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
-        if (command.getName().equalsIgnoreCase("farmer")) {
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("farmer") || name.equals("farmerdeliver")) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Только для игрока."); return true; }
             try {
                 if (quests.isEmpty()) { p.sendMessage(PREFIX + "§cЗаданий нет: проверь config.yml и консоль."); return true; }
-                openMain(p);
+                if (name.equals("farmerdeliver")) {
+                    if (a.length > 0) deliver(p, a[0]);
+                    // show the menu again with the result in its header
+                    getServer().getScheduler().scheduleDelayedTask(this, () -> reopen(p), 10);
+                } else {
+                    reopen(p);
+                }
             } catch (Throwable e) {
-                getLogger().error("Ошибка открытия меню фермера", e);
+                getLogger().error("Ошибка меню фермера", e);
                 p.sendMessage(PREFIX + "§cОшибка меню: " + e);
             }
             return true;
@@ -285,12 +303,22 @@ public final class NexoraFarmer extends PluginBase {
                 sender.sendMessage("§aПрогресс сброшен.");
             }
             case "check" -> {
-                if (!(sender instanceof Player p) || a.length < 2) { sender.sendMessage("§e/farmeradmin check <id задания>"); return true; }
-                for (Quest q : quests) if (q.id().equals(a[1]))
-                    sender.sendMessage("§f" + q.id() + ": предмет " + q.itemId() + ":" + q.meta() + " (" + itemName(q) + "), у тебя " + have(p, q) + "/" + q.amount());
+                if (!(sender instanceof Player p)) { sender.sendMessage("Только для игрока."); return true; }
+                int i = currentIndex(p);
+                if (i >= quests.size()) { sender.sendMessage("§aВсё выполнено."); return true; }
+                Quest q = quests.get(i);
+                sender.sendMessage("§f" + q.id() + ": предмет " + q.itemId() + ":" + q.meta() + " (" + itemName(q) + "), у тебя " + have(p, q) + "/" + q.amount());
             }
-            default -> sender.sendMessage("§e/farmeradmin <reload|reset <ник>|check <id>>");
+            default -> sender.sendMessage("§e/farmeradmin <reload|reset <ник>|check>");
         }
         return true;
+    }
+
+    /** Chest menu when NEXORA_Menus is installed, forms otherwise. */
+    private void reopen(Player p) {
+        if (!p.isOnline()) return;
+        Plugin menus = getServer().getPluginManager().getPlugin("NEXORA_Menus");
+        if (menus != null && menus.isEnabled()) getServer().dispatchCommand(p, "menu farmer");
+        else openForm(p);
     }
 }
