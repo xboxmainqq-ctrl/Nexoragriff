@@ -58,6 +58,8 @@ public final class NexoraSeller extends PluginBase implements Listener {
     private final Pages pages = new Pages(this);
     private PriceBook book;
     private Plugin survival;
+    // Legacy standalone wallet: used only when NEXORA_Survival is not installed.
+    private Config balances;
     private String currency;
     private boolean debug;
     private boolean swapHalves;
@@ -70,9 +72,17 @@ public final class NexoraSeller extends PluginBase implements Listener {
         migrateOldConfig();
         survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (survival == null) {
-            getLogger().error("NEXORA_Survival обязателен: скупщик отключён, отдельный баланс не создаётся.");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
+            balances = new Config(new File(getDataFolder(), "seller-balances.yml"), 2);
+            getLogger().warning("NEXORA_Survival не найден: включён резервный баланс Seller (seller-balances.yml).");
+        } else {
+            try {
+                survival.getClass().getMethod("getBalance", UUID.class);
+                survival.getClass().getMethod("deposit", UUID.class, long.class);
+            } catch (ReflectiveOperationException error) {
+                getLogger().error("NEXORA_Survival найден, но его API экономики несовместим. Seller отключён, чтобы не терять предметы при продаже.", error);
+                getServer().getPluginManager().disablePlugin(this);
+                return;
+            }
         }
         currency = survival != null
                 ? survival.getConfig().getString("economy.currency", getConfig().getString("economy.currency", "монет"))
@@ -254,7 +264,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
                 getLogger().error("Не удалось получить баланс из NEXORA_Survival", error);
             }
         }
-        return 0L;
+        return balances != null ? balances.getLong("balances." + id, getConfig().getLong("economy.start-balance", 100L)) : 0L;
     }
 
     private void deposit(Player player, long amount) {
@@ -267,7 +277,11 @@ public final class NexoraSeller extends PluginBase implements Listener {
                 getLogger().error("Не удалось зачислить деньги в NEXORA_Survival", error);
             }
         }
-        // The only wallet is owned by NEXORA_Survival; never create a Seller-local balance.
+        if (balances != null) {
+            balances.set("balances." + id, balance(id) + amount);
+            balances.set("names." + id, player.getName());
+            balances.save();
+        }
     }
 
     // ------------------------------------------------------------------ selling
@@ -364,6 +378,10 @@ public final class NexoraSeller extends PluginBase implements Listener {
             sender.sendMessage("§cСкупщик доступен только игроку.");
             return true;
         }
+        if (name.equals("prices")) {
+            sendPrices(player, args);
+            return true;
+        }
         if (name.equals("sell") && args.length > 0) {
             if (args[0].equalsIgnoreCase("all")) {
                 sellEverything(player);
@@ -377,6 +395,41 @@ public final class NexoraSeller extends PluginBase implements Listener {
         }
         open(player);
         return true;
+    }
+
+    /** Shows the complete price list in manageable chat pages. */
+    private void sendPrices(Player player, String[] args) {
+        List<PriceBook.Entry> entries = new ArrayList<>();
+        for (PriceBook.Category category : book.categories()) {
+            entries.addAll(category.entries);
+        }
+        int page = 1;
+        if (args.length > 0) {
+            try {
+                page = Integer.parseInt(args[0]);
+            } catch (NumberFormatException error) {
+                player.sendMessage(PREFIX + "§cИспользуй: /prices [страница]");
+                return;
+            }
+        }
+        int perPage = 25;
+        int pages = Math.max(1, (entries.size() + perPage - 1) / perPage);
+        if (page < 1 || page > pages) {
+            player.sendMessage(PREFIX + "§cСтраница должна быть от 1 до " + pages + ". Используй /prices [страница].");
+            return;
+        }
+        StringBuilder out = new StringBuilder("§6§lЦЕНЫ СКУПКИ §8| §7Страница §f")
+                .append(page).append("§7/§f").append(pages).append("\n");
+        int first = (page - 1) * perPage;
+        int last = Math.min(entries.size(), first + perPage);
+        for (int i = first; i < last; i++) {
+            PriceBook.Entry entry = entries.get(i);
+            out.append("§8[§7").append(entry.category.title).append("§8] §f")
+                    .append(entry.name).append(" §8— §e")
+                    .append(entry.price).append(" §6").append(currency).append("\n");
+        }
+        out.append("§7Следующая страница: §e/prices ").append(Math.min(pages, page + 1));
+        player.sendMessage(out.toString());
     }
 
     // ------------------------------------------------------------------ window
