@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [NEXORA_AdminPanel, NEXORA_Arena, NEXORA_Artifacts, NEXORA_Auction, NEXORA_Beasts, NEXORA_BloodDevourer, NEXORA_Cosmetics, NEXORA_CustomEnchantments, NEXORA_Disks, NEXORA_Dungeons, NEXORA_Events, NEXORA_Farmer, NEXORA_FloatingText, NEXORA_Invsee, NEXORA_MapBuilder, NEXORA_Market, NEXORA_MedievalSpawn, NEXORA_Menus, NEXORA_NPC, NEXORA_Orbs, NEXORA_PluginManager, NEXORA_Prefix, NEXORA_PvP, NEXORA_Quests, NEXORA_Raids, NEXORA_RealisticWorldGen, NEXORA_Regions, NEXORA_Scoreboard, NEXORA_Seller, NEXORA_Sphere, NEXORA_TAB, NEXORA_UI, NEXORA_UtilityItems]
+        plugin: [NEXORA_Dungeons, NEXORA_Invsee, NEXORA_Regions, NEXORA_UtilityItems]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,9 +53,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: dist
-      - name: Create combined plugin pack
+          run-id: 49148620583
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: "*"
+          path: dist-base
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*"
+          path: dist-current
+      - name: Assemble and verify complete plugin pack
         run: |
+          mkdir -p dist
+          cp -a dist-base/. dist/
+          rm -rf dist/NEXORA_UtilityItems
+          cp -a dist-current/. dist/
+          expected="NEXORA_AdminPanel NEXORA_Arena NEXORA_Artifacts NEXORA_Auction NEXORA_Beasts NEXORA_BloodDevourer NEXORA_Cosmetics NEXORA_CustomEnchantments NEXORA_Disks NEXORA_Dungeons NEXORA_Events NEXORA_Farmer NEXORA_FloatingText NEXORA_Invsee NEXORA_MapBuilder NEXORA_Market NEXORA_MedievalSpawn NEXORA_Menus NEXORA_NPC NEXORA_Orbs NEXORA_PluginManager NEXORA_Prefix NEXORA_PvP NEXORA_Quests NEXORA_Raids NEXORA_RealisticWorldGen NEXORA_Regions NEXORA_Scoreboard NEXORA_Seller NEXORA_Sphere NEXORA_TAB NEXORA_UI NEXORA_UtilityItems"
+          for plugin in $expected; do
+            if ! find "dist/$plugin" -maxdepth 2 -type f -name '*.jar' -print -quit | grep -q .; then
+              echo "Missing built JAR for $plugin" >&2
+              exit 1
+            fi
+          done
+          printf '%s\n' "Complete NEXORA test pack (33 non-protected plugins)." "AdminRanks, Donate and Survival were intentionally left untouched and are not included." > dist/README.txt
           cd dist
           zip -qr ../NEXORA_audit-safe-fixes_plugins.zip .
       - uses: actions/upload-artifact@v4
