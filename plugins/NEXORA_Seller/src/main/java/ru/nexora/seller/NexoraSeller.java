@@ -51,7 +51,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Version of the config layout and price level; an older config is replaced (the old one is kept). */
     // Keep the five original departments and their shared legacy sell-price table.
-    private static final int CONFIG_VERSION = 17;
+    private static final int CONFIG_VERSION = 18;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<String, Item> icons = new HashMap<>();
@@ -93,7 +93,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
         windowTitle = getConfig().getString("menu.title", "§l§6СКУПЩИК");
         loadBook();
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("NEXORA_Seller 2.0.0 включён: окно-сундук на 54 слота, отделов: "
+        getLogger().info("NEXORA_Seller 2.1.0 включён: окно-сундук на 54 слота, отделов: "
                 + book.categories().size() + ", предметов: " + book.size() + ". Команды: /sell, /seller, /prices");
     }
 
