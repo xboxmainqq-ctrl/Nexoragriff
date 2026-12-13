@@ -77,6 +77,19 @@ make("seller",    '#d9a47c', '#5a3a20', '#6a8a3a', '#7d5a30', '#4a3a28', '#2a1c1
 make("shop",      '#e3b08a', '#9a9a9a', '#2c5fa8', '#e8e8ee', '#2a3550', '#16181f', '#d8d8e0', '#2a4a7a', beard)
 make("teleporter", '#e0b8a0', '#e8f0ff', '#0e7490', '#155e75', '#0c3a4a', '#08202a', '#5eead4', '#67e8f9', glow)
 make("cases",     '#d6a07a', '#1a1a1a', '#a31d2b', '#7a1420', '#2a2020', '#120c0c', '#f0c040', '#222222', shades)
+def farmer_hat(s, skin, hair, shirt, shirt2, trim):
+    straw = c('#d9b45a')
+    dark = c('#8a642c')
+    # Straw hat brim and crown on the front and top of the head.
+    s.rect(8, 8, 8, 2, straw, grad=0.08)
+    s.rect(7, 9, 10, 1, dark, grad=0)
+    s.rect(8, 10, 8, 1, straw, grad=0)
+    s.rect(24, 0, 8, 8, straw, grad=0.08)
+    s.rect(0, 0, 8, 2, straw, grad=0)
+    # Work apron and a small leaf emblem.
+    s.rect(21, 22, 6, 6, c('#d8d0b8'), grad=0.08)
+    s.rect(23, 23, 2, 2, c('#3d8b42'), grad=0)
+
 def helm(s, skin, hair, shirt, shirt2, trim):
     for y in range(8, 10):
         for x in range(8, 16): s.px(x, y, (150, 155, 165))
@@ -88,6 +101,7 @@ def hood(s, skin, hair, shirt, shirt2, trim):
     for x in (8, 9, 14, 15):
         for y in range(10, 14): s.px(x, y, (30, 90, 50))
 make("auction",  '#e0ad88', '#3a2a1a', '#7a4a14', '#5a3410', '#2a2218', '#140e08', '#f0c040', '#3a2a18', beard)
+make("farmer",   '#e3b18a', '#5b3b20', '#4f7836', '#7c5a32', '#4a3825', '#25180e', '#d9b45a', '#342416', farmer_hat)
 make("quests",   '#e6b99a', '#6b4a2a', '#2f6b3a', '#245530', '#2a3a2a', '#101810', '#d8c070', '#2a4a2a', hood)
 make("arena",    '#d9a47c', '#2a1a14', '#6a6f7a', '#555a66', '#3a3a44', '#14141a', '#c0392b', '#802020', helm)
 make("kits",     '#e3b08a', '#8a3a14', '#d9731a', '#b85a10', '#3a2a20', '#18100a', '#f6e0a0', '#6a3a14', apron)
