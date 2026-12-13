@@ -11,6 +11,7 @@ import cn.nukkit.event.inventory.InventoryTransactionEvent;
 import cn.nukkit.event.inventory.InventoryClickEvent;
 import cn.nukkit.event.player.PlayerDropItemEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
+import cn.nukkit.event.player.PlayerTransferItemEvent;
 import cn.nukkit.event.server.DataPacketReceiveEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
@@ -411,6 +412,33 @@ public final class NexoraMenus extends PluginBase implements Listener {
             click(player, menu, action.inventorySlot);
             return;
         }
+    }
+
+    /**
+     * Modern Bedrock clients (including 1.26.x) use ItemStackRequest for chest
+     * clicks. Nukkit-MOT emits PlayerTransferItemEvent before the legacy
+     * InventoryTransactionEvent for these requests. Intercept it here so fake
+     * chest buttons work even when no legacy transaction event is produced.
+     */
+    @EventHandler
+    public void onTransferItem(PlayerTransferItemEvent event) {
+        ChestMenu menu = null;
+        int slot = -1;
+        if (event.getSourceInventory() instanceof ChestMenu sourceMenu) {
+            menu = sourceMenu;
+            slot = event.getSourceSlot();
+        } else if (event.getDestinationInventory() instanceof ChestMenu destinationMenu) {
+            menu = destinationMenu;
+            slot = event.getDestinationSlot();
+        }
+        if (menu == null || slot < 0 || slot >= ChestMenu.SIZE) {
+            return;
+        }
+
+        // The chest is a button surface, never a real item container. Cancel the
+        // transfer before Nukkit mutates either inventory, then run its button.
+        event.setCancelled();
+        click(event.getPlayer(), menu, slot);
     }
 
     @EventHandler
