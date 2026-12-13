@@ -198,7 +198,7 @@ extends PluginBase {
         if (text == null) {
             return "";
         }
-        return text.replace("\u00a7", "").replaceAll("\\p{Cntrl}", "").trim();
+                return text.replaceAll("(?i)§[0-9a-fk-or]", "").replaceAll("\\p{Cntrl}", "").trim();
     }
 
     static long parseAmount(String text, boolean allowZero) {
