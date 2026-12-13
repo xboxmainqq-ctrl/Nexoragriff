@@ -36,7 +36,11 @@ public final class NexoraFarmer extends PluginBase {
     public void onEnable() {
         saveDefaultConfig();
         progress = new Config(new File(getDataFolder(), "progress.yml"), Config.YAML);
-        loadQuests();
+        try {
+            loadQuests();
+        } catch (Throwable e) {
+            getLogger().error("Не удалось прочитать config.yml фермера", e);
+        }
         getLogger().info("Фермер: заданий " + quests.size());
     }
 
@@ -64,9 +68,10 @@ public final class NexoraFarmer extends PluginBase {
                 getLogger().warning("Неверное задание в config.yml: " + o + " (" + e + ")");
             }
         }
-        for (String key : getConfig().getSection("milestones").getKeys(false)) {
-            try { milestones.put(Integer.parseInt(key), getConfig().getLong("milestones." + key)); }
-            catch (RuntimeException ignored) { }
+        for (Object o : getConfig().getList("milestones", new ArrayList<>())) {
+            if (!(o instanceof Map<?, ?> m)) continue;
+            try { milestones.put(num(m.get("count")), (long) num(m.get("coins"))); }
+            catch (RuntimeException e) { getLogger().warning("Неверный бонус в config.yml: " + o); }
         }
     }
 
@@ -240,7 +245,14 @@ public final class NexoraFarmer extends PluginBase {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
         if (command.getName().equalsIgnoreCase("farmer")) {
-            if (sender instanceof Player p) openMain(p); else sender.sendMessage("Только для игрока.");
+            if (!(sender instanceof Player p)) { sender.sendMessage("Только для игрока."); return true; }
+            try {
+                if (quests.isEmpty()) { p.sendMessage(PREFIX + "§cЗаданий нет: проверь config.yml и консоль."); return true; }
+                openMain(p);
+            } catch (Throwable e) {
+                getLogger().error("Ошибка открытия меню фермера", e);
+                p.sendMessage(PREFIX + "§cОшибка меню: " + e);
+            }
             return true;
         }
         if (!sender.hasPermission("nexora.farmer.admin")) { sender.sendMessage("§cНет прав."); return true; }
