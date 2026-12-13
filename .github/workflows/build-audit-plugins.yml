@@ -52,13 +52,8 @@ jobs:
           for plugin in NEXORA_Dungeons NEXORA_Regions; do
             mkdir -p "/tmp/$plugin"
             unzip -o "plugins/$plugin/artifacts/$plugin.jar.zip" -d "/tmp/$plugin"
-            JAR="$(find "/tmp/$plugin" -type f -name '*.jar' | head -n 1)"
-            if [ -n "$JAR" ]; then
-              cp "$JAR" "dist/REFERENCE_ONLY/$plugin.jar"
-            else
-              echo "No JAR found in $plugin archive" >&2
-              exit 1
-            fi
+            test -f "/tmp/$plugin/plugin.yml"
+            jar --create --file "dist/REFERENCE_ONLY/$plugin.jar" -C "/tmp/$plugin" .
           done
           cat > dist/REFERENCE_ONLY/README.txt <<'EOF'
           These two binaries are original repository artifacts, copied unchanged.
