@@ -2,7 +2,7 @@ name: Build NEXORA_Menus
 # Keep the menu artifact build attached to every chest-menu implementation update.
 on:
   push:
-    branches: [main]
+    branches: [main, sources-and-fixes]
     paths:
       - "plugins/NEXORA_Menus/**"
       - ".github/workflows/nexora-menus-build.yml"
