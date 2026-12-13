@@ -33,7 +33,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
 
     private static final String TAG = "nxnpc";
     private static final String[] BUILTIN_SKINS = {"donate.png", "seller.png", "shop.png", "teleporter.png", "cases.png",
-            "auction.png", "quests.png", "arena.png", "kits.png"};
+            "auction.png", "quests.png", "arena.png", "kits.png", "farmer.png"};
 
     /** One saved NPC. */
     private static final class Npc {
