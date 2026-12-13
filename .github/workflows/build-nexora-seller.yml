@@ -1,7 +1,7 @@
 name: Build NEXORA_Seller
 on:
   push:
-    branches: [main]
+    branches: [main, sources-and-fixes]
     paths:
       - 'plugins/NEXORA_Seller/**'
       - '.github/workflows/build-nexora-seller.yml'
