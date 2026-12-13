@@ -130,3 +130,10 @@
 ### NEXORA_Dungeons и NEXORA_Invsee — подготовка к сборке
 - В `NEXORA_Dungeons` исправлены конфликты локальных имён, выявленные первой компиляцией декомпилированного исходника. Повторная сборка ожидается.
 - В `NEXORA_Invsee` Maven-зависимость FakeInventories заменена compile-only API-заглушками с точными сигнатурами; эти классы исключаются из итогового JAR. Сам FakeInventories остаётся обязательной runtime-зависимостью через `plugin.yml`. Это устраняет зависимость сборки от нестабильной загрузки JitPack/Lanink.
+
+## Итоговая сборка тестового комплекта — 2026-12-13
+- GitHub Actions run `49150466578` завершился успешно.
+- Собраны актуальные `NEXORA_Dungeons`, `NEXORA_Invsee`, `NEXORA_Regions`, `NEXORA_UtilityItems`; остальные неизменённые проекты взяты из успешных JAR-артефактов предыдущей сборки.
+- Итоговый архив содержит 33 JAR-файла. Для всех проверено наличие `plugin.yml` и main-класса; class-file major versions: 30 сборок Java 21 (65), 3 сборки Java 17 (61). Все совместимы с Java 21.
+- Проверено, что compile-only классы FakeInventories не попали в `NEXORA_Invsee.jar`; для работы на сервере по-прежнему требуется установленный плагин FakeInventories, указанный как hard dependency.
+- `NEXORA_AdminRanks`, `NEXORA_Donate`, `NEXORA_Survival` не включены и не изменялись. Серверное тестирование не проводилось.
