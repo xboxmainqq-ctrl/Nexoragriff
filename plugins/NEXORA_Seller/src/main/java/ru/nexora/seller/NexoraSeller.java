@@ -56,7 +56,7 @@ import java.util.function.Predicate;
 public final class NexoraSeller extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Version of the config layout and price level; an older config is replaced (the old one is kept). */
-    private static final int CONFIG_VERSION = 9;
+    private static final int CONFIG_VERSION = 10;
     private static final double[] LEVEL_MULTIPLIERS = {1.0, 1.5, 2.0, 3.0, 4.0, 6.0};
     private static final long[] LEVEL_COSTS = {0L, 5_000L, 25_000L, 100_000L, 500_000L, 2_000_000L};
     private static final double SECRET_PRICE_FACTOR = 5.0;
@@ -203,6 +203,13 @@ public final class NexoraSeller extends PluginBase implements Listener {
 
     int price(Player player, PriceBook.Entry entry) {
         return Math.max(1, (int) Math.ceil(entry.price * multiplier(player)));
+    }
+
+    /** Public bridge used by NEXORA_Survival: exact sell price after this player's upgrade level. */
+    public int priceForShop(Player player, int itemId, int meta) {
+        if (player == null || book == null) return 0;
+        PriceBook.Entry entry = book.find(itemId, meta);
+        return entry == null ? 0 : price(player, entry);
     }
 
     long secretPrice(Player player, PriceBook.Entry entry) {
