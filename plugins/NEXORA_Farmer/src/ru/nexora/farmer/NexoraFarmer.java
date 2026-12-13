@@ -277,8 +277,9 @@ public final class NexoraFarmer extends PluginBase {
         }
         Quest q = quests.get(index);
         int have = have(p, q);
+        String previous = last.getOrDefault(p.getUniqueId(), "");
         FormWindowSimple form = new FormWindowSimple("§2" + q.title() + " §8(" + (index + 1) + "/" + quests.size() + ")",
-                "§7" + q.description() + "\n\n§fНужно: §e" + q.amount() + " §f" + itemName(q)
+                (previous.isEmpty() ? "" : "§7Последний результат: §f" + previous + "\n\n") + "§7" + q.description() + "\n\n§fНужно: §e" + q.amount() + " §f" + itemName(q)
                         + "\n§fУ тебя: " + (have >= q.amount() ? "§a" : "§c") + have + "§f/" + q.amount()
                         + "\n§fНаграда: §6" + q.coins() + " монет§f, §a" + q.xp() + " опыта"
                         + (q.rewardText().isEmpty() ? "" : "§f, §b" + q.rewardText()));
@@ -296,11 +297,13 @@ public final class NexoraFarmer extends PluginBase {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] a) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        if (name.equals("farmer") || name.equals("farmerdeliver")) {
+        if (name.equals("farmer") || name.equals("farmerdeliver") || name.equals("farmerform")) {
             if (!(sender instanceof Player p)) { sender.sendMessage("Только для игрока."); return true; }
             try {
                 if (quests.isEmpty()) { p.sendMessage(PREFIX + "§cЗаданий нет: проверь config.yml и консоль."); return true; }
-                if (name.equals("farmerdeliver")) {
+                if (name.equals("farmerform")) {
+                    openForm(p);
+                } else if (name.equals("farmerdeliver")) {
                     if (a.length > 0) {
                         boolean ok = deliver(p, a[0]);
                         p.sendTitle(ok ? "§a§lУрожай сдан" : "§c§lНе удалось", last.getOrDefault(p.getUniqueId(), ""), 5, 50, 10);

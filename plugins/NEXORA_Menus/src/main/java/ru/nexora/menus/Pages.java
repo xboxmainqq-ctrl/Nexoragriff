@@ -757,9 +757,10 @@ final class Pages {
             menu.set(22, Items.make(Items.emerald(), "§a§l✔ СДАТЬ УРОЖАЙ",
                     "§7Будет списано: §e" + amount + " §7× §f" + text(row, "itemName"), "", "§eНажми, чтобы сдать"),
                     p -> {
-                        // Delivery runs outside the fake chest: the menu closes, NEXORA_Farmer delivers and reopens it.
+                        // Delivery happens in an ordinary form after the chest closed (the chest cannot be trusted with it).
                         plugin.getLogger().info("[Фермер] кнопка сдачи: " + p.getName() + " задание " + id);
-                        plugin.run(p, "farmerdeliver " + id);
+                        p.sendMessage("§6✦ NEXORA §8» §7Открываю окно сдачи...");
+                        plugin.run(p, "farmerform");
                     });
         } else {
             menu.set(22, Items.make(Items.redstone(), "§c§lНЕ ХВАТАЕТ УРОЖАЯ",
