@@ -1,0 +1,33 @@
+name: Inspect NEXORA Regions bytecode
+on:
+  push:
+    branches: [audit-safe-fixes]
+    paths:
+      - '.github/workflows/inspect-regions-bytecode.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit-safe-fixes
+      - name: Extract original Regions JAR
+        run: |
+          mkdir -p /tmp/regions
+          unzip -o plugins/NEXORA_Regions/artifacts/NEXORA_Regions.jar.zip -d /tmp/regions
+          find /tmp/regions -type f -maxdepth 5 -print
+          JAR="$(find /tmp/regions -type f -name '*.jar' | head -n 1)"
+          test -n "$JAR"
+          echo "REGIONS_JAR=$JAR" >> "$GITHUB_ENV"
+      - name: Dump methods for safe source recovery
+        run: |
+          javap -classpath "$REGIONS_JAR" -c -p ru.nexora.regions.RegionsModule > regions-module-bytecode.txt
+          cat regions-module-bytecode.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Regions-bytecode-reference
+          path: regions-module-bytecode.txt
+          retention-days: 30
