@@ -99,9 +99,17 @@ public final class FarmerQuests {
 
 
     /** Chat line plus an on-screen popup, because the chest menu is reopened right after a claim. */
-    private static void tell(Player player, String text) {
+    private void tell(Player player, String text) {
+        last.put(player.getUniqueId(), text);
         player.sendMessage("§6✦ NEXORA §8» " + text);
         player.sendPopup(text);
+    }
+
+    private final Map<UUID, String> last = new HashMap<>();
+
+    /** Result of the player's last delivery attempt, shown inside the chest menu. */
+    public String lastResult(Player player) {
+        return last.getOrDefault(player.getUniqueId(), "");
     }
 
     /** Snapshot consumed by the chest-menu plugin. */
@@ -132,12 +140,23 @@ public final class FarmerQuests {
     }
 
     public boolean menuClaim(Player player, String id) {
+        plugin.getLogger().info("[Фермер] нажата сдача " + id + " игроком " + player.getName());
+        try {
+            return menuClaim0(player, id);
+        } catch (Throwable error) {
+            plugin.getLogger().error("[Фермер] сбой при сдаче " + id, error);
+            tell(player, "§cОшибка при сдаче: " + error);
+            return false;
+        }
+    }
+
+    private boolean menuClaim0(Player player, String id) {
         for (int i = 0; i < QUESTS.size(); i++) {
             Quest q = QUESTS.get(i);
             if (!q.id.equals(id)) continue;
             for (int j = 0; j < i; j++) {
                 if (!isClaimed(player, QUESTS.get(j))) {
-                    player.sendMessage("§6✦ NEXORA §8» §cСначала выполни предыдущее задание.");
+                    tell(player, "§cСначала выполни предыдущее задание.");
                     return false;
                 }
             }

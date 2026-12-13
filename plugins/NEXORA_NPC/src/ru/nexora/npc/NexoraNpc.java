@@ -74,6 +74,10 @@ public final class NexoraNpc extends PluginBase implements Listener {
         return farmerQuests == null ? java.util.Collections.emptyList() : farmerQuests.menuRows(player);
     }
 
+    public String farmerMenuLast(Player player) {
+        return farmerQuests == null ? "" : farmerQuests.lastResult(player);
+    }
+
     public int farmerMenuCompleted(Player player) {
         return farmerQuests == null ? 0 : farmerQuests.menuCompleted(player);
     }

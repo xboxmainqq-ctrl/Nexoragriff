@@ -616,6 +616,15 @@ final class Pages {
         }
     }
 
+    private String farmerLast(Player player) {
+        Plugin npc = plugin.getServer().getPluginManager().getPlugin("NEXORA_NPC");
+        if (npc == null || !npc.isEnabled()) return "";
+        try {
+            Object value = npc.getClass().getMethod("farmerMenuLast", Player.class).invoke(npc, player);
+            return value == null ? "" : String.valueOf(value);
+        } catch (ReflectiveOperationException | RuntimeException ignored) { return ""; }
+    }
+
     private String text(Map<String, Object> row, String key) {
         Object value = row.get(key);
         return value == null ? "" : String.valueOf(value);
@@ -687,13 +696,16 @@ final class Pages {
                 "§7Нужно: §e" + amount + " §8| §7У тебя: §e" + have + "/" + amount,
                 "§7Награда: §6" + text(row, "coins") + " монет §8+ §a" + text(row, "xp") + " опыта",
                 "", claimed ? "§aЗадание уже выполнено" : !unlocked ? "§8Сначала выполни предыдущие задания" :
-                        have >= amount ? "§eУрожай готов к сдаче" : "§cСобери недостающий урожай");
+                        have >= amount ? "§eУрожай готов к сдаче" : "§cСобери недостающий урожай",
+                "", "§7Последний результат: " + (farmerLast(player).isEmpty() ? "§8—" : farmerLast(player)));
         if (!claimed && unlocked) {
             menu.set(22, Items.make(Items.emerald(), have >= amount ? "§a§lСДАТЬ УРОЖАЙ" : "§e§lПРОВЕРИТЬ ЗАДАНИЕ",
                     "§7Списание произойдёт только если", "§7в инвентаре есть весь урожай."),
                     p -> {
-                        farmerClaim(p, id);
-                        plugin.go(p, () -> farmerQuest(p, id));
+                        plugin.getLogger().info("[Фермер] кнопка сдачи: " + p.getName() + " задание " + id);
+                        boolean ok = farmerClaim(p, id);
+                        plugin.getLogger().info("[Фермер] результат сдачи " + id + ": " + ok);
+                        plugin.go(p, () -> ok ? farmer(p, 0) : farmerQuest(p, id));
                     });
         } else {
             menu.set(22, Items.make(claimed ? Items.stack("minecraft:lime_dye", 351, 10) : Items.barrier(),
