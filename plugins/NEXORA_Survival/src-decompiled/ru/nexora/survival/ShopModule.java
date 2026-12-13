@@ -5,10 +5,8 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.item.Item;
 import cn.nukkit.utils.Config;
 import cn.nukkit.utils.ConfigSection;
-import cn.nukkit.plugin.Plugin;
 
 import java.io.File;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -24,7 +22,9 @@ import java.util.function.Supplier;
  */
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
-    private static final int CATALOG_VERSION = 4;
+    private static final int CATALOG_VERSION = 5;
+    /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
+    private static final double MIN_MARKUP = 1.5;
     private static final int[] PACKS = {1, 5, 10};
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Where the sections stand on the main page: three rows of three. */
@@ -53,7 +53,7 @@ final class ShopModule {
     }
 
     private record Good(String name, String description, int price, int count, boolean single, Item icon,
-                        int itemId, int itemMeta, List<Integer> sellerItemIds, Supplier<List<Item>> factory) {
+                        Supplier<List<Item>> factory) {
     }
 
     ShopModule(NEXORASurvival plugin) {
@@ -142,8 +142,7 @@ final class ShopModule {
             int pieces = gear.armorSet() ? 4 : 1;
             int price = raw.getInt("price", gear.price());
             Item icon = ChestIcons.numeric(gear.itemId(), 0);
-            List<Integer> sellerIds = gear.armorSet() ? List.of(310, 311, 312, 313) : List.of(gear.itemId());
-            return new Good(gear.name(), gear.description(), price, pieces, true, icon, gear.itemId(), 0, sellerIds, () -> GearModule.createItems(gear));
+            return new Good(gear.name(), gear.description(), price, pieces, true, icon, () -> GearModule.createItems(gear));
         }
         int[] spec = parseItem(raw.getString("item", ""));
         if (spec == null) {
@@ -161,9 +160,16 @@ final class ShopModule {
             problems.add("цена должна быть больше нуля (" + where + ")");
             return null;
         }
+        int sell = plugin.getConfig().getInt("economy.sell-prices." + spec[0] + ".price", 0);
+        int floor = (int) Math.ceil(sell * (double) count * MIN_MARKUP);
+        if (floor > price) {
+            problems.add("цена \"" + clean(raw.getString("name", where)) + "\" поднята с " + price + " до " + floor
+                    + ", иначе её можно было бы купить дешевле, чем продать скупщику");
+            price = floor;
+        }
         int meta = spec[1];
         int id = spec[0];
-        return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon, id, meta, List.of(id),
+        return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon,
                 () -> List.of(Item.get(id, meta, count)));
     }
 
@@ -186,37 +192,6 @@ final class ShopModule {
         int[] spec = parseItem(text);
         Item icon = spec == null ? null : ChestIcons.numeric(spec[0], spec[1]);
         return ChestIcons.valid(icon) ? icon : ChestIcons.paper();
-    }
-
-    /**
-     * Seller is the source of truth. The shop purchase pack must cost at least 1.5x
-     * what this player could earn by selling the same items, after their personal upgrades.
-     */
-    private int effectivePrice(Player player, Good good) {
-        long sellValue = 0L;
-        if (good.sellerItemIds().size() > 1) {
-            for (int id : good.sellerItemIds()) {
-                sellValue += sellerPrice(player, id, 0);
-            }
-        } else if (!good.sellerItemIds().isEmpty()) {
-            sellValue = (long) sellerPrice(player, good.sellerItemIds().get(0), good.itemMeta()) * good.count();
-        }
-        if (sellValue <= 0L) return good.price();
-        long floor = (long) Math.ceil(sellValue * 1.5d);
-        return (int) Math.min(Integer.MAX_VALUE, Math.max((long) good.price(), floor));
-    }
-
-    private int sellerPrice(Player player, int itemId, int meta) {
-        Plugin seller = plugin.getServer().getPluginManager().getPlugin("NEXORA_Seller");
-        if (seller == null) return 0;
-        try {
-            Method method = seller.getClass().getMethod("priceForShop", Player.class, int.class, int.class);
-            Object result = method.invoke(seller, player, itemId, meta);
-            return result instanceof Number number ? Math.max(0, number.intValue()) : 0;
-        } catch (ReflectiveOperationException exception) {
-            plugin.getLogger().warning("Магазин: не удалось получить цену из NEXORA_Seller: " + exception.getMessage());
-            return 0;
-        }
     }
 
     // ------------------------------------------------------------------ pages
@@ -245,6 +220,11 @@ final class ShopModule {
                     "§e▶ Открыть раздел");
             window.set(spots[i], item, p -> go(p, section, null, 0));
         }
+        window.set(49, ChestIcons.make(ChestIcons.emeraldBlock(), "§l§aСкупщик",
+                "§7Продать добычу, фермерские",
+                "§7товары и трофеи за монеты",
+                "",
+                "§a▶ Открыть скупщика"), this::openSeller);
         window.set(53, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), service::close);
     }
 
@@ -257,12 +237,11 @@ final class ShopModule {
         int first = view.page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && first + i < goods.size(); i++) {
             Good good = goods.get(first + i);
-            int currentPrice = effectivePrice(player, good);
-            boolean afford = balance >= currentPrice;
+            boolean afford = balance >= good.price();
             Item item = ChestIcons.make(good.icon(), good.name(),
                     "§7" + good.description(),
                     "§7В пачке: §f" + sizeText(good),
-                    "§7Цена: " + (afford ? "§e" : "§c") + fmt(currentPrice) + " §6" + currency(),
+                    "§7Цена: " + (afford ? "§e" : "§c") + fmt(good.price()) + " §6" + currency(),
                     "",
                     "§e▶ Нажми, чтобы выбрать");
             if (!good.single()) {
@@ -290,18 +269,17 @@ final class ShopModule {
         Section section = view.section;
         Good good = view.good;
         long balance = plugin.economy().balance(player.getUniqueId());
-        int currentPrice = effectivePrice(player, good);
         Item shown = ChestIcons.make(good.icon(), good.name(),
                 "§7" + good.description(),
                 "§7В пачке: §f" + sizeText(good),
-                "§7Цена пачки: §e" + fmt(currentPrice) + " §6" + currency(),
+                "§7Цена пачки: §e" + fmt(good.price()) + " §6" + currency(),
                 "§7Твой баланс: §f" + fmt(balance) + " §6" + currency());
         window.set(22, shown, null);
         int[] packs = good.single() ? new int[]{1} : PACKS;
         int[] spots = good.single() ? new int[]{31} : new int[]{29, 31, 33};
         for (int i = 0; i < packs.length; i++) {
             int pack = packs[i];
-            long total = (long) currentPrice * pack;
+            long total = (long) good.price() * pack;
             boolean afford = balance >= total;
             String what = good.single() ? "Купить" : "Купить ×" + pack;
             Item button = ChestIcons.make(afford ? ChestIcons.greenPane() : ChestIcons.redPane(),
@@ -322,7 +300,8 @@ final class ShopModule {
     private Item balanceItem(Player player) {
         long balance = plugin.economy().balance(player.getUniqueId());
         return ChestIcons.make(ChestIcons.gold(), "§6Твой баланс: §e" + fmt(balance) + " §6" + currency(),
-                "§7Покупай товары и экипировку.");
+                "§7Монеты можно заработать,",
+                "§7продав добычу скупщику: §e/sell");
     }
 
     private void go(Player player, Section section, Good good, int page) {
@@ -336,10 +315,20 @@ final class ShopModule {
         service.redraw(player);
     }
 
+    /** The seller is a window of its own: this one closes first and the command runs when the chests are restored. */
+    private void openSeller(Player player) {
+        service.close(player);
+        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
+            if (player.isOnline()) {
+                plugin.getServer().dispatchCommand(player, "sell");
+            }
+        }, 8);
+    }
+
     // ------------------------------------------------------------------ buying
 
     private void buy(Player player, Good good, int packs) {
-        long total = (long) effectivePrice(player, good) * packs;
+        long total = (long) good.price() * packs;
         long balance = plugin.economy().balance(player.getUniqueId());
         if (balance < total) {
             player.sendMessage(PREFIX + "§cНе хватает монет. Нужно §e" + fmt(total) + "§c, у тебя §e" + fmt(balance) + "§c.");
