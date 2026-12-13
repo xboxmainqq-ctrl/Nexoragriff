@@ -23,8 +23,6 @@ import java.util.function.Supplier;
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
     private static final int CATALOG_VERSION = 3;
-    /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
-    private static final double MIN_MARKUP = 1.5;
     private static final int[] PACKS = {1, 5, 10};
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Where the sections stand on the main page: three rows of three. */
@@ -160,13 +158,6 @@ final class ShopModule {
             problems.add("цена должна быть больше нуля (" + where + ")");
             return null;
         }
-        int sell = plugin.getConfig().getInt("economy.sell-prices." + spec[0] + ".price", 0);
-        int floor = (int) Math.ceil(sell * (double) count * MIN_MARKUP);
-        if (floor > price) {
-            problems.add("цена \"" + clean(raw.getString("name", where)) + "\" поднята с " + price + " до " + floor
-                    + ", иначе её можно было бы купить дешевле, чем продать скупщику");
-            price = floor;
-        }
         int meta = spec[1];
         int id = spec[0];
         return new Good(raw.getString("name", where), raw.getString("desc", ""), price, count, false, icon,
@@ -220,11 +211,6 @@ final class ShopModule {
                     "§e▶ Открыть раздел");
             window.set(spots[i], item, p -> go(p, section, null, 0));
         }
-        window.set(49, ChestIcons.make(ChestIcons.emeraldBlock(), "§l§aСкупщик",
-                "§7Продать добычу, фермерские",
-                "§7товары и трофеи за монеты",
-                "",
-                "§a▶ Открыть скупщика"), this::openSeller);
         window.set(53, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), service::close);
     }
 
@@ -300,8 +286,7 @@ final class ShopModule {
     private Item balanceItem(Player player) {
         long balance = plugin.economy().balance(player.getUniqueId());
         return ChestIcons.make(ChestIcons.gold(), "§6Твой баланс: §e" + fmt(balance) + " §6" + currency(),
-                "§7Монеты можно заработать,",
-                "§7продав добычу скупщику: §e/sell");
+                "§7Покупай товары и экипировку.");
     }
 
     private void go(Player player, Section section, Good good, int page) {
@@ -313,16 +298,6 @@ final class ShopModule {
         view.good = good;
         view.page = page;
         service.redraw(player);
-    }
-
-    /** The seller is a window of its own: this one closes first and the command runs when the chests are restored. */
-    private void openSeller(Player player) {
-        service.close(player);
-        plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () -> {
-            if (player.isOnline()) {
-                plugin.getServer().dispatchCommand(player, "sell");
-            }
-        }, 8);
     }
 
     // ------------------------------------------------------------------ buying
