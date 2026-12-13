@@ -284,10 +284,16 @@ public final class NexoraFarmer extends PluginBase {
                         + "\n§fНаграда: §6" + q.coins() + " монет§f, §a" + q.xp() + " опыта"
                         + (q.rewardText().isEmpty() ? "" : "§f, §b" + q.rewardText()));
         form.addButton(new ElementButton("§aСдать урожай"));
+        form.addButton(new ElementButton("§6Путь заданий (просмотр)"));
         form.addButton(new ElementButton("§7Закрыть"));
         form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
-            if (form.wasClosed() || form.getResponse().getClickedButtonId() != 0) return;
-            if (deliver(p, q.id())) openForm(p);
+            if (form.wasClosed()) return;
+            int id = form.getResponse().getClickedButtonId();
+            if (id == 0) {
+                if (deliver(p, q.id())) openForm(p);
+            } else if (id == 1) {
+                reopen(p);
+            }
         }));
         p.showFormWindow(form);
     }
@@ -309,7 +315,7 @@ public final class NexoraFarmer extends PluginBase {
                         p.sendTitle(ok ? "§a§lУрожай сдан" : "§c§lНе удалось", last.getOrDefault(p.getUniqueId(), ""), 5, 50, 10);
                     }
                 } else {
-                    reopen(p);
+                    openForm(p);
                 }
             } catch (Throwable e) {
                 getLogger().error("Ошибка меню фермера", e);
