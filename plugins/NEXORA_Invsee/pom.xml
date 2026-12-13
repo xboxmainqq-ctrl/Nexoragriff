@@ -8,17 +8,30 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <repositories>
-    <repository><id>jitpack.io</id><url>https://jitpack.io</url></repository>
     <repository><id>repo-lanink-cn</id><url>https://repo.lanink.cn/repository/maven-public/</url></repository>
   </repositories>
   <dependencies>
     <dependency><groupId>com.nukkit-mot</groupId><artifactId>nukkit-mot</artifactId><version>1.26.60-R1</version><scope>provided</scope></dependency>
-    <dependency><groupId>com.github.JkqzDev</groupId><artifactId>FakeInventories</artifactId><version>1.1.8-MOT</version><scope>provided</scope></dependency>
   </dependencies>
   <build>
     <finalName>NEXORA_Invsee</finalName>
     <sourceDirectory>${project.basedir}/src</sourceDirectory>
     <resources><resource><directory>${project.basedir}/runtime</directory><includes><include>plugin.yml</include></includes></resource></resources>
-    <plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version><configuration><release>21</release><encoding>UTF-8</encoding></configuration></plugin></plugins>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration><release>21</release><encoding>UTF-8</encoding></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <configuration>
+          <excludes><exclude>me/iwareq/fakeinventories/**</exclude></excludes>
+        </configuration>
+      </plugin>
+    </plugins>
   </build>
 </project>
