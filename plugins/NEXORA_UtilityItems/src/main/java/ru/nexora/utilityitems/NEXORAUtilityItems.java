@@ -242,7 +242,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
 
     private void handleMenuSlot(Player player, FarmMenu menu, int slot) {
         FarmSession session = sessions.get(player.getUniqueId());
-        if (session == null || session.menu != menu) return;
+        if (session == null || session.menu != menu || player.getWindowId(menu) < 0) return;
         if (slot >= 10 && slot <= 12) {
             String[] types = {"hoe", "can", "sickle"};
             Item item = createItem(types[slot - 10]);
