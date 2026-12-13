@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -208,10 +209,15 @@ public final class NexoraSeller extends PluginBase implements Listener {
         return Math.max(1L, (long) Math.ceil(price(player, entry) * SECRET_PRICE_FACTOR));
     }
 
+    LocalDate secretDay() {
+        LocalDate today = LocalDate.now();
+        return LocalTime.now().isBefore(LocalTime.of(5, 0)) ? today.minusDays(1) : today;
+    }
+
     List<PriceBook.Entry> secretEntries() {
         List<PriceBook.Entry> all = new ArrayList<>();
         for (PriceBook.Category category : book.categories()) all.addAll(category.entries);
-        Collections.shuffle(all, new Random(LocalDate.now().toEpochDay()));
+        Collections.shuffle(all, new Random(secretDay().toEpochDay()));
         return new ArrayList<>(all.subList(0, Math.min(6, all.size())));
     }
 
