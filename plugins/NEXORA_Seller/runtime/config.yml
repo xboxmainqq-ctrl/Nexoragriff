@@ -138,7 +138,7 @@ categories:
       "375": {name: "Паучий глаз", price: 4}
       "370": {name: "Слеза гаста", price: 30}
       "377": {name: "Огненный порошок", price: 5}
-      " magma": {name: "Магмовый крем", price: 8}
+      "378": {name: "Магмовый крем", price: 8}
 
   tools:
     title: "§l§eИНСТРУМЕНТЫ"
@@ -185,7 +185,7 @@ categories:
   armor:
     title: "§l§fБРОНЯ"
     description: "Кожаная, кольчужная, железная, золотая и алмазная броня"
-    icon: " diamond"
+    icon: "310"
     items:
       "298": {name: "Кожаный шлем", price: 3}
       "299": {name: "Кожаная куртка", price: 5}
