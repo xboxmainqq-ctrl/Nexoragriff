@@ -214,30 +214,31 @@ public final class NexoraMenus extends PluginBase implements Listener {
     }
 
     private void open(Player player, ChestMenu menu, int delay) {
-        if (!player.isOnline()) {
-            return;
-        }
+        if (!player.isOnline()) return;
         Session session = sessions.computeIfAbsent(player.getUniqueId(), id -> new Session());
         int token = ++session.token;
+
+        // Wait until the old container is fully closed before placing the next fake chest.
+        // Otherwise a delayed Bedrock close response can close the page that is opening now.
+        session.navigating = true;
         if (session.current != null) {
             ChestMenu old = session.current;
             session.current = null;
-            session.navigating = true;
             closeServerWindow(player, old);
         }
-        try {
-            showChests(player, session, menu.getTitle());
-        } catch (IOException | RuntimeException error) {
-            session.navigating = false;
-            restoreLater(player, session);
-            getLogger().error("Не удалось показать сундук меню для " + player.getName(), error);
-            player.sendMessage("§cНе удалось открыть меню. Подробности в консоли.");
-            return;
-        }
+
         getServer().getScheduler().scheduleDelayedTask(this, () -> {
-            if (!player.isOnline() || session.token != token) {
+            if (!player.isOnline() || session.token != token) return;
+            try {
+                showChests(player, session, menu.getTitle());
+            } catch (IOException | RuntimeException error) {
+                session.navigating = false;
+                restoreLater(player, session);
+                getLogger().error("Не удалось показать сундук меню для " + player.getName(), error);
+                player.sendMessage("§cНе удалось открыть меню. Подробности в консоли.");
                 return;
             }
+
             session.navigating = false;
             session.current = menu;
             int windowId = player.addWindow(menu);
