@@ -122,7 +122,6 @@ implements Listener {
         int x;
         int x2;
         int x3;
-        int d2;
         int h;
         int z2;
         Level level = p.getLevel();
