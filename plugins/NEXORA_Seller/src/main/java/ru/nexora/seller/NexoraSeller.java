@@ -267,21 +267,29 @@ public final class NexoraSeller extends PluginBase implements Listener {
         return balances != null ? balances.getLong("balances." + id, getConfig().getLong("economy.start-balance", 100L)) : 0L;
     }
 
-    private void deposit(Player player, long amount) {
+    private boolean deposit(Player player, long amount) {
+        if (amount <= 0) {
+            return true;
+        }
         UUID id = player.getUniqueId();
         if (survival != null) {
             try {
                 survival.getClass().getMethod("deposit", UUID.class, long.class).invoke(survival, id, amount);
-                return;
+                return true;
             } catch (ReflectiveOperationException | RuntimeException error) {
-                getLogger().error("Не удалось зачислить деньги в NEXORA_Survival", error);
+                getLogger().error("Не удалось зачислить деньги в NEXORA_Survival; предметы оставлены в инвентаре.", error);
+                player.sendMessage(PREFIX + "§cНе удалось зачислить деньги. Предметы не были проданы, попробуй позже.");
+                return false;
             }
         }
         if (balances != null) {
             balances.set("balances." + id, balance(id) + amount);
             balances.set("names." + id, player.getName());
             balances.save();
+            return true;
         }
+        player.sendMessage(PREFIX + "§cЭкономика недоступна. Предметы не были проданы.");
+        return false;
     }
 
     // ------------------------------------------------------------------ selling
@@ -290,6 +298,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     private long[] sell(Player player, Predicate<PriceBook.Entry> filter) {
         long total = 0;
         long pieces = 0;
+        Map<Integer, Item> selected = new HashMap<>();
         for (Map.Entry<Integer, Item> slot : new HashMap<>(player.getInventory().getContents()).entrySet()) {
             Item item = slot.getValue();
             PriceBook.Entry entry = entryOf(item);
@@ -298,10 +307,17 @@ public final class NexoraSeller extends PluginBase implements Listener {
             }
             pieces += item.getCount();
             total += (long) entry.price * item.getCount();
-            player.getInventory().clear(slot.getKey());
+            selected.put(slot.getKey(), item);
         }
-        if (total > 0) {
-            deposit(player, total);
+        if (total <= 0) {
+            return new long[]{0, 0};
+        }
+        // Credit first: if the economy bridge fails, never remove the player's items.
+        if (!deposit(player, total)) {
+            return new long[]{0, 0};
+        }
+        for (Integer slot : selected.keySet()) {
+            player.getInventory().clear(slot);
         }
         return new long[]{pieces, total};
     }
@@ -355,14 +371,16 @@ public final class NexoraSeller extends PluginBase implements Listener {
         if (count <= 0) {
             return;
         }
+        long total = (long) entry.price * count;
+        if (!deposit(player, total)) {
+            return;
+        }
         if (count >= hand.getCount()) {
             player.getInventory().setItemInHand(Item.get(0, 0, 0));
         } else {
             hand.setCount(hand.getCount() - count);
             player.getInventory().setItemInHand(hand);
         }
-        long total = (long) entry.price * count;
-        deposit(player, total);
         player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + count + " §aза " + money(total));
     }
 
