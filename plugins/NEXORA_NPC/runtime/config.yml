@@ -9,11 +9,6 @@ types:
     subtitle: "&7Скины, сферы, талисманы"
     command: "dshop"
     skin: "donate.png"
-  seller:
-    title: "&a&lСКУПЩИК"
-    subtitle: "&7Продай ресурсы за монеты"
-    command: "seller"
-    skin: "seller.png"
   shop:
     title: "&9&lМАГАЗИН"
     subtitle: "&7Блоки и расходники"
