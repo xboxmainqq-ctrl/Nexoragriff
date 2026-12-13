@@ -44,6 +44,11 @@ types:
     subtitle: "&7Сражения с игроками"
     command: "arena"
     skin: "arena.png"
+  farmer:
+    title: "&a&lФЕРМЕР"
+    subtitle: "&7Одноразовые задания за урожай"
+    command: "farmerquests"
+    skin: "seller.png"
   kits:
     title: "&6&lНАБОРЫ"
     subtitle: "&7Стартовые и ежедневные киты"
