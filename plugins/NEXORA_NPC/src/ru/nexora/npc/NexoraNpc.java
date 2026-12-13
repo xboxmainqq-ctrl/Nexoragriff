@@ -33,7 +33,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
 
     private static final String TAG = "nxnpc";
     private static final String[] BUILTIN_SKINS = {"donate.png", "seller.png", "shop.png", "teleporter.png", "cases.png",
-            "auction.png", "quests.png", "arena.png", "kits.png", "farmer.png"};
+            "auction.png", "quests.png", "arena.png", "kits.png", "farmer_v2.png"};
 
     /** One saved NPC. */
     private static final class Npc {
@@ -51,6 +51,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        migrateFarmerSkin();
         ensureBuiltInTypes();
         for (String s : BUILTIN_SKINS) saveResource("skins/" + s, false);
         loadAll();
@@ -96,9 +97,15 @@ public final class NexoraNpc extends PluginBase implements Listener {
         addTypeIfMissing("auction", "&e&lАУКЦИОН", "&7Покупка и продажа между игроками", "ah", "auction.png");
         addTypeIfMissing("quests", "&2&lЗАДАНИЯ", "&7Выполняй и получай награды", "quests", "quests.png");
         addTypeIfMissing("arena", "&c&lАРЕНА", "&7Сражения с игроками", "arena", "arena.png");
-        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "menu farmer", "farmer.png");
+        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "menu farmer", "farmer_v2.png");
         addTypeIfMissing("kits", "&6&lНАБОРЫ", "&7Стартовые и ежедневные киты", "kit", "kits.png");
         saveConfig();
+    }
+
+    private void migrateFarmerSkin() {
+        if ("farmer.png".equals(getConfig().getString("types.farmer.skin", ""))) {
+            getConfig().set("types.farmer.skin", "farmer_v2.png");
+        }
     }
 
     private void addTypeIfMissing(String type, String title, String subtitle, String command, String skin) {
@@ -128,6 +135,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
             n.subtitle = s.getString("subtitle", "");
             n.command = s.getString("command", "");
             n.skinFile = s.getString("skin", "donate.png");
+            if (n.skinFile.equals("farmer.png")) n.skinFile = "farmer_v2.png"; // the old farmer skin file was broken
             n.world = s.getString("world", "");
             n.x = s.getDouble("x"); n.y = s.getDouble("y"); n.z = s.getDouble("z");
             n.yaw = s.getDouble("yaw");

@@ -98,6 +98,12 @@ public final class FarmerQuests {
     }
 
 
+    /** Chat line plus an on-screen popup, because the chest menu is reopened right after a claim. */
+    private static void tell(Player player, String text) {
+        player.sendMessage("§6✦ NEXORA §8» " + text);
+        player.sendPopup(text);
+    }
+
     /** Snapshot consumed by the chest-menu plugin. */
     public List<Map<String, Object>> menuRows(Player player) {
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -218,21 +224,23 @@ public final class FarmerQuests {
         }
         Item template = template(q);
         if (template == null || template.getId() == Item.AIR) {
-            player.sendMessage("§6✦ NEXORA §8» §cПредмет задания не найден: " + q.item);
+            tell(player, "§cПредмет задания не найден: " + q.item);
             return false;
         }
         int have = count(player, q);
+        plugin.getLogger().info("[Фермер] " + player.getName() + " сдаёт " + q.id + ": есть " + have + "/" + q.amount
+                + ", предмет " + template.getId() + ":" + template.getDamage() + " (" + template.getName() + ")");
         if (have < q.amount) {
-            player.sendMessage("§6✦ NEXORA §8» §cНе хватает предметов: " + have + "/" + q.amount);
+            tell(player, "§cНе хватает предметов: " + have + "/" + q.amount + " (" + template.getName() + ")");
             return false;
         }
         Plugin economy = plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (economy == null || !economy.isEnabled()) {
-            player.sendMessage("§6✦ NEXORA §8» §cЭкономика NEXORA_Survival сейчас недоступна. Предметы не списаны.");
+            tell(player, "§cЭкономика NEXORA_Survival сейчас недоступна. Предметы не списаны.");
             return false;
         }
         if (!remove(player, template, q.amount)) {
-            player.sendMessage("§6✦ NEXORA §8» §cНе удалось списать предметы. Попробуй ещё раз.");
+            tell(player, "§cНе удалось списать предметы. Попробуй ещё раз.");
             return false;
         }
         try {
@@ -241,11 +249,12 @@ public final class FarmerQuests {
             boolean stageComplete = (questIndex + 1) % 8 == 0;
             long stageBonus = stageComplete ? ((questIndex + 1) / 8) * 1000L : 0L;
             deposit.invoke(economy, player.getUniqueId(), q.coins + stageBonus);
-        } catch (ReflectiveOperationException ex) {
+        } catch (ReflectiveOperationException | RuntimeException ex) {
             // Return the items if the economy bridge is not compatible.
             player.getInventory().addItem(Item.get(template.getId(), template.getDamage(), q.amount));
-            player.sendMessage("§6✦ NEXORA §8» §cНе удалось начислить награду. Предметы возвращены.");
-            plugin.getLogger().warning("Farmer quest economy bridge: " + ex.getMessage());
+            tell(player, "§cНе удалось начислить награду. Предметы возвращены.");
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+            plugin.getLogger().warning("[Фермер] Ошибка выдачи награды: " + cause);
             return false;
         }
         if (q.experience > 0) player.addExperience(q.experience);
@@ -255,25 +264,62 @@ public final class FarmerQuests {
         if (stageBonusXp > 0) player.addExperience(stageBonusXp);
         progress.set("claimed." + player.getUniqueId() + "." + q.id, true);
         progress.save();
-        player.sendMessage("§6✦ NEXORA §8» §aЗадание выполнено: §f" + q.title);
+        tell(player, "§aЗадание выполнено: §f" + q.title);
+        plugin.getLogger().info("[Фермер] " + player.getName() + " выполнил " + q.id + ", награда " + q.coins);
         player.sendMessage("§6✦ NEXORA §8» §e+" + q.coins + " монет §7и §a+" + q.experience + " опыта");
         if (stageComplete) player.sendMessage("§6✦ NEXORA §8» §aЭтап " + ((questIndex + 1) / 8) + " завершён! Бонус: §6+" + (((questIndex + 1) / 8) * 1000L) + " монет §7и §a+" + stageBonusXp + " опыта");
         return true;
     }
 
-    /** Resolve both legacy and namespaced item identifiers used by Nukkit-MOT. */
+    /** Legacy numeric ids of the crops (the same ids NEXORA_Survival's sell-prices use), "id" or "id:meta". */
+    private static final Map<String, String> LEGACY = Map.ofEntries(
+        Map.entry("wheat", "296"), Map.entry("wheat_seeds", "295"), Map.entry("beetroot", "457"),
+        Map.entry("beetroot_seeds", "458"), Map.entry("carrot", "391"), Map.entry("potato", "392"),
+        Map.entry("pumpkin", "86"), Map.entry("melon_slice", "360"), Map.entry("apple", "260"),
+        Map.entry("sweet_berries", "477"), Map.entry("cocoa_beans", "351:3"), Map.entry("sugar_cane", "338"),
+        Map.entry("cactus", "81"), Map.entry("kelp", "335"), Map.entry("dried_kelp", "464"),
+        Map.entry("nether_wart", "372"), Map.entry("brown_mushroom", "39"), Map.entry("red_mushroom", "40"),
+        Map.entry("chorus_fruit", "432"), Map.entry("dandelion", "37"), Map.entry("poppy", "38"),
+        Map.entry("blue_orchid", "38:1"), Map.entry("allium", "38:2"), Map.entry("azure_bluet", "38:3"),
+        Map.entry("sunflower", "175"), Map.entry("lilac", "175:1"), Map.entry("rose_bush", "175:4"),
+        Map.entry("peony", "175:5")
+    );
+
+    private final Map<String, Item> templates = new HashMap<>();
+
+    /** Resolve a quest item: legacy numeric id first (what the server's other plugins use), then Bedrock names. */
     private Item template(Quest q) {
-        // Use the same namespaced identifier format as NEXORA_Menus.
-        // On some Nukkit builds an unqualified alias can resolve to a legacy block.
+        Item cached = templates.get(q.item);
+        if (cached != null) return cached;
+        Item found = null;
+        String legacy = LEGACY.get(q.item);
+        if (legacy != null) {
+            try {
+                String[] parts = legacy.split(":");
+                Item item = Item.get(Integer.parseInt(parts[0]), parts.length > 1 ? Integer.parseInt(parts[1]) : 0, 1);
+                if (item != null && !item.isNull() && item.getId() != Item.AIR) found = item;
+            } catch (RuntimeException ignored) { }
+        }
+        for (String name : new String[]{"minecraft:" + q.item, q.item}) {
+            if (found != null) break;
+            try {
+                Item item = Item.fromString(name);
+                if (item != null && !item.isNull() && item.getId() != Item.AIR) found = item;
+            } catch (RuntimeException ignored) { }
+        }
+        if (found != null) templates.put(q.item, found);
+        return found;
+    }
+
+    /** Same item type: same id and meta, or the game's own equality, or (last resort) the same display name. */
+    private static boolean matches(Item stack, Item template) {
+        if (stack == null || stack.isNull() || stack.getId() == Item.AIR) return false;
+        if (stack.getId() == template.getId() && stack.getDamage() == template.getDamage()) return true;
         try {
-            Item item = Item.fromString("minecraft:" + q.item);
-            if (item != null && !item.isNull() && item.getId() != Item.AIR) return item;
+            if (stack.equals(template, true, false)) return true;
         } catch (RuntimeException ignored) { }
-        try {
-            Item item = Item.fromString(q.item);
-            if (item != null && !item.isNull() && item.getId() != Item.AIR) return item;
-        } catch (RuntimeException ignored) { }
-        return null;
+        return stack.getId() == template.getId() && template.getDamage() == 0
+                && stack.getName().equals(template.getName());
     }
 
     private int count(Player player, Quest q) {
@@ -282,11 +328,7 @@ public final class FarmerQuests {
         int total = 0;
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
             Item item = player.getInventory().getItem(slot);
-            if (item != null && !item.isNull()
-                    && item.getId() == template.getId()
-                    && item.getDamage() == template.getDamage()) {
-                total += item.getCount();
-            }
+            if (matches(item, template)) total += item.getCount();
         }
         return total;
     }
@@ -295,20 +337,14 @@ public final class FarmerQuests {
         int available = 0;
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
             Item stack = player.getInventory().getItem(slot);
-            if (stack != null && !stack.isNull()
-                    && stack.getId() == template.getId()
-                    && stack.getDamage() == template.getDamage()) {
-                available += stack.getCount();
-            }
+            if (matches(stack, template)) available += stack.getCount();
         }
         if (available < amount) return false;
 
         int left = amount;
         for (int slot = 0; slot < player.getInventory().getSize() && left > 0; slot++) {
             Item stack = player.getInventory().getItem(slot);
-            if (stack == null || stack.isNull()
-                    || stack.getId() != template.getId()
-                    || stack.getDamage() != template.getDamage()) continue;
+            if (!matches(stack, template)) continue;
             int take = Math.min(left, stack.getCount());
             int remain = stack.getCount() - take;
             if (remain <= 0) player.getInventory().setItem(slot, Item.get(Item.AIR));

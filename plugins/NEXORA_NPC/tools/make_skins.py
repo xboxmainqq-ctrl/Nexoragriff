@@ -105,4 +105,20 @@ make("farmer",   '#e3b18a', '#5b3b20', '#4f7836', '#7c5a32', '#4a3825', '#25180e
 make("quests",   '#e6b99a', '#6b4a2a', '#2f6b3a', '#245530', '#2a3a2a', '#101810', '#d8c070', '#2a4a2a', hood)
 make("arena",    '#d9a47c', '#2a1a14', '#6a6f7a', '#555a66', '#3a3a44', '#14141a', '#c0392b', '#802020', helm)
 make("kits",     '#e3b08a', '#8a3a14', '#d9731a', '#b85a10', '#3a2a20', '#18100a', '#f6e0a0', '#6a3a14', apron)
+def straw(s, skin, hair, shirt, shirt2, trim):
+    straw_c = c('#d6b254')
+    for x in range(8, 16):
+        for y in (8, 9): s.px(x, y, tuple(np.clip(straw_c * (1 + rng.normal(0, .05)), 0, 255)))
+    for x in (8, 9, 14, 15): s.px(x, 10, straw_c)
+    for x in range(0, 24):
+        for y in (8, 9):
+            if 0 <= x < 8 or 16 <= x < 32: s.px(x, y, straw_c)
+    s.rect(8, 0, 8, 8, c('#d6b254'), grad=0.15, noise=0.06)
+    s.rect(24, 8, 8, 2, c('#d6b254'))
+    # overalls: blue bib on torso front, straps and trousers
+    s.rect(21, 23, 6, 5, c('#2b5aa8'), grad=0.18)
+    s.rect(21, 21, 1, 2, c('#2b5aa8')); s.rect(26, 21, 1, 2, c('#2b5aa8'))
+    s.px(22, 24, (230, 200, 90)); s.px(25, 24, (230, 200, 90))
+    for x in range(32, 40): s.px(x, 27, (43, 90, 168))
+make("farmer_v2", '#dcae88', '#6b4a2a', '#b5483a', '#9a3b30', '#2b5aa8', '#4a2e1a', '#d6b254', '#2a3a18', straw)
 print("ok")
