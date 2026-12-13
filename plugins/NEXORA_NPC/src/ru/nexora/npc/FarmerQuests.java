@@ -150,6 +150,22 @@ public final class FarmerQuests {
         }
     }
 
+    /** Delivery outside the chest window: runs after the menu closed, then shows the result as a form. */
+    void deliver(Player player, String id) {
+        boolean ok = menuClaim(player, id);
+        FormWindowSimple form = new FormWindowSimple(ok ? "§2Урожай сдан" : "§cСдача не удалась",
+                lastResult(player).isEmpty() ? "Нет данных." : lastResult(player));
+        form.addButton(new ElementButton("§aК заданиям"));
+        form.addButton(new ElementButton("§7Закрыть"));
+        form.addHandler(FormResponseHandler.withoutPlayer(ignored -> {
+            if (form.wasClosed()) return;
+            if (form.getResponse().getClickedButtonId() == 0) {
+                plugin.getServer().dispatchCommand(player, "menu farmer");
+            }
+        }));
+        player.showFormWindow(form);
+    }
+
     private boolean menuClaim0(Player player, String id) {
         for (int i = 0; i < QUESTS.size(); i++) {
             Quest q = QUESTS.get(i);

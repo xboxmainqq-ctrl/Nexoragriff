@@ -702,10 +702,9 @@ final class Pages {
             menu.set(22, Items.make(Items.emerald(), have >= amount ? "§a§lСДАТЬ УРОЖАЙ" : "§e§lПРОВЕРИТЬ ЗАДАНИЕ",
                     "§7Списание произойдёт только если", "§7в инвентаре есть весь урожай."),
                     p -> {
+                        // Deliver outside the fake chest: close it, then NEXORA_NPC runs the delivery and shows a form.
                         plugin.getLogger().info("[Фермер] кнопка сдачи: " + p.getName() + " задание " + id);
-                        boolean ok = farmerClaim(p, id);
-                        plugin.getLogger().info("[Фермер] результат сдачи " + id + ": " + ok);
-                        plugin.go(p, () -> ok ? farmer(p, 0) : farmerQuest(p, id));
+                        plugin.run(p, "farmerdeliver " + id);
                     });
         } else {
             menu.set(22, Items.make(claimed ? Items.stack("minecraft:lime_dye", 351, 10) : Items.barrier(),
