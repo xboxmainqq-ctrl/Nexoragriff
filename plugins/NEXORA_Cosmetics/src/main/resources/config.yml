@@ -60,6 +60,7 @@ chat:
 join:
   enabled: true
   messages:
+    default: "§8[§a+§8] §f%player% §7зашёл на сервер NEXORA!"
     nova: "§a✦ %prefix% §f%player% §7зашёл на сервер!"
     pulse: "§b✦ %prefix% §f%player% §7появился в NEXORA!"
     vortex: "§3✦ %prefix% §f%player% §7вернулся в игру!"
