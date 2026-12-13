@@ -32,14 +32,8 @@ import cn.nukkit.utils.ConfigSection;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Random;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -56,10 +50,7 @@ import java.util.function.Predicate;
 public final class NexoraSeller extends PluginBase implements Listener {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     /** Version of the config layout and price level; an older config is replaced (the old one is kept). */
-    private static final int CONFIG_VERSION = 10;
-    private static final double[] LEVEL_MULTIPLIERS = {1.0, 1.5, 2.0, 3.0, 4.0, 6.0};
-    private static final long[] LEVEL_COSTS = {0L, 5_000L, 25_000L, 100_000L, 500_000L, 2_000_000L};
-    private static final double SECRET_PRICE_FACTOR = 5.0;
+    private static final int CONFIG_VERSION = 11;
 
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Map<String, Item> icons = new HashMap<>();
@@ -67,7 +58,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
     private PriceBook book;
     private Plugin survival;
     private Config balances;
-    private Config progression;
     private String currency;
     private boolean debug;
     private boolean swapHalves;
@@ -82,7 +72,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
         if (survival == null) {
             balances = new Config(new File(getDataFolder(), "seller-balances.yml"), Config.YAML);
         }
-        progression = new Config(new File(getDataFolder(), "seller-progression.yml"), Config.YAML);
         currency = survival != null
                 ? survival.getConfig().getString("economy.currency", getConfig().getString("economy.currency", "монет"))
                 : getConfig().getString("economy.currency", "монет");
@@ -120,33 +109,29 @@ public final class NexoraSeller extends PluginBase implements Listener {
         if (balances != null) {
             balances.save();
         }
-        if (progression != null) {
-            progression.save();
-        }
     }
 
     // ------------------------------------------------------------------ price list
 
     /**
-     * Prices are read only from this plugin config; Survival does not cap or override them.
+     * The first version kept its prices in "economy.sell-prices", version 2.0 had the old (half as high) price
+     * level; such a config is set aside as config-old.yml and replaced by the current one.
      */
     private void migrateOldConfig() {
         if (getConfig().exists("categories") && getConfig().getInt("config-version", 1) >= CONFIG_VERSION) {
             return;
         }
         File file = new File(getDataFolder(), "config.yml");
-        int oldVersion = Math.max(1, getConfig().getInt("config-version", 1));
-        File backup = new File(getDataFolder(), "config-old-v" + oldVersion + ".yml");
-        int suffix = 2;
-        while (backup.exists()) {
-            backup = new File(getDataFolder(), "config-old-v" + oldVersion + "-" + suffix++ + ".yml");
+        File backup = new File(getDataFolder(), "config-old.yml");
+        if (backup.exists() && !backup.delete()) {
+            getLogger().warning("Скупщик: не удалось удалить прежний config-old.yml");
         }
         if (file.exists() && !file.renameTo(backup)) {
-            getLogger().warning("Скупщик: не удалось сохранить старый config.yml; проверь права на папку плагина.");
+            getLogger().warning("Скупщик: не удалось переименовать старый config.yml в config-old.yml");
         }
         saveResource("config.yml", true);
         reloadConfig();
-        getLogger().info("Скупщик: старый config.yml сохранён в резервную копию, создан новый (новые цены и список отделов).");
+        getLogger().info("Скупщик: прежний config.yml сохранён как config-old.yml, создан новый (новые цены и список отделов).");
     }
 
     private void loadBook() {
@@ -157,6 +142,8 @@ public final class NexoraSeller extends PluginBase implements Listener {
             builder.category(id, department.getString("title", id), department.getString("description", ""),
                     department.getString("icon", "264"));
         }
+        boolean cap = getConfig().getBoolean("economy.survival-cap", true);
+        List<String> capped = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         for (String id : departments.getKeys(false)) {
             ConfigSection items = departments.getSection(id).getSection("items");
@@ -174,6 +161,13 @@ public final class NexoraSeller extends PluginBase implements Listener {
                     continue;
                 }
                 String normalized = parsed[1] < 0 ? String.valueOf(parsed[0]) : parsed[0] + ":" + parsed[1];
+                if (cap && survival != null) {
+                    int limit = survival.getConfig().getInt("economy.sell-prices." + normalized + ".price", -1);
+                    if (limit > 0 && price > limit) {
+                        capped.add(name + ": " + price + " -> " + limit);
+                        price = limit;
+                    }
+                }
                 String problem = builder.add(id, key, name, price);
                 if (problem != null) {
                     getLogger().warning("Скупщик: " + problem);
@@ -186,113 +180,14 @@ public final class NexoraSeller extends PluginBase implements Listener {
         if (!unknown.isEmpty()) {
             getLogger().warning("Скупщик: этих предметов нет в игре, они пропущены: " + String.join(", ", unknown));
         }
+        if (!capped.isEmpty()) {
+            getLogger().info("Скупщик: цена ограничена ценой в конфиге NEXORA_Survival (иначе можно купить дёшево и продать дорого): "
+                    + String.join(", ", capped));
+        }
     }
 
     PriceBook book() {
         return book;
-    }
-
-    int level(Player player) {
-        return progression == null ? 0 : Math.max(0, Math.min(LEVEL_MULTIPLIERS.length - 1,
-                progression.getInt("levels." + player.getUniqueId(), 0)));
-    }
-
-    double multiplier(Player player) {
-        return LEVEL_MULTIPLIERS[level(player)];
-    }
-
-    int price(Player player, PriceBook.Entry entry) {
-        return Math.max(1, (int) Math.ceil(entry.price * multiplier(player)));
-    }
-
-    /** Public bridge used by NEXORA_Survival: exact sell price after this player's upgrade level. */
-    public int priceForShop(Player player, int itemId, int meta) {
-        if (player == null || book == null) return 0;
-        PriceBook.Entry entry = book.find(itemId, meta);
-        return entry == null ? 0 : price(player, entry);
-    }
-
-    long secretPrice(Player player, PriceBook.Entry entry) {
-        return Math.max(1L, (long) Math.ceil(price(player, entry) * SECRET_PRICE_FACTOR));
-    }
-
-    LocalDate secretDay() {
-        LocalDate today = LocalDate.now();
-        return LocalTime.now().isBefore(LocalTime.of(5, 0)) ? today.minusDays(1) : today;
-    }
-
-    List<PriceBook.Entry> secretEntries() {
-        List<PriceBook.Entry> all = new ArrayList<>();
-        for (PriceBook.Category category : book.categories()) all.addAll(category.entries);
-        Collections.shuffle(all, new Random(secretDay().toEpochDay()));
-        return new ArrayList<>(all.subList(0, Math.min(6, all.size())));
-    }
-
-    void upgradePrice(Player player) {
-        int current = level(player);
-        if (current >= LEVEL_MULTIPLIERS.length - 1) {
-            player.sendMessage(PREFIX + "§aУ тебя максимальный уровень скупщика: §e×6.");
-            return;
-        }
-        long cost = LEVEL_COSTS[current + 1];
-        if (!withdraw(player, cost)) {
-            player.sendMessage(PREFIX + "§cНе хватает монет для улучшения. Нужно: §e" + cost + " §6" + currency);
-            return;
-        }
-        progression.set("levels." + player.getUniqueId(), current + 1);
-        progression.set("names." + player.getUniqueId(), player.getName());
-        progression.save();
-        player.sendMessage(PREFIX + "§aСкупщик улучшен! Теперь цены выше в §e×"
-                + LEVEL_MULTIPLIERS[current + 1] + "§a.");
-        redraw(player);
-    }
-
-    private boolean withdraw(Player player, long amount) {
-        UUID id = player.getUniqueId();
-        if (survival != null) {
-            try {
-                Field field = survival.getClass().getDeclaredField("economy");
-                field.setAccessible(true);
-                Object economy = field.get(survival);
-                Method method = economy.getClass().getDeclaredMethod("withdraw", UUID.class, long.class);
-                method.setAccessible(true);
-                return Boolean.TRUE.equals(method.invoke(economy, id, amount));
-            } catch (ReflectiveOperationException | RuntimeException error) {
-                getLogger().error("Не удалось списать деньги за улучшение скупщика", error);
-                return false;
-            }
-        }
-        long current = balance(id);
-        if (current < amount || balances == null) return false;
-        balances.set("balances." + id, current - amount);
-        balances.save();
-        return true;
-    }
-
-    void openSecret(Player player) {
-        SellerMenu menu = currentMenu(player);
-        if (menu != null) {
-            menu.category = null;
-            menu.secretPage = true;
-            menu.page = 0;
-            redraw(player);
-        }
-    }
-
-    void sellSecretEntry(Player player, PriceBook.Entry entry) {
-        if (!secretEntries().contains(entry)) {
-            player.sendMessage(PREFIX + "§cАссортимент тайного купца уже обновился.");
-            openSecret(player);
-            return;
-        }
-        long[] result = sell(player, e -> e == entry, SECRET_PRICE_FACTOR);
-        if (result[1] > 0) {
-            player.sendMessage(PREFIX + "§dТайный купец купил §f" + entry.name + " §7× §f" + result[0]
-                    + " §dза §e" + result[1] + " §6" + currency);
-        } else {
-            player.sendMessage(PREFIX + "§cУ тебя нет: §f" + entry.name);
-        }
-        redraw(player);
     }
 
     boolean swapHalves() {
@@ -338,7 +233,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
         for (Item item : player.getInventory().getContents().values()) {
             PriceBook.Entry entry = entryOf(item);
             if (entry != null) {
-                tally.add(entry, item.getCount(), price(player, entry));
+                tally.add(entry, item.getCount());
             }
         }
         return tally;
@@ -384,7 +279,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     // ------------------------------------------------------------------ selling
 
     /** Takes everything the filter accepts out of the inventory and pays for it; returns {pieces, money}. */
-    private long[] sell(Player player, Predicate<PriceBook.Entry> filter, double bonus) {
+    private long[] sell(Player player, Predicate<PriceBook.Entry> filter) {
         long total = 0;
         long pieces = 0;
         for (Map.Entry<Integer, Item> slot : new HashMap<>(player.getInventory().getContents()).entrySet()) {
@@ -394,7 +289,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
                 continue;
             }
             pieces += item.getCount();
-            total += (long) Math.ceil(price(player, entry) * bonus) * item.getCount();
+            total += (long) entry.price * item.getCount();
             player.getInventory().clear(slot.getKey());
         }
         if (total > 0) {
@@ -404,7 +299,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     }
 
     void sellEntry(Player player, PriceBook.Entry entry) {
-        long[] result = sell(player, e -> e == entry, 1.0);
+        long[] result = sell(player, e -> e == entry);
         if (result[1] > 0) {
             player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + result[0] + " §aза " + money(result[1]));
         } else {
@@ -414,7 +309,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     }
 
     void sellDepartment(Player player, PriceBook.Category category) {
-        long[] result = sell(player, e -> e.category == category, 1.0);
+        long[] result = sell(player, e -> e.category == category);
         if (result[1] > 0) {
             player.sendMessage(PREFIX + "§aОтдел принял §f" + result[0] + " шт. §aза " + money(result[1]));
         } else {
@@ -424,7 +319,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     }
 
     void sellEverything(Player player) {
-        long[] result = sell(player, e -> true, 1.0);
+        long[] result = sell(player, e -> true);
         if (result[1] > 0) {
             player.sendMessage(PREFIX + "§aПродано предметов: §f" + result[0] + " §aза " + money(result[1]));
         } else {
@@ -458,7 +353,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
             hand.setCount(hand.getCount() - count);
             player.getInventory().setItemInHand(hand);
         }
-        long total = (long) price(player, entry) * count;
+        long total = (long) entry.price * count;
         deposit(player, total);
         player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + count + " §aза " + money(total));
     }
@@ -533,7 +428,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
         SellerMenu menu = currentMenu(player);
         if (menu != null) {
             menu.category = null;
-            menu.secretPage = false;
             menu.page = 0;
             redraw(player);
         }
@@ -543,7 +437,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
         SellerMenu menu = currentMenu(player);
         if (menu != null) {
             menu.category = category;
-            menu.secretPage = false;
             menu.page = page;
             redraw(player);
         }
