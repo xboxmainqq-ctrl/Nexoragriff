@@ -1,0 +1,12 @@
+# Отдельная линейка административных рангов NEXORA.
+# Цвета обычные, без градиентных символов. ID рангов сохранены для совместимости.
+# staff — ВЛАДЕЛЕЦ (старые chief_admin/main_admin также распознаются).
+ranks:
+  junior_helper: {label: "§7МЛ. ХЕЛПЕР", homes: 3, kits: [start, daily]}
+  helper: {label: "§aХЕЛПЕР", homes: 3, kits: [start, daily]}
+  senior_helper: {label: "§2СТ. ХЕЛПЕР", homes: 5, kits: [start, daily]}
+  junior_moder: {label: "§bМЛ. МОДЕР", homes: 5, kits: [start, daily]}
+  moder: {label: "§9МОДЕР", homes: 10, kits: [start, daily, vip]}
+  senior_moder: {label: "§3СТ. МОДЕР", homes: 10, kits: [start, daily, vip]}
+  admin: {label: "§cАДМИН", homes: 20, kits: [start, daily, vip]}
+  staff: {label: "§6ВЛАДЕЛЕЦ", homes: 30, kits: [start, daily, vip]}

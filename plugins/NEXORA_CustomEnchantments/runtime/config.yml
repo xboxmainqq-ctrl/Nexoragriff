@@ -1,0 +1,33 @@
+# NEXORA_CustomEnchantments
+settings:
+  prefix: "&b✦ NEXORA Чары &8» &r"
+  lore-prefix: "&8[&bNEXORA&8] "
+  # Extended levels are stored in NBT. Safe display/logic range: 1..255.
+  max-level: 255
+  allow-enchant-books: false
+
+enchantments:
+  power:
+    enabled: true
+    name: "&cСила"
+    damage-per-level: 1.0
+  vampirism:
+    enabled: true
+    name: "&dВампиризм"
+    heal-per-level: 0.5
+    max-heal: 4.0
+  execution:
+    enabled: true
+    name: "&6Казнь"
+    chance-per-level: 0.04
+    bonus-damage-per-level: 2.0
+  flame:
+    enabled: true
+    name: "&eОгненный клинок"
+    chance-per-level: 0.12
+    fire-seconds: 2
+  sharpness:
+    enabled: true
+    name: "&bОстрота"
+    # Additional damage for each Sharpness level above vanilla V.
+    extra-damage-per-level: 1.25

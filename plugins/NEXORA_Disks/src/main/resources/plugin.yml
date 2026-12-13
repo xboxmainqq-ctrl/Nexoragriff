@@ -1,0 +1,15 @@
+name: NEXORA_Disks
+main: ru.nexora.disks.NEXORADisks
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Орбитальные энергетические диски NEXORA"
+commands:
+  disks:
+    description: Включить или выключить энергетические диски
+    usage: "/disks [off]"
+    aliases: ["диски"]
+permissions:
+  nexora.disks.use:
+    description: Использование энергетических дисков
+    default: true

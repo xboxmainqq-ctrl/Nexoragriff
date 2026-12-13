@@ -1,0 +1,6 @@
+# NEXORA Auction settings
+currency: "монет"
+max-active-listings: 5
+max-price: 1000000000
+menu-title: "§l§0АУКЦИОН NEXORA"
+listing-prefix: "§6✦ §f"

@@ -1,0 +1,17 @@
+# Шапка списка игроков (TAB)
+header: "&b✦ &lNEXORA &r&8| &fТВОЙ МИР — ТВОИ ПРАВИЛА"
+
+# Подвал списка. Доступны %online% и %max%.
+footer: "&7Онлайн: &b%online% &8/ &7%max%\\n&bplay.nexora.ru"
+
+# Частота обновления (20 тиков = примерно 1 секунда).
+refresh-ticks: 40
+
+# Префиксы из NEXORA_Prefix и NEXORA_AdminRanks.
+show-custom-prefix: true
+show-player-label: true
+mark-operators: true
+
+# Сортировка: администраторы выше обычных игроков.
+admin-list-order: 0
+default-list-order: 100

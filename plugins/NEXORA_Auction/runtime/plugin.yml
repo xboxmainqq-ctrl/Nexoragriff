@@ -1,0 +1,8 @@
+name: NEXORA_Auction
+main: ru.nexora.auction.NEXORAAuction
+version: "1.0.2"
+api: ["1.0.0"]
+author: NEXORA
+description: "Игровой аукцион NEXORA с меню, покупкой и возвратом лотов"
+depend: [NEXORA_Survival]
+# /ah is owned exclusively by NEXORA_Market (54-slot double-chest menu).

@@ -1,0 +1,32 @@
+name: Build NEXORA Auction (legacy command disabled)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_Auction/**"
+      - ".github/workflows/build-nexora-auction.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-auction-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_Auction
+        working-directory: plugins/NEXORA_Auction
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Auction
+          path: plugins/NEXORA_Auction/target/NEXORA_Auction.jar
+          if-no-files-found: error
+          retention-days: 90

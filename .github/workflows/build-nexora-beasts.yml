@@ -1,0 +1,31 @@
+name: Build NEXORA_Beasts
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/NEXORA_Beasts/**'
+      - '.github/workflows/build-nexora-beasts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build plugin
+        working-directory: plugins/NEXORA_Beasts
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Beasts
+          path: plugins/NEXORA_Beasts/target/nexora-beasts-0.1.1.jar
+          if-no-files-found: error
+          retention-days: 90

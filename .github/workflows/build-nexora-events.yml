@@ -1,0 +1,32 @@
+name: Build NEXORA Events
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_Events/**"
+      - ".github/workflows/build-nexora-events.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-events-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_Events
+        working-directory: plugins/NEXORA_Events
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Events
+          path: plugins/NEXORA_Events/target/NEXORA_Events.jar
+          if-no-files-found: error
+          retention-days: 90

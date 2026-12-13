@@ -1,0 +1,14 @@
+# NEXORA_Market — аукцион игроков /ah
+config-version: 1
+menu:
+  title: "§l§6АУКЦИОН NEXORA"
+  open-delay-ticks: 12
+  swap-halves: false
+market:
+  listing-hours: 48
+  max-listings-per-player: 10
+  minimum-price: 1
+  maximum-price: 1000000000
+  currency: "монет"
+fees:
+  percent: 0

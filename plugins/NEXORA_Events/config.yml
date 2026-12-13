@@ -1,0 +1,19 @@
+auto-start:
+  enabled: true
+  interval-minutes: 60
+
+meteor:
+  world: "nex" # единственный мир для метеорита; другие миры не используются
+  # Минимальная высота поверхности: ниже этого уровня метеорит не ищет место (защита от пещер).
+  minimum-surface-y: 60
+  search-radius: 1200
+  minimum-distance-from-spawn: 250
+  open-delay-seconds: 150
+  duration-after-open-seconds: 120
+  guards:
+    enabled: true
+    count: 4
+    boss-health: 120
+    guard-health: 35
+  reward-commands:
+    - "eco give %player% 100000"

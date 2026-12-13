@@ -1,0 +1,180 @@
+name: NEXORA_Survival
+main: ru.nexora.survival.NEXORASurvival
+version: "1.1.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Survival: economy, teleport, clans, reports and chat"
+depend: [NEXORA_Donate, NEXORA_AdminRanks]
+commands:
+  balance:
+    description: Show your balance
+    usage: "/balance [player]"
+    aliases: ["bal", "money"]
+  pay:
+    description: Send coins to a player
+    usage: "/pay <player> <amount>"
+  baltop:
+    description: Richest players
+    usage: "/baltop"
+  eco:
+    description: Manage balances (admin)
+    usage: "/eco <give|take|set> <player> <amount>"
+  sethome:
+    description: Save a home
+    usage: "/sethome [name]"
+  home:
+    description: Teleport to a home
+    usage: "/home [name]"
+  delhome:
+    description: Delete a home
+    usage: "/delhome <name>"
+  homes:
+    description: List your homes
+    usage: "/homes"
+  spawn:
+    description: Teleport to spawn
+    usage: "/spawn"
+  setspawn:
+    description: Set the spawn (admin)
+    usage: "/setspawn"
+  warp:
+    description: Teleport to a warp
+    usage: "/warp [name]"
+    aliases: ["warps"]
+  setwarp:
+    description: Create a warp (admin)
+    usage: "/setwarp <name>"
+  delwarp:
+    description: Delete a warp (admin)
+    usage: "/delwarp <name>"
+  tpa:
+    description: Ask to teleport to a player
+    usage: "/tpa <player>"
+  tpaccept:
+    description: Accept a teleport request
+    usage: "/tpaccept"
+  tpdeny:
+    description: Deny a teleport request
+    usage: "/tpdeny"
+  kick:
+    description: Kick a player (admin)
+    usage: "/kick <player> <reason>"
+  ban:
+    description: Ban a player (admin)
+    usage: "/ban <player> [duration] <reason>"
+  unban:
+    description: Remove a player ban (admin)
+    usage: "/unban <player>"
+  mute:
+    description: Mute a player (admin)
+    usage: "/mute <player> [duration] <reason>"
+  unmute:
+    description: Remove a player mute (admin)
+    usage: "/unmute <player>"
+  report:
+    description: Submit a player report or close a report (admin)
+    usage: "/report <player> <reason>"
+  reports:
+    description: View open player reports (admin)
+    usage: "/reports"
+  clan:
+    description: Clan management
+    usage: "/clan [help]"
+    aliases: ["clans"]
+  cc:
+    description: Clan chat
+    usage: "/cc <message>"
+  shop:
+    description: Open the NEXORA coin shop (sections, purchases)
+    usage: "/shop"
+  gear:
+    description: Give NEXORA equipment (admin)
+    usage: "/gear give <player> <id>"
+  msg:
+    description: Send a private message
+    usage: "/msg <player> <message>"
+    aliases: ["tell", "w", "whisper"]
+  reply:
+    description: Reply to the last private message
+    usage: "/reply <message>"
+    aliases: ["r"]
+  ignore:
+    description: Toggle private messages from a player
+    usage: "/ignore <player> | /ignore list | /ignore clear"
+  afk:
+    description: Toggle your AFK status
+    usage: "/afk"
+  back:
+    description: Return to your previous location or death point
+    usage: "/back"
+  heal:
+    description: Restore health
+    usage: "/heal [player]"
+  feed:
+    description: Restore hunger
+    usage: "/feed [player]"
+  rtp:
+    description: Teleport to a random safe location
+    usage: "/rtp"
+  vrtp:
+    description: Teleport to a safe location near the nearest player
+    usage: "/vrtp"
+  enderchest:
+    description: Open your ender chest
+    usage: "/enderchest"
+  ec:
+    description: Open your personal ender chest
+    usage: "/ec"
+  trash:
+    description: Safely delete the item in your hand
+    usage: "/trash"
+  playtime:
+    description: Show online playtime
+    usage: "/playtime [player]"
+  seen:
+    description: Show when a player was last online
+    usage: "/seen <player>"
+  rules:
+    description: Show server rules
+    usage: "/rules"
+  ping:
+    description: Show network latency
+    usage: "/ping [player]"
+  near:
+    description: Show nearby players
+    usage: "/near [radius]"
+  fly:
+    description: Toggle flight (admin or permission)
+    usage: "/fly"
+  god:
+    description: Toggle god mode (Griefer rank and above)
+    usage: "/god"
+  v:
+    description: Toggle vanish (Griefer rank and above)
+    usage: "/v [off]"
+    aliases: ["vanish"]
+  suicide:
+    description: Confirm and respawn
+    usage: "/suicide"
+  hat:
+    description: Wear the item in your hand as a helmet
+    usage: "/hat"
+  repair:
+    description: Repair the held item or all worn equipment
+    usage: "/repair [all]"
+  craft:
+    description: Open a workbench
+    usage: "/craft"
+  anvil:
+    description: Open an anvil
+    usage: "/anvil"
+  top:
+    description: Teleport to the highest safe point above you
+    usage: "/top"
+  ext:
+    description: Extinguish yourself
+    usage: "/ext"
+permissions:
+  nexora.survival.admin:
+    description: Administer NEXORA Survival (set spawn and warps, manage balances)
+    default: op

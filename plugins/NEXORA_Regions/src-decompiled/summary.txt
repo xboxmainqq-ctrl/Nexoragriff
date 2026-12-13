@@ -1,0 +1,11 @@
+Summary for dist/NEXORA_Regions.jar
+Decompiled with CFR 0.152
+
+
+ru.nexora.regions.RegionsModule
+----------------------------
+
+onInteract(cn.nukkit.event.player.PlayerInteractEvent )
+  Exception : java.lang.UnsupportedOperationException
+handle(cn.nukkit.command.CommandSender java.lang.String java.lang.String[] )
+  Exception : java.lang.UnsupportedOperationException

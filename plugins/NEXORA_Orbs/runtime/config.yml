@@ -1,0 +1,15 @@
+# NEXORA_Orbs: a sphere from /donshop goes to the left hand by a right click.
+
+# Items whose id starts with this text count as spheres (all spheres of NEXORA_DonShop are nexora:o_...).
+sphere-prefix: "nexora:o_"
+
+# Right click with a sphere in the main hand puts it into the left hand.
+# If the left hand already holds something, the two items swap places.
+equip-on-click: true
+
+# Pause between two clicks of one player, in milliseconds (phones send a click twice).
+click-cooldown-ms: 300
+
+messages:
+  equipped: "§b✦ §fСфера в левой руке."
+  swapped: "§b✦ §fСфера в левой руке, предмет из левой руки в основной."

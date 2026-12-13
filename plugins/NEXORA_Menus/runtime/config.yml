@@ -1,0 +1,12 @@
+# NEXORA_Menus settings
+
+# After a command the chat window is still open on the player's screen for a moment, and a chest
+# cannot open on top of it. This is how long /menu waits before the window opens (20 ticks = 1 second).
+open-delay-ticks: 12
+
+# Pause between two windows of the menu when a button opens another section.
+page-delay-ticks: 6
+
+# Every window is a double chest (54 slots). If the top three rows and the bottom three rows of a
+# window look swapped in the game, set this to true to turn them over.
+swap-halves: false

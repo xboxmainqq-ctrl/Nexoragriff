@@ -1,0 +1,118 @@
+title: §l§0NEXORA
+subtitle: §7Выберите привилегию, чтобы посмотреть её возможности.
+purchase-enabled: false
+website: ''
+display-order:
+- aurvex
+- zyreth
+- veloria
+- kryon
+- nymeris
+- solvex
+- eclyra
+- nexorion
+privileges:
+  aurvex:
+    homes: 4
+    kits:
+    - start
+    - daily
+    - vip
+    label: Nova
+    short: Первый шаг
+    price: §eСкоро на сайте
+    description: Начальная привилегия для комфортного старта.
+    benefits:
+    - §7- §fДо 4 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  zyreth:
+    homes: 5
+    kits:
+    - start
+    - daily
+    - vip
+    label: Pulse
+    short: Энергия
+    price: §eСкоро на сайте
+    description: Больше удобства и дополнительные игровые возможности.
+    benefits:
+    - §7- §fДо 5 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  veloria:
+    homes: 6
+    kits:
+    - start
+    - daily
+    - vip
+    label: Vortex
+    short: Движение
+    price: §eСкоро на сайте
+    description: Расширенная привилегия для активной игры.
+    benefits:
+    - §7- §fДо 6 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  kryon:
+    homes: 7
+    kits:
+    - start
+    - daily
+    - vip
+    label: Eclipse
+    short: Баланс
+    price: §eСкоро на сайте
+    description: Особые возможности и дополнительные преимущества.
+    benefits:
+    - §7- §fДо 7 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  nymeris:
+    homes: 8
+    kits:
+    - start
+    - daily
+    - vip
+    label: Astral
+    short: Развитие
+    price: §eСкоро на сайте
+    description: Продвинутый статус с расширенными лимитами.
+    benefits:
+    - §7- §fДо 8 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  solvex:
+    homes: 10
+    kits:
+    - start
+    - daily
+    - vip
+    label: Phantom
+    short: Преимущество
+    price: §eСкоро на сайте
+    description: Премиальная привилегия с увеличенными лимитами.
+    benefits:
+    - §7- §fДо 10 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  eclyra:
+    homes: 12
+    kits:
+    - start
+    - daily
+    - vip
+    label: Sovereign
+    short: Престиж
+    price: §eСкоро на сайте
+    description: Высокий статус с большим набором возможностей.
+    benefits:
+    - §7- §fДо 12 точек дома
+    - §7- §fДоступ к наборам start, daily и vip
+  nexorion:
+    homes: 16
+    kits:
+    - start
+    - daily
+    - vip
+    label: Infinity
+    short: Максимум
+    price: §eСкоро на сайте
+    description: Максимальная привилегия проекта.
+    benefits:
+    - §7- §fДо 16 точек дома
+    - §7- §fДоступ к наборам start, daily и vip

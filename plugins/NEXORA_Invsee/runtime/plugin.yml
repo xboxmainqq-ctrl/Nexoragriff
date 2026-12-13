@@ -1,0 +1,11 @@
+name: NEXORA_Invsee
+main: ru.nexora.invsee.NEXORAInvsee
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Read-only player inventory inspection"
+depend: [NEXORA_Donate, FakeInventories]
+commands:
+  invsee:
+    description: Open a read-only chest window with a player's inventory
+    usage: "/invsee <player|off>"

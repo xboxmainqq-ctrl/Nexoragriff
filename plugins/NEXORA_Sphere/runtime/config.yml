@@ -1,0 +1,50 @@
+# NEXORA_Sphere settings.
+# The effect is a hypersphere (a sphere in four dimensions) made of coloured dust particles. It turns
+# in the planes XW, YW and ZW, which no 3D object can do, so the picture keeps folding through itself.
+
+# Look of the sphere:
+#   tori  - glowing rings wound around each other (clean and readable)
+#   cloud - scattered points (soft, like a cloud of light)
+style: "tori"
+
+# Size of the sphere in blocks (radius) and height of its centre above the player's feet.
+radius: 2.2
+height-offset: 1.0
+
+# How fast it turns, in radians per second. Negative numbers turn the other way.
+speed-xw: 0.7
+speed-yw: 0.45
+speed-zw: 0.3
+# Turn of the whole picture around the player (ordinary 3D spin).
+spin: 0.6
+
+# Slow breathing of the radius (0 = off, 0.1 = 10 percent).
+pulse: 0.08
+
+# Particles of style "tori": number of rings, curves per ring and points per curve.
+# Particles per frame = tori * curves * points-per-curve.
+tori: 4
+curves: 3
+points-per-curve: 12
+
+# Particles of style "cloud".
+cloud-points: 140
+
+# Safety limit: no more than this many particles per player in one frame.
+max-points: 400
+
+# Every how many ticks the picture is redrawn (20 ticks = 1 second). Higher = lighter for the server,
+# lower = smoother. Dust lives about a second, so 3-5 looks continuous.
+interval-ticks: 4
+
+# Colours at the near and far side of the fourth dimension (R G B, 0-255).
+color-near: [56, 225, 255]
+color-far: [255, 79, 216]
+
+messages:
+  on: "§b✦ §fСфера включена."
+  off: "§7✦ Сфера выключена."
+  no-permission: "§cНедостаточно прав."
+  not-found: "§cИгрок не найден."
+  reloaded: "§aКонфиг сферы перезагружен."
+  usage: "§7Использование: §f/sphere [on|off|reload] [игрок]"

@@ -1,0 +1,24 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "nexora:blood_devourer",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/blood_devourer" },
+      "geometry": { "default": "geometry.nexora.blood_devourer" },
+      "animations": {
+        "idle": "animation.nexora.blood_devourer.idle",
+        "walk": "animation.nexora.blood_devourer.walk",
+        "attack": "animation.nexora.blood_devourer.attack",
+        "slam": "animation.nexora.blood_devourer.slam",
+        "hurt": "animation.nexora.blood_devourer.hurt",
+        "death": "animation.nexora.blood_devourer.death",
+        "controller": "controller.animation.nexora.blood_devourer"
+      },
+      "scripts": {
+        "animate": ["controller"]
+      },
+      "render_controllers": ["controller.render.default"]
+    }
+  }
+}

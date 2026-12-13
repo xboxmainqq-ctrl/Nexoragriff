@@ -1,0 +1,2 @@
+Summary for dist/NEXORA_Beasts.jar
+Decompiled with CFR 0.152

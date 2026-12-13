@@ -1,0 +1,28 @@
+name: Build NEXORA Scoreboard UI
+on:
+  push:
+    branches: [main]
+    paths:
+      - "resource-packs/NEXORA_Scoreboard_UI/**"
+      - ".github/workflows/build-nexora-scoreboard-ui.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-scoreboard-ui-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package Bedrock resource pack
+        run: |
+          mkdir -p dist
+          cd resource-packs/NEXORA_Scoreboard_UI
+          zip -X -r ../../dist/NEXORA_Scoreboard_UI.mcpack manifest.json ui README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Scoreboard_UI
+          path: dist/NEXORA_Scoreboard_UI.mcpack
+          if-no-files-found: error

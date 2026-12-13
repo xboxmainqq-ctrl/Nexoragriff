@@ -1,0 +1,54 @@
+# NEXORA_Scoreboard settings
+# Colour codes can be written with '&' (for example &b = aqua, &6 = gold).
+
+# Title style:
+#   wave - bold server name whose letters keep changing colour, so a rainbow seems to flow through
+#          the name. Works without any resource pack.
+#   text - the same name with a fixed colour per letter (title-gradient below).
+# Bedrock text has no hex (RGB) colours, only the 16 standard ones, so the flow is made of those.
+title-style: "text"
+
+# How often the colours move, in ticks (20 ticks = 1 second). Optional wave animation has a 40-tick minimum.
+# Every step rebuilds the sidebar of each player. Keep optional animation slow on busy servers.
+title-wave-ticks: 40
+
+# Colours of the wave in the order they flow through the letters (title-style "wave").
+title-wave: ["&c", "&6", "&e", "&a", "&b", "&9", "&d"]
+
+# Bold letters in the title.
+title-bold: true
+
+# Server name shown in the title.
+server-name: "NEXORA"
+
+# Fixed colours per letter, from the first letter to the last one (title-style "text").
+title-gradient: ["&b", "&3", "&9", "&d", "&5"]
+
+# Small decorations around the title (both styles).
+title-decor-left: "&b◆ "
+title-decor-right: " &d◆"
+
+# Thin line under the title.
+divider: "&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬"
+
+# Thin bar between a row's name and its value.
+tree-bar: "&8│"
+
+# Last row of the board (empty = none). It is hidden while a player is in combat to keep within 15 rows.
+footer: "&b✦ &7Приятной игры &b✦"
+
+# Icons at the start of each row. Plain symbols that Bedrock draws itself, no resource pack needed.
+# Colour codes work here too (for example "&6◆").
+icons:
+  player: "&b✦"
+  rank: "&e♛"
+  coins: "&6◆"
+  nexcoins: "&b❖"
+  kills: "&c⚔"
+  deaths: "&7☠"
+  kd: "&a✧"
+  combat: "&4⚡"
+  online: "&a●"
+  world: "&3⌂"
+
+refresh-ticks: 20

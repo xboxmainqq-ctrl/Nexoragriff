@@ -1,0 +1,31 @@
+name: Build NEXORA Regions
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/NEXORA_Regions/**'
+      - '.github/workflows/build-nexora-regions.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build plugin
+        working-directory: plugins/NEXORA_Regions
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Regions
+          path: plugins/NEXORA_Regions/target/nexora-regions-1.0.3.jar
+          if-no-files-found: error
+          retention-days: 90

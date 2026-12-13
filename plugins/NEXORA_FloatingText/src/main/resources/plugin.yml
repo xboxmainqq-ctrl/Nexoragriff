@@ -1,0 +1,16 @@
+name: NEXORA_FloatingText
+main: ru.nexora.floatingtext.NEXORAFloatingText
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Floating welcome, case labels and live leaderboards"
+softdepend: [NEXORA_Cases, NEXORA_Survival, NEXORA_Donate]
+commands:
+  floattext:
+    description: Управление летающим текстом NEXORA
+    usage: "/floattext <welcome|top|refresh|remove>"
+    aliases: ["holo", "hologram"]
+permissions:
+  nexora.floatingtext.admin:
+    description: Управление летающим текстом
+    default: op

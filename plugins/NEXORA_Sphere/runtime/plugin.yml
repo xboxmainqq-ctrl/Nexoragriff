@@ -1,0 +1,18 @@
+name: NEXORA_Sphere
+main: ru.nexora.sphere.NEXORASphere
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Rotating 4D hypersphere made of particles around a player"
+commands:
+  sphere:
+    description: "Turn the rotating 4D sphere on or off"
+    usage: "/sphere [on|off|reload] [player]"
+    permission: nexora.sphere
+permissions:
+  nexora.sphere:
+    description: "Use the sphere effect on yourself"
+    default: op
+  nexora.sphere.admin:
+    description: "Switch the sphere for other players and reload the config"
+    default: op

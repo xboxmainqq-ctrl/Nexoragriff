@@ -1,0 +1,62 @@
+name: Build NEXORA Blood Devourer Pack
+on:
+  push:
+    branches: [main]
+    paths:
+      - "resource-packs/NEXORA_BloodDevourer/**"
+      - ".github/workflows/build-blood-devourer-pack.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-blood-pack-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate texture atlas
+        run: |
+          python -m pip install pillow
+          python resource-packs/NEXORA_BloodDevourer/build_texture.py
+      - name: Validate JSON assets
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path('resource-packs/NEXORA_BloodDevourer')
+          for path in root.rglob('*.json'):
+              json.loads(path.read_text(encoding='utf-8'))
+              print('OK', path)
+          PY
+      - name: Validate animation wiring
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path('resource-packs/NEXORA_BloodDevourer')
+          entity = json.loads((root / 'entity/blood_devourer.entity.json').read_text(encoding='utf-8'))
+          controller = json.loads((root / 'animation_controllers/blood_devourer.controller.json').read_text(encoding='utf-8'))
+          declared = set(entity['minecraft:client_entity']['description']['animations']) - {'controller'}
+          wired = {
+              animation
+              for state in controller['animation_controllers']['controller.animation.nexora.blood_devourer']['states'].values()
+              for animation in state.get('animations', [])
+          }
+          missing = declared - wired
+          if missing:
+              raise SystemExit(f'Animations not wired in controller: {sorted(missing)}')
+          print('All entity animations are wired:', ', '.join(sorted(wired)))
+          PY
+      - name: Package mcpack
+        run: |
+          cd resource-packs/NEXORA_BloodDevourer
+          zip -r ../../NEXORA_BloodDevourer.mcpack .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_BloodDevourer-ResourcePack
+          path: NEXORA_BloodDevourer.mcpack
+          if-no-files-found: error
+          retention-days: 90

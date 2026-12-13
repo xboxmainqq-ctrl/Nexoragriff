@@ -1,0 +1,70 @@
+config-version: 1
+aura:
+  enabled: true
+  interval-ticks: 5
+  hide-while-sneaking: false
+  names: [COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, MYTHIC, ANCIENT, DIVINE, FORBIDDEN, ABSOLUTE]
+  colors: ["§7", "§a", "§b", "§5", "§6", "§d", "§3", "§e", "§c", "§d"]
+  # Maximum aura tier unlocked by each donation rank.
+  ranks:
+    nova: 2
+    pulse: 3
+    vortex: 4
+    eclipse: 5
+    astral: 6
+    phantom: 7
+    sovereign: 8
+    infinity: 9
+colors:
+  options:
+    - {name: "Белый", code: "§f"}
+    - {name: "Серый", code: "§7"}
+    - {name: "Красный", code: "§c"}
+    - {name: "Зелёный", code: "§a"}
+    - {name: "Голубой", code: "§b"}
+    - {name: "Синий", code: "§9"}
+    - {name: "Фиолетовый", code: "§5"}
+    - {name: "Золотой", code: "§6"}
+    - {name: "Розовый", code: "§d"}
+kill:
+  enabled: true
+  # Particle effects shown at the defeated player's location for direct PvP kills.
+  ranks:
+    nova: HEART
+    pulse: ELECTRIC_SPARK
+    vortex: SOUL
+    eclipse: ENCHANTING_TABLE_PARTICLE
+    astral: ENDROD
+    phantom: SCULK_SOUL
+    sovereign: TOTEM
+    infinity: EXPLOSION_DEATH
+
+chat:
+  # Default nickname colors by donor rank; player selection in /cosmetics overrides these.
+  rank-colors:
+    nova: "§a"
+    pulse: "§b"
+    vortex: "§3"
+    eclipse: "§5"
+    astral: "§d"
+    phantom: "§7"
+    sovereign: "§6"
+    infinity: "§c"
+    helper: "§a"
+    junior_moder: "§e"
+    moder: "§6"
+    senior_moder: "§c"
+    admin: "§4"
+    staff: "§d"
+
+join:
+  enabled: true
+  messages:
+    nova: "§a✦ %prefix% §f%player% §7зашёл на сервер!"
+    pulse: "§b✦ %prefix% §f%player% §7появился в NEXORA!"
+    vortex: "§3✦ %prefix% §f%player% §7вернулся в игру!"
+    eclipse: "§5✦ %prefix% §f%player% §7вошёл в мир NEXORA!"
+    astral: "§d✦ %prefix% §f%player% §7присоединился к серверу!"
+    phantom: "§7✦ %prefix% §f%player% §7возвращается из тени!"
+    sovereign: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
+    infinity: "§c✦ §lINFINITY §r§f%player% §7вошёл в NEXORA!"

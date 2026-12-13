@@ -1,0 +1,7 @@
+name: NEXORA_Orbs
+main: ru.nexora.orbs.NEXORAOrbs
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Right click with a sphere from NEXORA_DonShop puts it into the left hand"
+softdepend: ["NEXORA_DonShop"]

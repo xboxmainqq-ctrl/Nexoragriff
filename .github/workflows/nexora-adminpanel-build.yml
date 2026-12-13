@@ -1,0 +1,26 @@
+name: Build NEXORA_AdminPanel
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_AdminPanel/**"
+      - ".github/workflows/nexora-adminpanel-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_AdminPanel/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_AdminPanel
+          path: plugins/NEXORA_AdminPanel/target/NEXORA_AdminPanel.jar
+          if-no-files-found: error

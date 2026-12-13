@@ -1,0 +1,20 @@
+name: NEXORA_Cosmetics
+main: ru.nexora.cosmetics.NEXORACosmetics
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Единая система аур, цветов ника, чата и префикса NEXORA"
+softdepend: [NEXORA_Donate, NEXORA_AdminRanks, NEXORA_Beasts, NEXORA_Prefix]
+commands:
+  cosmetics:
+    description: Открыть меню косметики
+    usage: "/cosmetics"
+    aliases: ["косметика", "косметики"]
+  aura:
+    description: Настроить персональную ауру
+    usage: "/aura [on|off]"
+    aliases: ["auras", "аура", "ауры"]
+permissions:
+  nexora.cosmetics.use:
+    description: Использовать косметику NEXORA
+    default: true
