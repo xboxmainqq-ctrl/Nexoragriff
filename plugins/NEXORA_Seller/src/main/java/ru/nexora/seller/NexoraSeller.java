@@ -121,16 +121,18 @@ public final class NexoraSeller extends PluginBase implements Listener {
             return;
         }
         File file = new File(getDataFolder(), "config.yml");
-        File backup = new File(getDataFolder(), "config-old.yml");
-        if (backup.exists() && !backup.delete()) {
-            getLogger().warning("Скупщик: не удалось удалить прежний config-old.yml");
+        int oldVersion = Math.max(1, getConfig().getInt("config-version", 1));
+        File backup = new File(getDataFolder(), "config-old-v" + oldVersion + ".yml");
+        int suffix = 2;
+        while (backup.exists()) {
+            backup = new File(getDataFolder(), "config-old-v" + oldVersion + "-" + suffix++ + ".yml");
         }
         if (file.exists() && !file.renameTo(backup)) {
-            getLogger().warning("Скупщик: не удалось переименовать старый config.yml в config-old.yml");
+            getLogger().warning("Скупщик: не удалось сохранить старый config.yml; проверь права на папку плагина.");
         }
         saveResource("config.yml", true);
         reloadConfig();
-        getLogger().info("Скупщик: прежний config.yml сохранён как config-old.yml, создан новый (новые цены и список отделов).");
+        getLogger().info("Скупщик: старый config.yml сохранён в резервную копию, создан новый (новые цены и список отделов).");
     }
 
     private void loadBook() {
