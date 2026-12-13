@@ -47,6 +47,7 @@ import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.entity.EntityExplodeEvent;
 import cn.nukkit.event.entity.EntityInteractEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
+import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.level.Level;
 import cn.nukkit.level.particle.FlameParticle;
 import cn.nukkit.level.particle.Particle;
@@ -532,6 +533,13 @@ implements Listener {
             default -> help(player);
         }
         return true;
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        selections.remove(id);
+        lastWarning.remove(id);
     }
 
     private void openMenu(Player player) {
