@@ -252,7 +252,11 @@ public final class NexoraNpc extends PluginBase implements Listener {
         Long last = lastClick.get(p.getUniqueId());
         if (last != null && now - last < cd) return;
         lastClick.put(p.getUniqueId(), now);
-        if (!n.command.isBlank()) getServer().dispatchCommand(p, n.command);
+        if ("farmer".equalsIgnoreCase(n.type)) {
+            getServer().dispatchCommand(p, "menu farmer");
+        } else if (!n.command.isBlank()) {
+            getServer().dispatchCommand(p, n.command);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = false)
