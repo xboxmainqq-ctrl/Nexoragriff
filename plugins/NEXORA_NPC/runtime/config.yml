@@ -29,3 +29,23 @@ types:
     subtitle: "&7Открой и испытай удачу"
     command: "cases"
     skin: "cases.png"
+  auction:
+    title: "&e&lАУКЦИОН"
+    subtitle: "&7Покупка и продажа между игроками"
+    command: "ah"
+    skin: "auction.png"
+  quests:
+    title: "&2&lЗАДАНИЯ"
+    subtitle: "&7Выполняй и получай награды"
+    command: "quests"
+    skin: "quests.png"
+  arena:
+    title: "&c&lАРЕНА"
+    subtitle: "&7Сражения с игроками"
+    command: "arena"
+    skin: "arena.png"
+  kits:
+    title: "&6&lНАБОРЫ"
+    subtitle: "&7Стартовые и ежедневные киты"
+    command: "kit"
+    skin: "kits.png"

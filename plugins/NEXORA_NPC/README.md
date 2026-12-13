@@ -1,7 +1,7 @@
 # NEXORA_NPC
 NPC-торговцы с человеческим скином. ПКМ или удар по NPC открывает меню нужного плагина (команда выполняется от имени игрока).
 
-Типы по умолчанию (`config.yml`): `dshop` → `/dshop`, `seller` → `/seller`, `shop` → `/menu shop`, `teleporter` → `/menu warps`, `cases` → `/cases`.
+Типы по умолчанию (`config.yml`): `dshop` → `/dshop`, `seller` → `/seller`, `shop` → `/menu shop`, `teleporter` → `/menu warps`, `cases` → `/cases`, `auction` → `/ah`, `quests` → `/quests`, `arena` → `/arena`, `kits` → `/kit`.
 Если команда кейсов у тебя другая, поменяй `types.cases.command` или `/npc cmd <id> <команда>`.
 
 Команды (право `nexora.npc.admin`, по умолчанию op):
