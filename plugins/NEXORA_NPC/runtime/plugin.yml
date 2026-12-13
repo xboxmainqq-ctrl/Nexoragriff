@@ -3,7 +3,7 @@ main: ru.nexora.npc.NexoraNpc
 version: "1.0.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "NPC-торговцы со скинами: донат-шоп, скупщик, магазин, телепортер, кейсы"
+description: "NPC-торговцы со скинами: донат-шоп, магазин, телепортер, кейсы"
 commands:
   npc:
     description: Управление NPC
