@@ -5,7 +5,6 @@ config-version: 7
 economy:
   currency: "монет"
   start-balance: 100
-  survival-cap: false
 
 menu:
   title: "§l§6СКУПЩИК"
