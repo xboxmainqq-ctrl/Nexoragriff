@@ -16,7 +16,7 @@ import java.util.*;
  * One-time farmer delivery quests. Progress is the amount currently carried;
  * items are consumed only after the player confirms a complete delivery.
  */
-final class FarmerQuests {
+public final class FarmerQuests {
     private static final class Quest {
         final String id, category, item, title, description;
         final int amount, experience;
@@ -87,7 +87,7 @@ final class FarmerQuests {
         q("rose_bush_16","Цветы и декор","rose_bush","Розовый сад",16,600,30,"Собери розовые кусты."),
         q("peony_16","Цветы и декор","peony","Пионы",16,600,30,"Собери пионы."),
         q("sea_pickle_32","Растения","sea_pickle","Морские огурцы",32,500,25,"Выращивай морские огурцы на кораллах.")
-    );
+    ).subList(0, 40);
 
     private final NexoraNpc plugin;
     private final Config progress;
@@ -95,6 +95,49 @@ final class FarmerQuests {
     FarmerQuests(NexoraNpc plugin) {
         this.plugin = plugin;
         this.progress = new Config(new File(plugin.getDataFolder(), "farmer-quests.yml"), Config.YAML);
+    }
+
+
+    /** Snapshot consumed by the chest-menu plugin. */
+    public List<Map<String, Object>> menuRows(Player player) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (int i = 0; i < QUESTS.size(); i++) {
+            Quest q = QUESTS.get(i);
+            boolean claimed = isClaimed(player, q);
+            boolean unlocked = true;
+            for (int j = 0; j < i; j++) {
+                if (!isClaimed(player, QUESTS.get(j))) { unlocked = false; break; }
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", q.id); row.put("category", q.category); row.put("item", q.item);
+            row.put("title", q.title); row.put("description", q.description);
+            row.put("amount", q.amount); row.put("coins", q.coins); row.put("xp", q.experience);
+            row.put("have", count(player, q)); row.put("claimed", claimed);
+            row.put("unlocked", unlocked); row.put("stage", i / 8 + 1);
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    public int menuCompleted(Player player) {
+        int done = 0;
+        for (Quest q : QUESTS) if (isClaimed(player, q)) done++;
+        return done;
+    }
+
+    public boolean menuClaim(Player player, String id) {
+        for (int i = 0; i < QUESTS.size(); i++) {
+            Quest q = QUESTS.get(i);
+            if (!q.id.equals(id)) continue;
+            for (int j = 0; j < i; j++) {
+                if (!isClaimed(player, QUESTS.get(j))) {
+                    player.sendMessage("§6✦ NEXORA §8» §cСначала выполни предыдущее задание.");
+                    return false;
+                }
+            }
+            return complete(player, q);
+        }
+        return false;
     }
 
     private static Quest q(String id, String category, String item, String title, int amount,
@@ -168,30 +211,30 @@ final class FarmerQuests {
         player.showFormWindow(form);
     }
 
-    private void complete(Player player, Quest q) {
+    private boolean complete(Player player, Quest q) {
         if (isClaimed(player, q)) {
             player.sendMessage("§6✦ NEXORA §8» §cЭто задание уже выполнено.");
-            return;
+            return false;
         }
         Item template = Item.fromString("minecraft:" + q.item);
         if (template == null || template.getId() == Item.AIR) {
             player.sendMessage("§6✦ NEXORA §8» §cПредмет задания не найден: " + q.item);
-            return;
+            return false;
         }
         int have = count(player, q);
         if (have < q.amount) {
             player.sendMessage("§6✦ NEXORA §8» §cНе хватает предметов: " + have + "/" + q.amount);
             showQuest(player, q);
-            return;
+            return false;
         }
         Plugin economy = plugin.getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (economy == null || !economy.isEnabled()) {
             player.sendMessage("§6✦ NEXORA §8» §cЭкономика NEXORA_Survival сейчас недоступна. Предметы не списаны.");
-            return;
+            return false;
         }
         if (!remove(player, template, q.amount)) {
             player.sendMessage("§6✦ NEXORA §8» §cНе удалось списать предметы. Попробуй ещё раз.");
-            return;
+            return false;
         }
         try {
             Method deposit = economy.getClass().getMethod("deposit", UUID.class, long.class);
@@ -201,7 +244,7 @@ final class FarmerQuests {
             player.getInventory().addItem(Item.get(template.getId(), template.getDamage(), q.amount));
             player.sendMessage("§6✦ NEXORA §8» §cНе удалось начислить награду. Предметы возвращены.");
             plugin.getLogger().warning("Farmer quest economy bridge: " + ex.getMessage());
-            return;
+            return false;
         }
         if (q.experience > 0) player.addExperience(q.experience);
         progress.set("claimed." + player.getUniqueId() + "." + q.id, true);
@@ -209,6 +252,7 @@ final class FarmerQuests {
         player.sendMessage("§6✦ NEXORA §8» §aЗадание выполнено: §f" + q.title);
         player.sendMessage("§6✦ NEXORA §8» §e+" + q.coins + " монет §7и §a+" + q.experience + " опыта");
         showQuest(player, q);
+        return true;
     }
 
     private int count(Player player, Quest q) {
