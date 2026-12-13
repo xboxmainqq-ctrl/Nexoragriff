@@ -1,6 +1,6 @@
 name: NEXORA_Scoreboard
 main: ru.nexora.scoreboard.NEXORAScoreboard
-version: "1.1.0"
+version: "1.2.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "NEXORA sidebar HUD with dynamic PvP mode"

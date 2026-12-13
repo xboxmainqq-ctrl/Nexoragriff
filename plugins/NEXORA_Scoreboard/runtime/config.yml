@@ -28,7 +28,11 @@ title-gradient: ["&b", "&3", "&9", "&d", "&5"]
 title-decor-left: "&b◆ "
 title-decor-right: " &d◆"
 
-# Thin line under the title.
+# Compact board: divider and footer are hidden unless switched on here.
+show-divider: false
+show-footer: false
+
+# Thin line under the title (show-divider).
 divider: "&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬"
 
 # Thin bar between a row's name and its value.

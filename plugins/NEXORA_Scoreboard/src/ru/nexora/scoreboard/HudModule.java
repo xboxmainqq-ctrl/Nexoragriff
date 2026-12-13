@@ -78,34 +78,29 @@ final class HudModule implements Listener {
         int deaths = number(callPlugin("NEXORA_PvP", "getDeaths", id), 0);
         long coins = longNumber(callPlugin("NEXORA_Survival", "getBalance", id), -1L);
         String nexCoins = readNexCoins(id);
-        String rank = readRank(id);
         int online = plugin.getServer().getOnlinePlayers().size();
 
         int ping = Math.max(0, player.getPing());
 
-        // Top to bottom. Bedrock shows at most 15 rows: 15 normally, and the footer is dropped while in combat.
-        // The UI resource pack hides the row numbers and the background, so the text carries the whole look.
+        // Top to bottom, compact: few rows, short text, symbols instead of captions. Bedrock draws the board
+        // as wide as its longest row, so every row is kept short. Divider and footer are off by default
+        // (config: show-divider / show-footer).
         String bar = color(cfg().getString("tree-bar", "&8│"));
         List<String> lines = new ArrayList<>();
-        lines.add(color(cfg().getString("divider", "&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬")));
-        lines.add("§r " + icon("player") + " §f§l" + player.getName());
-        lines.add("§r " + icon("rank") + " " + rank);
-        lines.add(spacer(0));
-        lines.add("§r " + icon("coins") + " §7Монеты " + bar + " §6§l" + formatCompact(coins));
-        lines.add("§r " + icon("nexcoins") + " §7NexCoins " + bar + " §b§l" + nexCoins);
-        lines.add(spacer(1));
-        lines.add("§r " + icon("kills") + " §7Убийства " + bar + " §c§l" + kills);
-        lines.add("§r " + icon("deaths") + " §7Смерти " + bar + " §f§l" + deaths);
-        lines.add("§r " + icon("kd") + " §7K/D " + bar + " §a§l" + kdRatio(kills, deaths));
-        if (combatSeconds > 0) {
-            lines.add("§r " + icon("combat") + " §c§lВ БОЮ " + bar + " §f§l" + combatSeconds + "с");
+        if (cfg().getBoolean("show-divider", false)) {
+            lines.add(color(cfg().getString("divider", "&8▬▬▬▬▬▬▬▬▬▬")));
         }
-        lines.add(spacer(2));
-        lines.add("§r " + icon("online") + " §7Онлайн §a§l" + online + " " + bar + " §7Пинг " + pingColor(ping) + "§l" + ping);
-        lines.add("§r " + icon("world") + " §b" + player.getLevel().getName() + " " + bar + " §a" + gameModeName(player.getGamemode()));
-        String footer = cfg().getString("footer", "&b✦ &7Приятной игры &b✦");
-        if (!footer.isBlank() && combatSeconds <= 0) {
-            lines.add(spacer(3));
+        lines.add("§r " + icon("player") + " §f§l" + player.getName());
+        lines.add("§r " + icon("rank") + " " + readRank(id));
+        lines.add("§r " + icon("coins") + " §e§l" + formatCompact(coins) + " " + bar + " " + icon("nexcoins") + " §b§l" + nexCoins);
+        lines.add("§r " + icon("kills") + " §f§l" + kills + " " + bar + " " + icon("deaths") + " §f§l" + deaths
+                + " " + bar + " " + icon("kd") + " §f§l" + kdRatio(kills, deaths));
+        lines.add("§r " + icon("online") + " §f§l" + online + " " + bar + " §7" + ping + "мс " + pingColor(ping) + "▪");
+        if (combatSeconds > 0) {
+            lines.add("§r " + icon("combat") + " §c§lВ БОЮ §f§l" + combatSeconds + "с");
+        }
+        String footer = cfg().getString("footer", "");
+        if (cfg().getBoolean("show-footer", false) && !footer.isBlank() && combatSeconds <= 0) {
             lines.add("§r " + color(footer));
         }
         java.util.Collections.reverse(lines);
