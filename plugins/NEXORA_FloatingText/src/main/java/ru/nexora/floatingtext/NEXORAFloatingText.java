@@ -5,6 +5,7 @@ import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
+import cn.nukkit.entity.Entity;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
 import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
@@ -26,7 +27,8 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
     private Config stats;
     private Config holograms;
     private final Map<UUID, Long> joinedAt = new HashMap<>();
-    private final Map<UUID, UUID> lastDamager = new HashMap<>();
+    private static final long KILL_CREDIT_WINDOW_MS = 15_000L;
+    private final Map<UUID, DamageRecord> lastDamager = new HashMap<>();
     private final Map<String, Object> particles = new HashMap<>();
     private final Map<String, Level> particleLevels = new HashMap<>();
 
@@ -77,26 +79,46 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         Long started = joinedAt.remove(id);
         if (started != null) addPlaytime(id, Math.max(0L, (System.currentTimeMillis() - started) / 1000L));
+        lastDamager.remove(id);
+        lastDamager.values().removeIf(record -> record.attacker().equals(id));
         stats.save();
     }
 
     @EventHandler
     public void onPlayerDamage(EntityDamageByEntityEvent event) {
         if (event.isCancelled()) return;
-        if (event.getEntity() instanceof Player victim && event.getDamager() instanceof Player attacker) {
-            lastDamager.put(victim.getUniqueId(), attacker.getUniqueId());
+        if (event.getEntity() instanceof Player victim) {
+            Player attacker = resolveAttacker(event.getDamager());
+            if (attacker != null && !attacker.getUniqueId().equals(victim.getUniqueId())) {
+                lastDamager.put(victim.getUniqueId(), new DamageRecord(attacker.getUniqueId(), System.currentTimeMillis()));
+            }
         }
     }
 
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
-        UUID killer = lastDamager.remove(victim.getUniqueId());
+        DamageRecord record = lastDamager.remove(victim.getUniqueId());
+        UUID killer = record != null && System.currentTimeMillis() - record.at() <= KILL_CREDIT_WINDOW_MS
+                ? record.attacker() : null;
         if (killer != null && !killer.equals(victim.getUniqueId())) {
             String path = "players." + killer + ".kills";
             stats.set(path, stats.getInt(path, 0) + 1);
             stats.save();
         }
+    }
+
+    private Player resolveAttacker(Entity damager) {
+        if (damager instanceof Player player) return player;
+        for (String methodName : new String[]{"getShooter", "getOwner"}) {
+            try {
+                Object owner = damager.getClass().getMethod(methodName).invoke(damager);
+                if (owner instanceof Player player) return player;
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Projectile APIs differ between Nukkit-MOT builds; try the next accessor.
+            }
+        }
+        return null;
     }
 
     private boolean hasUnifiedPermission(CommandSender sender, String permission) {
@@ -269,8 +291,13 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         ConfigSection section = stats.getSection("players");
         for (String id : section.getKeys(false)) {
             long seconds = stats.getLong("players."+id+".playtime", 0L);
-            Long started = joinedAt.get(UUID.fromString(id));
-            if (started != null) seconds += Math.max(0L,(System.currentTimeMillis()-started)/1000L);
+            try {
+                Long started = joinedAt.get(UUID.fromString(id));
+                if (started != null) seconds += Math.max(0L,(System.currentTimeMillis()-started)/1000L);
+            } catch (IllegalArgumentException malformedId) {
+                getLogger().warning("Пропущен некорректный UUID в stats.yml: " + id);
+                continue;
+            }
             rows.add(Map.entry(id, seconds));
         }
         rows.sort((a,b)->Long.compare(b.getValue(),a.getValue()));
@@ -356,10 +383,15 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
             if(title==null) continue;
             Level level=getServer().getLevelByName(p[0]);
             if(level==null) continue;
-            Vector3 pos=new Vector3(Double.parseDouble(p[1])+0.5,Double.parseDouble(p[2])+1.65,Double.parseDouble(p[3])+0.5);
-            String id = "case_"+p[0]+"_"+p[1]+"_"+p[2]+"_"+p[3];
-            active.add(id);
-            spawnRaw(id,level,pos,title,"§7Нажми, чтобы открыть");
+            try {
+                Vector3 pos = new Vector3(Double.parseDouble(p[1]) + 0.5,
+                        Double.parseDouble(p[2]) + 1.65, Double.parseDouble(p[3]) + 0.5);
+                String id = "case_" + p[0] + "_" + p[1] + "_" + p[2] + "_" + p[3];
+                active.add(id);
+                spawnRaw(id, level, pos, title, "§7Нажми, чтобы открыть");
+            } catch (NumberFormatException malformedLocation) {
+                getLogger().warning("Пропущена некорректная координата кейса: " + entry);
+            }
         }
         List<String> stale = new ArrayList<>();
         for (String id : particles.keySet()) if (id.startsWith("case_") && !active.contains(id)) stale.add(id);
@@ -426,6 +458,8 @@ public final class NEXORAFloatingText extends PluginBase implements Listener {
         try { particle.getClass().getMethod(methodName,String.class).invoke(particle,value); }
         catch (ReflectiveOperationException ignored) {}
     }
+
+    private record DamageRecord(UUID attacker, long at) {}
 
     private record Location(Level level, Vector3 position) {}
 }
