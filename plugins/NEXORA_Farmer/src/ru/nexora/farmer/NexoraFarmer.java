@@ -24,7 +24,7 @@ public final class NexoraFarmer extends PluginBase {
     private static final String PREFIX = "§6✦ NEXORA §8» ";
     private static final String[] STAGES = {"Новичок", "Земледелец", "Агроном", "Мастер-фермер", "Легенда полей"};
 
-    private record Quest(String id, int itemId, int meta, boolean anyMeta, String title, int amount, long coins,
+    private record Quest(String id, String key, int itemId, int meta, boolean anyMeta, String title, int amount, long coins,
                          int xp, String description, List<String> commands, String rewardText) { }
 
     private final List<Quest> quests = new ArrayList<>();
@@ -50,7 +50,7 @@ public final class NexoraFarmer extends PluginBase {
         File cfg = new File(getDataFolder(), "config.yml");
         try {
             String text = java.nio.file.Files.readString(cfg.toPath(), java.nio.charset.StandardCharsets.UTF_8);
-            if (!text.contains("config-version: 2")) {
+            if (!text.contains("config-version: 3")) {
                 java.nio.file.Files.move(cfg.toPath(), new File(getDataFolder(), "config-old.yml").toPath(),
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 saveResource("config.yml", true);
@@ -73,7 +73,7 @@ public final class NexoraFarmer extends PluginBase {
                 boolean anyMeta = parts.length < 2;
                 List<String> commands = new ArrayList<>();
                 if (m.get("commands") instanceof List<?> list) for (Object c : list) commands.add(String.valueOf(c));
-                quests.add(new Quest(String.valueOf(m.get("id")), Integer.parseInt(parts[0].trim()),
+                quests.add(new Quest(String.valueOf(m.get("id")), m.get("key") == null ? "" : String.valueOf(m.get("key")), Integer.parseInt(parts[0].trim()),
                         anyMeta ? 0 : Integer.parseInt(parts[1].trim()), anyMeta,
                         String.valueOf(m.get("title")), num(m.get("amount")), num(m.get("coins")), num(m.get("xp")),
                         String.valueOf(m.get("description")), commands,
@@ -111,9 +111,32 @@ public final class NexoraFarmer extends PluginBase {
         return quests.size();
     }
 
-    private static boolean matches(Item stack, Quest q) {
-        if (stack == null || stack.isNull() || stack.getId() != q.itemId()) return false;
-        return q.anyMeta() || stack.getDamage() == q.meta();
+    /** The item of a quest as the game names it, from the Bedrock name (null when unknown). */
+    private final Map<String, Item> namedItems = new HashMap<>();
+
+    private Item named(Quest q) {
+        if (q.key().isEmpty()) return null;
+        return namedItems.computeIfAbsent(q.key(), k -> {
+            try {
+                Item item = Item.fromString("minecraft:" + k);
+                return item == null || item.isNull() || item.getId() == Item.AIR ? Item.get(Item.AIR) : item;
+            } catch (RuntimeException e) {
+                return Item.get(Item.AIR);
+            }
+        });
+    }
+
+    /** Same item type by legacy id (and meta), by the game's own equality with the named item, or by name. */
+    private boolean matches(Item stack, Quest q) {
+        if (stack == null || stack.isNull() || stack.getId() == Item.AIR) return false;
+        if (stack.getId() == q.itemId() && (q.anyMeta() || stack.getDamage() == q.meta())) return true;
+        Item named = named(q);
+        if (named == null || named.getId() == Item.AIR) return false;
+        if (stack.getId() == named.getId() && stack.getDamage() == named.getDamage()) return true;
+        try {
+            if (stack.equals(named, true, false)) return true;
+        } catch (RuntimeException ignored) { }
+        return stack.getName().equals(named.getName());
     }
 
     private int have(Player p, Quest q) {
@@ -278,9 +301,10 @@ public final class NexoraFarmer extends PluginBase {
             try {
                 if (quests.isEmpty()) { p.sendMessage(PREFIX + "§cЗаданий нет: проверь config.yml и консоль."); return true; }
                 if (name.equals("farmerdeliver")) {
-                    if (a.length > 0) deliver(p, a[0]);
-                    // show the menu again with the result in its header
-                    getServer().getScheduler().scheduleDelayedTask(this, () -> reopen(p), 10);
+                    if (a.length > 0) {
+                        boolean ok = deliver(p, a[0]);
+                        p.sendTitle(ok ? "§a§lУрожай сдан" : "§c§lНе удалось", last.getOrDefault(p.getUniqueId(), ""), 5, 50, 10);
+                    }
                 } else {
                     reopen(p);
                 }
@@ -308,6 +332,13 @@ public final class NexoraFarmer extends PluginBase {
                 if (i >= quests.size()) { sender.sendMessage("§aВсё выполнено."); return true; }
                 Quest q = quests.get(i);
                 sender.sendMessage("§f" + q.id() + ": предмет " + q.itemId() + ":" + q.meta() + " (" + itemName(q) + "), у тебя " + have(p, q) + "/" + q.amount());
+                Item named = named(q);
+                sender.sendMessage("§7По имени «" + q.key() + "»: " + (named == null ? "нет" : named.getId() + ":" + named.getDamage() + " " + named.getName()));
+                for (int slot = 0; slot < p.getInventory().getSize(); slot++) {
+                    Item it = p.getInventory().getItem(slot);
+                    if (it != null && !it.isNull())
+                        sender.sendMessage("§8слот " + slot + ": §7" + it.getId() + ":" + it.getDamage() + " ×" + it.getCount() + " " + it.getName());
+                }
             }
             default -> sender.sendMessage("§e/farmeradmin <reload|reset <ник>|check>");
         }
