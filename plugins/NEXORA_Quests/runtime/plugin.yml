@@ -9,7 +9,7 @@ commands:
   quests:
     description: Open NEXORA quest journal
     usage: "/quests"
-    aliases: ["quest", " задания"]
+    aliases: ["quest", "задания"]
 permissions:
   nexora.quests.use:
     description: Use the quest journal
