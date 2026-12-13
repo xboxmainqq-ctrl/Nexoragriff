@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [NEXORA_AdminPanel, NEXORA_Arena, NEXORA_Artifacts, NEXORA_Auction, NEXORA_Beasts, NEXORA_BloodDevourer, NEXORA_Cosmetics, NEXORA_CustomEnchantments, NEXORA_Disks, NEXORA_Dungeons, NEXORA_Events, NEXORA_Farmer, NEXORA_FloatingText, NEXORA_Invsee, NEXORA_MapBuilder, NEXORA_Market, NEXORA_MedievalSpawn, NEXORA_Menus, NEXORA_NPC, NEXORA_Orbs, NEXORA_PluginManager, NEXORA_Prefix, NEXORA_PvP, NEXORA_Quests, NEXORA_Raids, NEXORA_RealisticWorldGen, NEXORA_Scoreboard, NEXORA_Seller, NEXORA_Sphere, NEXORA_TAB, NEXORA_UI, NEXORA_UtilityItems]
+        plugin: [NEXORA_AdminPanel, NEXORA_Arena, NEXORA_Artifacts, NEXORA_Auction, NEXORA_Beasts, NEXORA_BloodDevourer, NEXORA_Cosmetics, NEXORA_CustomEnchantments, NEXORA_Disks, NEXORA_Events, NEXORA_Farmer, NEXORA_FloatingText, NEXORA_Invsee, NEXORA_MapBuilder, NEXORA_Market, NEXORA_MedievalSpawn, NEXORA_Menus, NEXORA_NPC, NEXORA_Orbs, NEXORA_PluginManager, NEXORA_Prefix, NEXORA_PvP, NEXORA_Quests, NEXORA_Raids, NEXORA_RealisticWorldGen, NEXORA_Scoreboard, NEXORA_Seller, NEXORA_Sphere, NEXORA_TAB, NEXORA_UI, NEXORA_UtilityItems]
     steps:
       - uses: actions/checkout@v4
         with:
