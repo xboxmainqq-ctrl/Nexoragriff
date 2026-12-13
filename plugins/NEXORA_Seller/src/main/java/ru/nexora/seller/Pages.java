@@ -42,7 +42,7 @@ final class Pages {
                 tally.pieces > 0 ? "§7Штук: §f" + tally.pieces : "",
                 tally.pieces > 0 ? "§7Выручка: §e" + tally.value + " §6" + plugin.currency() : "",
                 "", tally.pieces > 0 ? "§a▶ Нажми, чтобы продать" : ""), p -> plugin.sellEverything(p));
-        menu.set(51, Icons.make(Icons.emerald(), "§l§dТАЙНЫЙ КУПЕЦ",
+        menu.set(51, Icons.make(Icons.numeric(388, 0), "§l§dТАЙНЫЙ КУПЕЦ",
                 "§7Шесть особых товаров с повышенной ценой",
                 "§7Ассортимент обновляется каждый день",
                 "§8Сегодня: §f" + LocalDate.now(), "", "§d▶ Открыть тайный ассортимент"),
@@ -51,7 +51,7 @@ final class Pages {
     }
 
     private void secret(SellerMenu menu, Player player, Tally tally) {
-        menu.set(4, Icons.make(Icons.emerald(), "§l§dТАЙНЫЙ КУПЕЦ",
+        menu.set(4, Icons.make(Icons.numeric(388, 0), "§l§dТАЙНЫЙ КУПЕЦ",
                 "§7Ассортимент дня: §f" + LocalDate.now(),
                 "§7Цена выше обычной в §d×5",
                 "§7Твоя прокачка скупщика: §e×" + plugin.multiplier(player),
