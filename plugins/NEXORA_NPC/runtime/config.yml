@@ -48,7 +48,7 @@ types:
     title: "&a&lФЕРМЕР"
     subtitle: "&7Одноразовые задания за урожай"
     command: "farmerquests"
-    skin: "seller.png"
+    skin: "farmer.png"
   kits:
     title: "&6&lНАБОРЫ"
     subtitle: "&7Стартовые и ежедневные киты"
