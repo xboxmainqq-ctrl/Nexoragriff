@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [NEXORA_AdminPanel, NEXORA_Arena, NEXORA_Artifacts, NEXORA_Auction, NEXORA_Beasts, NEXORA_BloodDevourer, NEXORA_Cosmetics, NEXORA_CustomEnchantments, NEXORA_Disks, NEXORA_Dungeons, NEXORA_Events, NEXORA_Farmer, NEXORA_FloatingText, NEXORA_Invsee, NEXORA_MapBuilder, NEXORA_Market, NEXORA_MedievalSpawn, NEXORA_Menus, NEXORA_NPC, NEXORA_Orbs, NEXORA_PluginManager, NEXORA_Prefix, NEXORA_PvP, NEXORA_Quests, NEXORA_Raids, NEXORA_RealisticWorldGen, NEXORA_Scoreboard, NEXORA_Seller, NEXORA_Sphere, NEXORA_TAB, NEXORA_UI, NEXORA_UtilityItems]
+        plugin: [NEXORA_AdminPanel, NEXORA_Arena, NEXORA_Artifacts, NEXORA_Auction, NEXORA_Beasts, NEXORA_BloodDevourer, NEXORA_Cosmetics, NEXORA_CustomEnchantments, NEXORA_Disks, NEXORA_Dungeons, NEXORA_Events, NEXORA_Farmer, NEXORA_FloatingText, NEXORA_Invsee, NEXORA_MapBuilder, NEXORA_Market, NEXORA_MedievalSpawn, NEXORA_Menus, NEXORA_NPC, NEXORA_Orbs, NEXORA_PluginManager, NEXORA_Prefix, NEXORA_PvP, NEXORA_Quests, NEXORA_Raids, NEXORA_RealisticWorldGen, NEXORA_Regions, NEXORA_Scoreboard, NEXORA_Seller, NEXORA_Sphere, NEXORA_TAB, NEXORA_UI, NEXORA_UtilityItems]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,27 +40,9 @@ jobs:
     needs: build
     if: success()
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: audit-safe-fixes
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: Add unchanged legacy references
-        run: |
-          mkdir -p dist/REFERENCE_ONLY
-          for plugin in NEXORA_Regions; do
-            mkdir -p "/tmp/$plugin"
-            unzip -o "plugins/$plugin/artifacts/$plugin.jar.zip" -d "/tmp/$plugin"
-            test -f "/tmp/$plugin/plugin.yml"
-            jar --create --file "dist/REFERENCE_ONLY/$plugin.jar" -C "/tmp/$plugin" .
-          done
-          cat > dist/REFERENCE_ONLY/README.txt <<'EOF'
-          These two binaries are original repository artifacts, copied unchanged.
-          They are included only as references, not rebuilt or verified fixes.
-          NEXORA_Regions requires source recovery before a safe rebuild.
-          NEXORA_Dungeons now builds from the checked decompiled source with the added Maven project.
-          EOF
       - name: Create combined plugin pack
         run: |
           cd dist
