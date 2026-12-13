@@ -19,12 +19,10 @@ jobs:
           mkdir -p /tmp/regions
           unzip -o plugins/NEXORA_Regions/artifacts/NEXORA_Regions.jar.zip -d /tmp/regions
           find /tmp/regions -type f -maxdepth 5 -print
-          JAR="$(find /tmp/regions -type f -name '*.jar' | head -n 1)"
-          test -n "$JAR"
-          echo "REGIONS_JAR=$JAR" >> "$GITHUB_ENV"
+          test -f /tmp/regions/ru/nexora/regions/RegionsModule.class
       - name: Dump methods for safe source recovery
         run: |
-          javap -classpath "$REGIONS_JAR" -c -p ru.nexora.regions.RegionsModule > regions-module-bytecode.txt
+          javap -classpath /tmp/regions -c -p ru.nexora.regions.RegionsModule > regions-module-bytecode.txt
           cat regions-module-bytecode.txt
       - uses: actions/upload-artifact@v4
         with:
