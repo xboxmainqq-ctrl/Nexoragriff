@@ -1,0 +1,55 @@
+name: Build NEXORA_Farmer
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Farmer/**"
+      - ".github/workflows/build-nexora-farmer.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nexora-farmer-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Build NEXORA_Farmer
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Farmer/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Farmer
+          path: plugins/NEXORA_Farmer/target/NEXORA_Farmer.jar
+          if-no-files-found: error
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          cp plugins/NEXORA_Farmer/target/NEXORA_Farmer.jar dist/plugins/NEXORA_Farmer.jar
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f dist/plugins/NEXORA_Farmer.jar
+          if git diff --cached --quiet; then
+            echo "JAR is already up to date"
+            exit 0
+          fi
+          git commit -m "Build NEXORA_Farmer.jar [skip ci]"
+          # The branch may receive commits while the plugin is compiling.
+          # Rebase the generated JAR commit onto the latest branch before pushing.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF"
+            git rebase FETCH_HEAD
+            if git push origin "HEAD:$GITHUB_REF"; then
+              exit 0
+            fi
+            echo "Push raced with another commit; retrying ($attempt/5)"
+            sleep 2
+          done
+          echo "Could not push generated JAR after 5 attempts"
+          exit 1

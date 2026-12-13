@@ -1,0 +1,349 @@
+# NEXORA_Farmer. Каждое задание можно выполнить один раз.
+# item: числовой id предмета, как в sell-prices NEXORA_Survival ("296") или "id:мета" ("351:3").
+# Если мета не указана, подходит любой предмет с этим id.
+# Награда выдаётся через экономику NEXORA_Survival.
+title: "&2&lФЕРМЕР"
+# Бонус за общее число выполненных заданий (одноразовый): "сколько": монеты
+milestones:
+  5: 5000
+  10: 15000
+  20: 40000
+  30: 90000
+  40: 200000
+quests:
+  - id: wheat_64
+    category: "Зерновые"
+    item: "296"
+    title: "Первые колосья"
+    amount: 64
+    coins: 2000
+    xp: 10
+    description: "Собери первый урожай пшеницы."
+  - id: wheat_256
+    category: "Зерновые"
+    item: "296"
+    title: "Запасы пшеницы"
+    amount: 256
+    coins: 9000
+    xp: 30
+    description: "Большой запас пшеницы для амбара."
+  - id: wheat_1000
+    category: "Зерновые"
+    item: "296"
+    title: "Золотое поле"
+    amount: 1000
+    coins: 40000
+    xp: 100
+    description: "Тысяча единиц пшеницы."
+  - id: seeds_128
+    category: "Зерновые"
+    item: "295"
+    title: "Запас семян"
+    amount: 128
+    coins: 1500
+    xp: 12
+    description: "Семена для новых посевов."
+  - id: beet_64
+    category: "Зерновые"
+    item: "457"
+    title: "Свекольный урожай"
+    amount: 64
+    coins: 2500
+    xp: 15
+    description: "Собери свёклу."
+  - id: beet_256
+    category: "Зерновые"
+    item: "457"
+    title: "Свекольное поле"
+    amount: 256
+    coins: 11000
+    xp: 45
+    description: "Большой урожай свёклы."
+  - id: carrot_64
+    category: "Овощи"
+    item: "391"
+    title: "Морковный старт"
+    amount: 64
+    coins: 2300
+    xp: 12
+    description: "Собери морковь."
+  - id: carrot_256
+    category: "Овощи"
+    item: "391"
+    title: "Морковные запасы"
+    amount: 256
+    coins: 10000
+    xp: 40
+    description: "256 морковок."
+  - id: carrot_1000
+    category: "Овощи"
+    item: "391"
+    title: "Морковный магнат"
+    amount: 1000
+    coins: 42000
+    xp: 110
+    description: "Тысяча морковок."
+  - id: potato_64
+    category: "Овощи"
+    item: "392"
+    title: "Картофельный урожай"
+    amount: 64
+    coins: 2300
+    xp: 12
+    description: "Собери картофель."
+  - id: potato_256
+    category: "Овощи"
+    item: "392"
+    title: "Картофельные поля"
+    amount: 256
+    coins: 10000
+    xp: 40
+    description: "256 картофелин."
+  - id: potato_1000
+    category: "Овощи"
+    item: "392"
+    title: "Картофельный король"
+    amount: 1000
+    coins: 42000
+    xp: 110
+    description: "Тысяча картофелин."
+  - id: pumpkin_16
+    category: "Овощи"
+    item: "86"
+    title: "Первые тыквы"
+    amount: 16
+    coins: 2000
+    xp: 12
+    description: "Вырасти и принеси тыквы."
+  - id: pumpkin_64
+    category: "Овощи"
+    item: "86"
+    title: "Тыквенный урожай"
+    amount: 64
+    coins: 9500
+    xp: 40
+    description: "64 тыквы."
+  - id: melon_64
+    category: "Овощи"
+    item: "360"
+    title: "Сладкий урожай"
+    amount: 64
+    coins: 2000
+    xp: 35
+    description: "Ломтики арбуза."
+  - id: melon_256
+    category: "Овощи"
+    item: "360"
+    title: "Арбузный сезон"
+    amount: 256
+    coins: 8500
+    xp: 90
+    description: "256 ломтиков арбуза."
+  - id: apple_32
+    category: "Фрукты и ягоды"
+    item: "260"
+    title: "Яблочный сбор"
+    amount: 32
+    coins: 1800
+    xp: 15
+    description: "Собери яблоки."
+  - id: apple_128
+    category: "Фрукты и ягоды"
+    item: "260"
+    title: "Яблочный сад"
+    amount: 128
+    coins: 7500
+    xp: 55
+    description: "Большой запас яблок."
+  - id: berries_64
+    category: "Фрукты и ягоды"
+    item: "477"
+    title: "Колючий урожай"
+    amount: 64
+    coins: 3500
+    xp: 18
+    description: "Сладкие ягоды."
+  - id: berries_256
+    category: "Фрукты и ягоды"
+    item: "477"
+    title: "Ягодный сезон"
+    amount: 256
+    coins: 15000
+    xp: 60
+    description: "256 сладких ягод."
+  - id: cocoa_32
+    category: "Фрукты и ягоды"
+    item: "351:3"
+    title: "Какао-бобы"
+    amount: 32
+    coins: 2500
+    xp: 20
+    description: "Собери какао-бобы."
+  - id: cocoa_128
+    category: "Фрукты и ягоды"
+    item: "351:3"
+    title: "Какао-плантация"
+    amount: 128
+    coins: 10000
+    xp: 65
+    description: "128 какао-бобов."
+  - id: cane_64
+    category: "Растения"
+    item: "338"
+    title: "Сахарный тростник"
+    amount: 64
+    coins: 2500
+    xp: 16
+    description: "Собери тростник."
+  - id: cane_256
+    category: "Растения"
+    item: "338"
+    title: "Тростниковая плантация"
+    amount: 256
+    coins: 11000
+    xp: 55
+    description: "256 тростника."
+  - id: cactus_64
+    category: "Растения"
+    item: "81"
+    title: "Пустынный сбор"
+    amount: 64
+    coins: 3000
+    xp: 18
+    description: "Собери кактусы."
+  - id: cactus_256
+    category: "Растения"
+    item: "81"
+    title: "Кактусовая ферма"
+    amount: 256
+    coins: 12500
+    xp: 60
+    description: "256 кактусов."
+  - id: kelp_128
+    category: "Растения"
+    item: "335"
+    title: "Морская ферма"
+    amount: 128
+    coins: 3500
+    xp: 20
+    description: "Собери ламинарии."
+  - id: dried_kelp_64
+    category: "Растения"
+    item: "464"
+    title: "Сушёные водоросли"
+    amount: 64
+    coins: 4500
+    xp: 25
+    description: "Высуши и принеси водоросли."
+  - id: brown_32
+    category: "Грибы"
+    item: "39"
+    title: "Бурые грибы"
+    amount: 32
+    coins: 2800
+    xp: 18
+    description: "Собери бурые грибы."
+  - id: red_32
+    category: "Грибы"
+    item: "40"
+    title: "Красные грибы"
+    amount: 32
+    coins: 2800
+    xp: 18
+    description: "Собери красные грибы."
+  - id: brown_128
+    category: "Грибы"
+    item: "39"
+    title: "Грибная ферма"
+    amount: 128
+    coins: 12000
+    xp: 55
+    description: "128 бурых грибов."
+  - id: red_128
+    category: "Грибы"
+    item: "40"
+    title: "Красная грибница"
+    amount: 128
+    coins: 12000
+    xp: 55
+    description: "128 красных грибов."
+  - id: wart_32
+    category: "Редкие культуры"
+    item: "372"
+    title: "Незерский урожай"
+    amount: 32
+    coins: 5500
+    xp: 30
+    description: "Незерский нарост."
+  - id: wart_128
+    category: "Редкие культуры"
+    item: "372"
+    title: "Мастер Незера"
+    amount: 128
+    coins: 22000
+    xp: 90
+    description: "128 незерских наростов."
+  - id: chorus_16
+    category: "Редкие культуры"
+    item: "432"
+    title: "Плод Края"
+    amount: 16
+    coins: 7000
+    xp: 40
+    description: "Плоды хоруса."
+  - id: chorus_64
+    category: "Редкие культуры"
+    item: "432"
+    title: "Сад Края"
+    amount: 64
+    coins: 26000
+    xp: 100
+    description: "64 плода хоруса."
+  - id: dandelion_64
+    category: "Цветы"
+    item: "37"
+    title: "Цветочная поляна"
+    amount: 64
+    coins: 3000
+    xp: 18
+    description: "Одуванчики."
+  - id: poppy_64
+    category: "Цветы"
+    item: "38:0"
+    title: "Красные маки"
+    amount: 64
+    coins: 3000
+    xp: 18
+    description: "Маки."
+  - id: orchid_32
+    category: "Цветы"
+    item: "38:1"
+    title: "Голубые орхидеи"
+    amount: 32
+    coins: 5000
+    xp: 25
+    description: "Голубые орхидеи."
+  - id: allium_32
+    category: "Цветы"
+    item: "38:2"
+    title: "Лиловый цветник"
+    amount: 32
+    coins: 5000
+    xp: 25
+    description: "Аллиум."
+  - id: sunflower_16
+    category: "Цветы"
+    item: "175:0"
+    title: "Солнечное поле"
+    amount: 16
+    coins: 6000
+    xp: 30
+    description: "Подсолнухи."
+  - id: rose_16
+    category: "Цветы"
+    item: "175:4"
+    title: "Розовый сад"
+    amount: 16
+    coins: 6000
+    xp: 30
+    description: "Розовые кусты."

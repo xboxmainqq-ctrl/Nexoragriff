@@ -101,7 +101,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         addTypeIfMissing("auction", "&e&lАУКЦИОН", "&7Покупка и продажа между игроками", "ah", "auction.png");
         addTypeIfMissing("quests", "&2&lЗАДАНИЯ", "&7Выполняй и получай награды", "quests", "quests.png");
         addTypeIfMissing("arena", "&c&lАРЕНА", "&7Сражения с игроками", "arena", "arena.png");
-        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "menu farmer", "farmer_v2.png");
+        addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "farmer", "farmer_v2.png");
         addTypeIfMissing("kits", "&6&lНАБОРЫ", "&7Стартовые и ежедневные киты", "kit", "kits.png");
         saveConfig();
     }
@@ -109,6 +109,9 @@ public final class NexoraNpc extends PluginBase implements Listener {
     private void migrateFarmerSkin() {
         if ("farmer.png".equals(getConfig().getString("types.farmer.skin", ""))) {
             getConfig().set("types.farmer.skin", "farmer_v2.png");
+        }
+        if ("menu farmer".equals(getConfig().getString("types.farmer.command", ""))) {
+            getConfig().set("types.farmer.command", "farmer");
         }
     }
 
@@ -138,6 +141,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
             n.title = s.getString("title", "");
             n.subtitle = s.getString("subtitle", "");
             n.command = s.getString("command", "");
+            if (n.command.equals("menu farmer")) n.command = "farmer"; // farmer quests are now a separate plugin
             n.skinFile = s.getString("skin", "donate.png");
             if (n.skinFile.equals("farmer.png")) n.skinFile = "farmer_v2.png"; // the old farmer skin file was broken
             n.world = s.getString("world", "");
@@ -264,9 +268,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         Long last = lastClick.get(p.getUniqueId());
         if (last != null && now - last < cd) return;
         lastClick.put(p.getUniqueId(), now);
-        if ("farmer".equalsIgnoreCase(n.type)) {
-            getServer().dispatchCommand(p, "menu farmer");
-        } else if (!n.command.isBlank()) {
+        if (!n.command.isBlank()) {
             getServer().dispatchCommand(p, n.command);
         }
     }
@@ -304,7 +306,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         if (command.getName().equalsIgnoreCase("farmerquests")) {
             if (!(sender instanceof Player player)) { sender.sendMessage("Только для игрока."); return true; }
             // Keep the legacy command, but route it to the new chest GUI.
-            getServer().dispatchCommand(player, "menu farmer");
+            getServer().dispatchCommand(player, "farmer");
             return true;
         }
         if (!sender.hasPermission("nexora.npc.admin")) {
