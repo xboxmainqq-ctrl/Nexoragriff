@@ -30,7 +30,15 @@ jobs:
           cache: maven
       - name: Build ${{ matrix.plugin }}
         working-directory: plugins/${{ matrix.plugin }}
-        run: mvn --batch-mode --no-transfer-progress clean package -Dmaven.compiler.source=21 -Dmaven.compiler.target=21
+        run: |
+          for attempt in 1 2 3; do
+            mvn --batch-mode --no-transfer-progress package -Dmaven.compiler.source=21 -Dmaven.compiler.target=21 && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven attempt $attempt failed; retrying after a short delay."
+              sleep $((attempt * 15))
+            fi
+          done
+          exit 1
       - name: Upload ${{ matrix.plugin }} JAR
         uses: actions/upload-artifact@v4
         with:
