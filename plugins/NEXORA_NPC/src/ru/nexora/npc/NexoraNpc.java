@@ -103,6 +103,7 @@ public final class NexoraNpc extends PluginBase implements Listener {
         addTypeIfMissing("farmer", "&a&lФЕРМЕР", "&7Одноразовые задания за урожай", "farmer", "farmer_v2.png");
         addTypeIfMissing("kits", "&6&lНАБОРЫ", "&7Стартовые и ежедневные киты", "kit", "kits.png");
         getConfig().remove("types.seller"); // Seller NPC belongs only to NEXORA_Seller; remove old type from existing configs.
+        getConfig().set("types.seller", null); // старый встроенный NPC скупщика больше не создаётся этим плагином
         saveConfig();
     }
 
