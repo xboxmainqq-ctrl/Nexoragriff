@@ -28,10 +28,19 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         prefix = getConfig().getString("sphere-prefix", "nexora:o_");
+        if (prefix == null || prefix.isBlank()) {
+            prefix = "nexora:o_";
+            getLogger().warning("Пустой sphere-prefix в config.yml; используется безопасное значение nexora:o_.");
+        }
         equipOnClick = getConfig().getBoolean("equip-on-click", true);
         cooldownMs = Math.max(0, getConfig().getInt("click-cooldown-ms", 300));
         getServer().getPluginManager().registerEvents(this, (Plugin) this);
         getLogger().info("NEXORA_Orbs включён: правый клик со сферой кладёт её в левую руку.");
+    }
+
+    @Override
+    public void onDisable() {
+        lastClick.clear();
     }
 
     private boolean isSphere(Item item) {
@@ -42,7 +51,7 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
         return id != null && id.startsWith(prefix);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
         if (!equipOnClick) {
             return;
@@ -57,6 +66,8 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
         if (!isSphere(inHand)) {
             return;
         }
+        // Handle the custom sphere before vanilla item use or other interaction handlers.
+        event.setCancelled(true);
         long now = System.currentTimeMillis();
         Long last = lastClick.get(player.getUniqueId());
         if (last != null && now - last < cooldownMs) {
