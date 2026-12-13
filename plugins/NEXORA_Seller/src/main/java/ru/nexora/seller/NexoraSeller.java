@@ -114,8 +114,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
     // ------------------------------------------------------------------ price list
 
     /**
-     * The first version kept its prices in "economy.sell-prices", version 2.0 had the old (half as high) price
-     * level; such a config is set aside as config-old.yml and replaced by the current one.
+     * Prices are read only from this plugin config; Survival does not cap or override them.
      */
     private void migrateOldConfig() {
         if (getConfig().exists("categories") && getConfig().getInt("config-version", 1) >= CONFIG_VERSION) {
@@ -142,8 +141,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
             builder.category(id, department.getString("title", id), department.getString("description", ""),
                     department.getString("icon", "264"));
         }
-        boolean cap = getConfig().getBoolean("economy.survival-cap", false);
-        List<String> capped = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         for (String id : departments.getKeys(false)) {
             ConfigSection items = departments.getSection(id).getSection("items");
@@ -160,14 +157,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
                     unknown.add(name + " (" + key + ")");
                     continue;
                 }
-                String normalized = parsed[1] < 0 ? String.valueOf(parsed[0]) : parsed[0] + ":" + parsed[1];
-                if (cap && survival != null) {
-                    int limit = survival.getConfig().getInt("economy.sell-prices." + normalized + ".price", -1);
-                    if (limit > 0 && price > limit) {
-                        capped.add(name + ": " + price + " -> " + limit);
-                        price = limit;
-                    }
-                }
                 String problem = builder.add(id, key, name, price);
                 if (problem != null) {
                     getLogger().warning("Скупщик: " + problem);
@@ -179,10 +168,6 @@ public final class NexoraSeller extends PluginBase implements Listener {
         book = builder.build();
         if (!unknown.isEmpty()) {
             getLogger().warning("Скупщик: этих предметов нет в игре, они пропущены: " + String.join(", ", unknown));
-        }
-        if (!capped.isEmpty()) {
-            getLogger().info("Скупщик: цена ограничена ценой в конфиге NEXORA_Survival (иначе можно купить дёшево и продать дорого): "
-                    + String.join(", ", capped));
         }
     }
 
