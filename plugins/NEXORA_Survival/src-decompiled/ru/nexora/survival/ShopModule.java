@@ -22,6 +22,7 @@ import java.util.function.Supplier;
  */
 final class ShopModule {
     /** Version of the catalog that ships in the jar; an older shop.yml is replaced (the old one is kept). */
+    // Keep in sync with shop.yml shop-version.
     private static final int CATALOG_VERSION = 7;
     /** The shop never sells for less than this multiple of the price the seller pays for the same item. */
     private static final double MIN_MARKUP = 1.5;
