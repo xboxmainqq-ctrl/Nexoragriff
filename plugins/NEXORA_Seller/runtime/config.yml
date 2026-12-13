@@ -1,6 +1,6 @@
 # NEXORA_Seller — исходная версия с сундуком на 54 слота и пятью отделами.
 # Цены за один предмет; источник общих цен — economy.sell-prices в NEXORA_Survival.
-config-version: 14
+config-version: 15
 
 economy:
   currency: "монет"
@@ -168,3 +168,21 @@ categories:
       "116": {name: "Стол зачарований", price: 50}
       "379": {name: "Зельеварка", price: 9}
       "380": {name: "Котёл", price: 6}
+      "339": {name: "Бумага", price: 1}
+      "340": {name: "Книга", price: 2}
+      "345": {name: "Компас", price: 3}
+      "347": {name: "Часы", price: 3}
+      "358": {name: "Карта", price: 4}
+      "390": {name: "Цветочный горшок", price: 1}
+      "389": {name: "Рамка", price: 2}
+      "321": {name: "Картина", price: 2}
+      "323": {name: "Табличка", price: 1}
+      "25": {name: "Нотный блок", price: 2}
+      "84": {name: "Проигрыватель", price: 3}
+      "69": {name: "Рычаг", price: 1}
+      "77": {name: "Каменная кнопка", price: 1}
+      "131": {name: "Натяжной датчик", price: 2}
+      "151": {name: "Датчик света", price: 3}
+      "154": {name: "Воронка", price: 4}
+      "158": {name: "Выбрасыватель", price: 2}
+      "23": {name: "Раздатчик", price: 2}
