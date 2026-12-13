@@ -8,7 +8,7 @@
 # и напишет об этом в консоль. Пять разделов на главной странице.
 # При обновлении плагина старый shop.yml сохраняется как shop-old-v<версия>.yml и заменяется (shop-version).
 
-shop-version: 7
+shop-version: 8
 
 sections:
   food:
@@ -21,6 +21,16 @@ sections:
       cookie: {name: "§6Печенье", desc: "Лёгкий перекус", item: "357", count: 16, price: 55}
       baked_potato: {name: "§6Печёный картофель", desc: "Простой запас еды", item: "393", count: 16, price: 155}
       pumpkin_pie: {name: "§6Тыквенный пирог", desc: "Сладкий запас еды", item: "400", count: 8, price: 180}
+      cake: {name: "§fТорт", desc: "Праздничная еда", item: "354", count: 1, price: 320}
+      cookie: {name: "§6Печенье", desc: "Сладкий перекус", item: "357", count: 16, price: 150}
+      raw_chicken: {name: "§fСырая курица", desc: "Для приготовления", item: "365", count: 16, price: 100}
+      cooked_chicken: {name: "§6Жареная курица", desc: "Готовая еда", item: "366", count: 16, price: 260}
+      raw_pork: {name: "§6Сырая свинина", desc: "Для приготовления", item: "319", count: 16, price: 140}
+      cooked_mutton: {name: "§6Жареная баранина", desc: "Сытная еда", item: "424", count: 16, price: 260}
+      raw_rabbit: {name: "§fСырой кролик", desc: "Для приготовления", item: "411", count: 8, price: 90}
+      cooked_rabbit: {name: "§6Жареный кролик", desc: "Готовая еда", item: "412", count: 8, price: 190}
+      beetroot_food: {name: "§cСвёкла", desc: "Урожай для еды", item: "457", count: 16, price: 160}
+      golden_carrot: {name: "§eЗолотая морковь", desc: "Ценная еда", item: "396", count: 8, price: 360}
       cooked_chicken: {name: "§6Жареная курица", desc: "Сытная еда", item: "366", count: 16, price: 205}
       cooked_porkchop: {name: "§6Жареная свинина", desc: "Сытная еда", item: "320", count: 16, price: 260}
       cooked_mutton: {name: "§6Жареная баранина", desc: "Сытная еда", item: "424", count: 16, price: 260}
@@ -59,6 +69,12 @@ sections:
       quartz_ore: {name: "§fКварцевая руда", desc: "Руда Нижнего мира", item: "153", count: 8, price: 420}
       quartz_block_ore: {name: "§fКварцевый блок", desc: "Декоративный минерал", item: "155", count: 8, price: 460}
       glowstone_dust: {name: "§eСветопыль", desc: "Для светокамня и зелий", item: "348", count: 16, price: 280}
+      diamond_ore: {name: "§bАлмазная руда", desc: "Редкая руда", item: "56", count: 4, price: 520}
+      emerald_ore: {name: "§aИзумрудная руда", desc: "Редкая руда", item: "129", count: 4, price: 520}
+      iron_block: {name: "§fБлок железа", desc: "Хранение железа", item: "42", count: 4, price: 420}
+      gold_block: {name: "§6Блок золота", desc: "Хранение золота", item: "41", count: 2, price: 260}
+      diamond_block: {name: "§bАлмазный блок", desc: "Хранение алмазов", item: "57", count: 1, price: 1200}
+      emerald_block: {name: "§aИзумрудный блок", desc: "Хранение изумрудов", item: "133", count: 1, price: 900}
   blocks:
     title: "§7Блоки"
     hint: "Камень, дерево, стекло и всё для стройки"
@@ -94,6 +110,20 @@ sections:
       netherrack: {name: "§cНезерак", desc: "Блок Нижнего мира", item: "87", count: 32, price: 105}
       end_stone: {name: "§eЭндерняк", desc: "Блок Края", item: "121", count: 16, price: 205}
       obsidian: {name: "§5Обсидиан", desc: "Прочный блок для баз", item: "49", count: 16, price: 410}
+      sandstone: {name: "§eПесчаник", desc: "Светлый строительный блок", item: "24", count: 32, price: 300}
+      white_wool: {name: "§fБелая шерсть", desc: "Для кроватей и декора", item: "35:0", count: 32, price: 220}
+      glowstone: {name: "§eСветокамень", desc: "Освещение построек", item: "89", count: 16, price: 320}
+      stone_bricks: {name: "§7Каменные кирпичи", desc: "Для стен и замков", item: "98", count: 32, price: 180}
+      iron_bars: {name: "§7Железные прутья", desc: "Окна и ограждения", item: "101", count: 32, price: 220}
+      glass_pane: {name: "§fСтеклянная панель", desc: "Для окон", item: "102", count: 32, price: 180}
+      nether_brick: {name: "§cНезерский кирпич", desc: "Для построек Нижнего мира", item: "112", count: 32, price: 260}
+      nether_fence: {name: "§cНезерский забор", desc: "Ограждение", item: "113", count: 16, price: 240}
+      stone_slab: {name: "§7Каменная плита", desc: "Для ступеней и декора", item: "44", count: 32, price: 140}
+      oak_stairs: {name: "§6Дубовые ступеньки", desc: "Для лестниц", item: "53", count: 32, price: 180}
+      fence: {name: "§6Забор", desc: "Для ограждений", item: "85", count: 16, price: 140}
+      fence_gate: {name: "§6Калитка", desc: "Для входа во двор", item: "107", count: 8, price: 120}
+      brick_stairs: {name: "§cКирпичные ступеньки", desc: "Для строительства", item: "108", count: 16, price: 180}
+      stone_brick_stairs: {name: "§7Ступеньки из каменных кирпичей", desc: "Для замков", item: "109", count: 16, price: 180}
   farm:
     title: "§aФерма"
     hint: "Семена, урожай и всё для грядок"
@@ -128,6 +158,8 @@ sections:
       acacia_sapling: {name: "§aСаженец акации", desc: "Для древесной фермы", item: "6:4", count: 16, price: 100}
       dark_oak_sapling: {name: "§8Саженец тёмного дуба", desc: "Для древесной фермы", item: "6:5", count: 16, price: 100}
       vine: {name: "§2Лианы", desc: "Для джунглевых ферм", item: "106", count: 16, price: 140}
+      hay_block: {name: "§eБлок сена", desc: "Хранение урожая и декор", item: "170", count: 8, price: 180}
+      lily_pad: {name: "§2Кувшинка", desc: "Для водных ферм и декора", item: "111", count: 8, price: 120}
   misc:
     title: "§6Разное"
     hint: "Верстаки, печи, кровати и полезные мелочи"
@@ -168,3 +200,23 @@ sections:
       blaze_rod: {name: "§6Огненный стержень", desc: "Трофей из Нижнего мира", item: "369", count: 4, price: 1200}
       ghast_tear: {name: "§fСлеза гаста", desc: "Редкий ингредиент", item: "370", count: 2, price: 1400}
       magma_cream: {name: "§cСгусток магмы", desc: "Для огнестойких зелий", item: "378", count: 4, price: 850}
+      torch: {name: "§eФакелы", desc: "Свет в шахте", item: "50", count: 32, price: 180}
+      crafting_table: {name: "§6Верстак", desc: "Для крафта", item: "58", count: 1, price: 80}
+      furnace: {name: "§7Печь", desc: "Для плавки и готовки", item: "61", count: 1, price: 100}
+      chest: {name: "§6Сундук", desc: "Для хранения вещей", item: "54", count: 1, price: 100}
+      bed: {name: "§cКровать", desc: "Точка возрождения", item: "355", count: 1, price: 220}
+      door: {name: "§6Дубовая дверь", desc: "Для дома", item: "324", count: 1, price: 60}
+      ladder: {name: "§6Лестницы", desc: "Для шахт и построек", item: "65", count: 16, price: 140}
+      bucket: {name: "§7Ведро", desc: "Пустое ведро", item: "325", count: 1, price: 140}
+      rail: {name: "§7Рельсы", desc: "Для железной дороги", item: "66", count: 16, price: 260}
+      minecart: {name: "§7Вагонетка", desc: "Для железной дороги", item: "328", count: 1, price: 240}
+      boat: {name: "§6Лодка", desc: "Для плавания", item: "333", count: 1, price: 100}
+      bookshelf: {name: "§6Книжная полка", desc: "Для зачарований и декора", item: "47", count: 1, price: 420}
+      lead: {name: "§fПоводок", desc: "Для питомцев", item: "420", count: 1, price: 320}
+      name_tag: {name: "§fБирка", desc: "Даёт имя мобу", item: "421", count: 1, price: 850}
+      saddle: {name: "§6Седло", desc: "Для верховой езды", item: "329", count: 1, price: 2600}
+      anvil: {name: "§7Наковальня", desc: "Для ремонта и переименования", item: "145", count: 1, price: 1600}
+      ender_chest: {name: "§5Сундук Края", desc: "Личное хранилище", item: "130", count: 1, price: 3200}
+      enchanting_table: {name: "§dСтол зачарований", desc: "Для зачарования вещей", item: "116", count: 1, price: 5200}
+      brewing_stand: {name: "§dЗельеварка", desc: "Для приготовления зелий", item: "379", count: 1, price: 1000}
+      cauldron: {name: "§7Котёл", desc: "Для хранения воды", item: "380", count: 1, price: 700}
