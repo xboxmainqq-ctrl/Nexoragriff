@@ -58,8 +58,7 @@ sections:
       redstone_block: {name: "§cБлок редстоуна", desc: "Для механизмов", item: "152", count: 4, price: 360}
       quartz_ore: {name: "§fКварцевая руда", desc: "Руда Нижнего мира", item: "153", count: 8, price: 420}
       quartz_block_ore: {name: "§fКварцевый блок", desc: "Декоративный минерал", item: "155", count: 8, price: 460}
-      nether_brick_item: {name: "§cНезерский кирпич", desc: "Материал Нижнего мира", item: " nether_brick", count: 8, price: 300}
-      glowstone_dust: {name: "§eСветопыль", desc: "Для светокамня и зелий", item: " glowstone_dust", count: 16, price: 280}
+      glowstone_dust: {name: "§eСветопыль", desc: "Для светокамня и зелий", item: "348", count: 16, price: 280}
   blocks:
     title: "§7Блоки"
     hint: "Камень, дерево, стекло и всё для стройки"
@@ -118,16 +117,13 @@ sections:
       sapling_jungle: {name: "§aСаженец тропического дерева", desc: "Посадка дерева", item: "6:3", count: 8, price: 40}
       bone_meal: {name: "§fКостная мука", desc: "Ускоряет рост растений", item: "351:15", count: 16, price: 135}
       water_bucket: {name: "§bВедро воды", desc: "Для полива и ферм", item: "325:8", count: 1, price: 270}
-      beetroot: {name: "§cСвёкла", desc: "Урожай для еды и семян", item: " beetroot", count: 16, price: 140}
+      beetroot: {name: "§cСвёкла", desc: "Урожай для еды и семян", item: "457", count: 16, price: 140}
       beetroot_seeds: {name: "§aСемена свёклы", desc: "Посадка свёклы", item: "458", count: 16, price: 100}
       melon_slice: {name: "§aЛомтики арбуза", desc: "Урожай с арбузной фермы", item: "360", count: 32, price: 180}
       brown_mushroom: {name: "§6Коричневый гриб", desc: "Для грибной фермы", item: " brown_mushroom", count: 16, price: 120}
       red_mushroom: {name: "§cКрасный гриб", desc: "Для грибной фермы", item: " red_mushroom", count: 16, price: 120}
       cocoa_beans: {name: "§6Какао-бобы", desc: "Для какао-фермы", item: "351:3", count: 16, price: 180}
       nether_wart: {name: "§cАдский нарост", desc: "Для ферм и зелий", item: "372", count: 8, price: 160}
-      bamboo: {name: "§aБамбук", desc: "Быстрорастущая культура", item: " bamboo", count: 16, price: 160}
-      kelp: {name: "§2Ламинария", desc: "Для водных ферм", item: " kelp", count: 16, price: 140}
-      sweet_berries: {name: "§cСладкие ягоды", desc: "Урожай ягодного куста", item: " sweet_berries", count: 16, price: 180}
       oak_sapling: {name: "§aСаженец дуба", desc: "Для древесной фермы", item: "6:0", count: 16, price: 100}
       acacia_sapling: {name: "§aСаженец акации", desc: "Для древесной фермы", item: "6:4", count: 16, price: 100}
       dark_oak_sapling: {name: "§8Саженец тёмного дуба", desc: "Для древесной фермы", item: "6:5", count: 16, price: 100}
@@ -172,4 +168,3 @@ sections:
       blaze_rod: {name: "§6Огненный стержень", desc: "Трофей из Нижнего мира", item: "369", count: 4, price: 1200}
       ghast_tear: {name: "§fСлеза гаста", desc: "Редкий ингредиент", item: "370", count: 2, price: 1400}
       magma_cream: {name: "§cСгусток магмы", desc: "Для огнестойких зелий", item: "378", count: 4, price: 850}
-      ender_pearl_misc: {name: "§5Жемчуг Края", desc: "Трофей странника Края", item: "368", count: 4, price: 900}
