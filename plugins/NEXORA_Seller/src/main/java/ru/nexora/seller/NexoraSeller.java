@@ -157,6 +157,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
                     unknown.add(name + " (" + key + ")");
                     continue;
                 }
+                String normalized = parsed[1] < 0 ? String.valueOf(parsed[0]) : parsed[0] + ":" + parsed[1];
                 String problem = builder.add(id, key, name, price);
                 if (problem != null) {
                     getLogger().warning("Скупщик: " + problem);
