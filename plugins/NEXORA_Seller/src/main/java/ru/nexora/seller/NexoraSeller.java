@@ -142,7 +142,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
             builder.category(id, department.getString("title", id), department.getString("description", ""),
                     department.getString("icon", "264"));
         }
-        boolean cap = getConfig().getBoolean("economy.survival-cap", true);
+        boolean cap = getConfig().getBoolean("economy.survival-cap", false);
         List<String> capped = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         for (String id : departments.getKeys(false)) {
