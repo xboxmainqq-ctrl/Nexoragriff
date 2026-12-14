@@ -1,11 +1,53 @@
-# Отдельная линейка административных рангов NEXORA.
-# Названия рангов (label) и их градиентные буквы зашиты в плагине и в ресурспаке,
-# здесь настраиваются только лимиты домов и наборы.
-# staff = ГЛАВНЫЙ АДМИНИСТРАТОР (выдаётся: /adminrank <игрок> staff, подходит и chief_admin).
+# Ранги администрации NEXORA. ID сохранены для совместимости с Donate и Survival.
+# permissions — реальные permission-ноды, которые проверяют команды плагинов.
+# Для интеграции собственных команд используй nexora.staff.* / nexora.moderation.*.
 ranks:
-  helper: {label: "ХЕЛПЕР", homes: 3, kits: [start, daily]}
-  junior_moder: {label: "МЛАДШИЙ МОДЕРАТОР", homes: 3, kits: [start, daily]}
-  moder: {label: "МОДЕРАТОР", homes: 10, kits: [start, daily, vip]}
-  senior_moder: {label: "СТАРШИЙ МОДЕРАТОР", homes: 10, kits: [start, daily, vip]}
-  admin: {label: "АДМИНИСТРАТОР", homes: 20, kits: [start, daily, vip]}
-  staff: {label: "ГЛАВНЫЙ АДМИНИСТРАТОР", homes: 20, kits: [start, daily, vip]}
+  junior_helper: {label: "§7МЛ. ХЕЛПЕР", homes: 3, kits: [start, daily]}
+  helper: {label: "§aХЕЛПЕР", homes: 3, kits: [start, daily]}
+  senior_helper: {label: "§2СТ. ХЕЛПЕР", homes: 5, kits: [start, daily]}
+  junior_moder: {label: "§bМЛ. МОДЕР", homes: 5, kits: [start, daily]}
+  moder: {label: "§9МОДЕР", homes: 10, kits: [start, daily, vip]}
+  senior_moder: {label: "§3СТ. МОДЕР", homes: 10, kits: [start, daily, vip]}
+  admin: {label: "§cАДМИН", homes: 20, kits: [start, daily, vip]}
+  staff: {label: "§6ВЛАДЕЛЕЦ", homes: 30, kits: [start, daily, vip]}
+
+permissions:
+  junior_helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+  helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+    - nexora.staff.kick
+    - nexora.staff.mute
+    - nexora.staff.unmute
+  senior_helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+    - nexora.staff.kick
+    - nexora.staff.mute
+    - nexora.staff.unmute
+    - nexora.staff.teleport
+  junior_moder:
+    - nexora.staff.*
+    - nexora.moderation.warn
+  moder:
+    - nexora.staff.*
+    - nexora.moderation.warn
+    - nexora.moderation.ban
+    - nexora.moderation.unban
+    - nexora.moderation.tempban
+    - nexora.moderation.invsee
+  senior_moder:
+    - nexora.staff.*
+    - nexora.moderation.*
+  admin:
+    - nexora.staff.*
+    - nexora.moderation.*
+    - nexora.admin.economy
+    - nexora.admin.warps
+    - nexora.admin.server
+    - nexora.admin.manage
+    - nexora.adminranks.manage
+  staff:
+    - "*"

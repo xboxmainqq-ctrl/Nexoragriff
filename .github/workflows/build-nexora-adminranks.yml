@@ -1,7 +1,7 @@
 name: Build NEXORA AdminRanks
 on:
   push:
-    branches: [main]
+    branches: [main, sources-and-fixes]
     paths:
       - "plugins/NEXORA_AdminRanks/pom.xml"
       - "plugins/NEXORA_AdminRanks/src/**"

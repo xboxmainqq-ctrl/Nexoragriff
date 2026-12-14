@@ -1,6 +1,6 @@
-# Отдельная линейка административных рангов NEXORA.
-# Цвета обычные, без градиентных символов. ID рангов сохранены для совместимости.
-# staff — ВЛАДЕЛЕЦ (старые chief_admin/main_admin также распознаются).
+# Ранги администрации NEXORA. ID сохранены для совместимости с Donate и Survival.
+# permissions — реальные permission-ноды, которые проверяют команды плагинов.
+# Для интеграции собственных команд используй nexora.staff.* / nexora.moderation.*.
 ranks:
   junior_helper: {label: "§7МЛ. ХЕЛПЕР", homes: 3, kits: [start, daily]}
   helper: {label: "§aХЕЛПЕР", homes: 3, kits: [start, daily]}
@@ -10,3 +10,44 @@ ranks:
   senior_moder: {label: "§3СТ. МОДЕР", homes: 10, kits: [start, daily, vip]}
   admin: {label: "§cАДМИН", homes: 20, kits: [start, daily, vip]}
   staff: {label: "§6ВЛАДЕЛЕЦ", homes: 30, kits: [start, daily, vip]}
+
+permissions:
+  junior_helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+  helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+    - nexora.staff.kick
+    - nexora.staff.mute
+    - nexora.staff.unmute
+  senior_helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+    - nexora.staff.kick
+    - nexora.staff.mute
+    - nexora.staff.unmute
+    - nexora.staff.teleport
+  junior_moder:
+    - nexora.staff.*
+    - nexora.moderation.warn
+  moder:
+    - nexora.staff.*
+    - nexora.moderation.warn
+    - nexora.moderation.ban
+    - nexora.moderation.unban
+    - nexora.moderation.tempban
+    - nexora.moderation.invsee
+  senior_moder:
+    - nexora.staff.*
+    - nexora.moderation.*
+  admin:
+    - nexora.staff.*
+    - nexora.moderation.*
+    - nexora.admin.economy
+    - nexora.admin.warps
+    - nexora.admin.server
+    - nexora.admin.manage
+    - nexora.adminranks.manage
+  staff:
+    - "*"
