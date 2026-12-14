@@ -187,27 +187,22 @@ final class HudModule implements Listener {
      * Bedrock text has no hex colours, so both use the 16 standard colour codes.
      */
     private String buildTitle() {
-        boolean animated = !"text".equalsIgnoreCase(cfg().getString("title-style", "wave"));
-        List<String> palette = cfg().getStringList(animated ? "title-wave" : "title-gradient");
+        // Eastern look: the name in katakana (ne-ku-so-ra) in corner brackets, colours flowing pink -> purple -> blue -> aqua.
+        // New keys (title-name, title-colors, ...) so that an old config.yml with server-name "NEXORA" does not override the look.
+        List<String> palette = cfg().getStringList("title-colors");
         if (palette == null || palette.isEmpty()) {
-            palette = animated ? DEFAULT_WAVE : DEFAULT_GRADIENT;
+            palette = List.of("&d", "&5", "&9", "&b");
         }
-        String bold = cfg().getBoolean("title-bold", true) ? "§l" : "";
-        String name = cfg().getString("server-name", "NEXORA");
+        String bold = cfg().getBoolean("title-name-bold", false) ? "§l" : "";
+        String name = cfg().getString("title-name", "ネクソラ");
         StringBuilder title = new StringBuilder("§r");
-        title.append(color(cfg().getString("title-decor-left", "&b◆ ")));
+        title.append(color(cfg().getString("title-bracket-left", "&8「")));
         int length = name.length();
         for (int i = 0; i < length; i++) {
-            int index;
-            if (animated) {
-                // The colour of a letter moves one step along the palette with every frame.
-                index = (int) Math.floorMod((long) i - frame, (long) palette.size());
-            } else {
-                index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
-            }
+            int index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
             title.append(color(palette.get(index))).append(bold).append(name.charAt(i));
         }
-        title.append("§r").append(color(cfg().getString("title-decor-right", " &d◆")));
+        title.append("§r").append(color(cfg().getString("title-bracket-right", "&8」")));
         return title.toString();
     }
 
