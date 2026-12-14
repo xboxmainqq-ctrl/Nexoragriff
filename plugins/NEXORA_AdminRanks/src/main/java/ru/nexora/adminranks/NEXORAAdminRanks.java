@@ -79,7 +79,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         if (getAdminRankId(player.getUniqueId()).isEmpty()) return;
         String message = event.getMessage();
         if (message == null || !message.startsWith("/")) return;
-        String commandName = message.substring(1).trim().split("\\\\s+", 2)[0];
+        String commandName = message.substring(1).trim().split("\\s+", 2)[0];
         if (!hasCommand(player.getUniqueId(), commandName)) {
             event.setCancelled(true);
             player.sendMessage("§cУ твоего административного ранга нет доступа к этой команде.");

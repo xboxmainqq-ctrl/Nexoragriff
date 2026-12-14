@@ -220,7 +220,7 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
     }
 
     private void openAdminChat(Player player) {
-        if (!player.isOp() && !player.hasPermission(chatPermission)) {
+        if (!player.isOp() && !player.hasPermission(chatPermission) && !hasStaffRank(player)) {
             player.sendMessage("§cНет доступа к административному чату.");
             return;
         }
