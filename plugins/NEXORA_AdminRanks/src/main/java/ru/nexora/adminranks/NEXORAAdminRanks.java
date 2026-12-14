@@ -223,6 +223,23 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         return false;
     }
 
+    /** Checks whether an administrative rank is allowed to use a command. */
+    public boolean hasCommand(UUID playerId, String command) {
+        if (playerId == null || command == null || command.isBlank()) return false;
+        String rank = getAdminRankId(playerId);
+        if (rank.isEmpty()) return false;
+        String normalized = command.trim().toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("/")) normalized = normalized.substring(1);
+        int space = normalized.indexOf(' ');
+        if (space >= 0) normalized = normalized.substring(0, space);
+        List<String> allowed = getConfig().getStringList("staff-commands." + rank);
+        for (String value : allowed) {
+            String candidate = value.toLowerCase(Locale.ROOT).trim();
+            if (candidate.equals("*") || candidate.equals(normalized)) return true;
+        }
+        return false;
+    }
+
     private void refreshOnlinePlayer(UUID id) {
         Player player = getServer().getPlayer(id).orElse(null);
         if (player != null) applyRankPermissions(player);
