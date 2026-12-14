@@ -1,0 +1,23 @@
+name: NEXORA_AdminRanks
+main: ru.nexora.adminranks.NEXORAAdminRanks
+version: "1.2.2"
+api: ["1.0.0"]
+author: NEXORA
+description: "Система административных рангов и прав NEXORA"
+commands:
+  adminrank:
+    description: Управление административными рангами NEXORA
+    usage: "/adminrank <игрок> <ранг|remove>"
+permissions:
+  nexora.adminranks.manage:
+    description: Управление административными рангами NEXORA
+    default: op
+  nexora.staff.*:
+    description: Базовые права администрации
+    default: false
+  nexora.moderation.*:
+    description: Права модерации
+    default: false
+  nexora.admin.*:
+    description: Права администратора
+    default: false
