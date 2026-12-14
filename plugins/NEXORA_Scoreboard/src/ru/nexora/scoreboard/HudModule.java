@@ -82,24 +82,24 @@ final class HudModule implements Listener {
 
         int ping = Math.max(0, player.getPing());
 
-        // Top to bottom: a medium-size board, grouped in three blocks (player, wallet, stats) with thin gaps.
-        // Rows stay short, because Bedrock draws the board as wide as its longest row.
-        String bar = color(cfg().getString("tree-bar", "&8│"));
+        // Top to bottom, in the style of the big RU servers: coloured accent bar on the left of every row, grey labels,
+        // bright values, three blocks (player / wallet / stats) separated by thin gaps and a footer line.
         List<String> lines = new ArrayList<>();
-        lines.add("§r " + icon("player") + " §f§l" + player.getName());
-        lines.add("§r " + icon("rank") + " " + readRank(id));
+        String dot = " §8· ";
+        lines.add("§r §b▎ §7Игрок §f§l" + player.getName());
+        lines.add("§r §b▎ §7Ранг " + readRank(id));
         lines.add(spacer(0));
-        lines.add("§r " + icon("coins") + " §7Монеты §6§l" + formatCompact(coins));
-        lines.add("§r " + icon("nexcoins") + " §7NexCoins §b§l" + nexCoins);
+        lines.add("§r §d▎ §7Баланс §6§l" + formatCompact(coins));
+        lines.add("§r §d▎ §7Донат §b§l" + nexCoins + " §7NC");
         lines.add(spacer(1));
-        lines.add("§r " + icon("kills") + " §c§l" + kills + " " + bar + " " + icon("deaths") + " §f§l" + deaths
-                + " " + bar + " " + icon("kd") + " §a§l" + kdRatio(kills, deaths));
-        lines.add("§r " + icon("online") + " §7Онлайн §a§l" + online + " " + bar + " " + pingColor(ping) + "§l" + ping + " §7мс");
+        lines.add("§r §9▎ §7Убийств §c§l" + kills + dot + "§7Смертей §f§l" + deaths);
+        lines.add("§r §9▎ §7K/D §a§l" + kdRatio(kills, deaths) + dot + "§7Пинг " + pingColor(ping) + "§l" + ping);
+        lines.add("§r §9▎ §7Онлайн §a§l" + online);
         if (combatSeconds > 0) {
-            lines.add("§r " + icon("combat") + " §c§lВ БОЮ §f§l" + combatSeconds + "с");
+            lines.add("§r §c▎ §c§lВ БОЮ §f§l" + combatSeconds + "с");
         }
-        String footer = cfg().getString("footer", "");
-        if (cfg().getBoolean("show-footer", false) && !footer.isBlank() && combatSeconds <= 0) {
+        String footer = cfg().getString("footer", "&d✦ &7Приятной игры &b✦");
+        if (cfg().getBoolean("show-footer", true) && !footer.isBlank() && combatSeconds <= 0) {
             lines.add(spacer(2));
             lines.add("§r " + color(footer));
         }
