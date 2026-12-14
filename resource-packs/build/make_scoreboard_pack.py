@@ -71,13 +71,9 @@ def letters():
 
 
 def star(scale):
-    r = 6.6 * scale
-    pts = []
-    for i in range(8):
-        a = math.pi / 4 * i - math.pi / 2
-        rad = r if i % 2 == 0 else r * 0.26
-        pts.append((8 + math.cos(a) * rad, 8 + math.sin(a) * rad))
-    return mask_of([pts])
+    """A small diamond (reads better than a thin star at text size)."""
+    r = 4.8 * scale
+    return mask_of([[(8, 8 - r), (8 + r * 0.7, 8), (8, 8 + r), (8 - r * 0.7, 8)]])
 
 
 STOPS = [(0.0, (34, 211, 238)), (0.42, (129, 140, 248)), (0.75, (192, 96, 250)), (1.0, (244, 114, 182))]
@@ -92,38 +88,46 @@ def grad(t):
     return STOPS[-1][1]
 
 
-def render(mask, t0, t1, flat=None, squeeze=0.86):
-    """mask (supersampled L) -> final CELL x CELL RGBA glyph with gradient, top highlight and dark outline."""
-    if squeeze != 1:
-        w0 = mask.width
-        nw = int(w0 * squeeze)
-        mask = mask.resize((nw, mask.height), Image.LANCZOS)
-        pad = Image.new("L", (w0, mask.height), 0)
-        pad.paste(mask, ((w0 - nw) // 2, 0))
-        mask = pad
-    m = np.asarray(mask, dtype=np.float32) / 255
-    h, w = m.shape
-    xs = np.linspace(0, 1, w)
-    rgb = np.zeros((h, w, 3), dtype=np.float32)
-    for x in range(w):
-        c = flat or grad(t0 + (t1 - t0) * xs[x])
-        rgb[:, x, :] = c
-    ys = np.linspace(0, 1, h)[:, None, None]
-    white = np.array([255, 255, 255], dtype=np.float32)
-    dark = np.array([70, 20, 130], dtype=np.float32)
-    rgb = rgb * (1 - 0.30 * np.clip((0.5 - ys) * 2, 0, 1)) + white * 0.30 * np.clip((0.5 - ys) * 2, 0, 1) * 1.0
-    rgb = rgb * (1 - 0.22 * np.clip((ys - 0.55) * 2.2, 0, 1)) + dark * 0.22 * np.clip((ys - 0.55) * 2.2, 0, 1)
-    outline = np.asarray(mask.filter(ImageFilter.MaxFilter(int(S * 0.9) // 2 * 2 + 1)), dtype=np.float32) / 255
-    oc = np.array([16, 6, 40], dtype=np.float32)
-    a_out = outline * 0.92
-    a = m + a_out * (1 - m)
-    col = (rgb * m[..., None] + oc * (a_out * (1 - m))[..., None]) / np.maximum(a, 1e-6)[..., None]
-    # alpha-weighted box downsample
+LETTER_SCALE = 0.62   # letters are drawn at this fraction of the cell, so the title is text-sized
+TOP = 1.0             # grid units from the top of the cell to the letters
+
+
+def render(mask, t0, t1, flat=None, squeeze=0.9, scale=LETTER_SCALE):
+    """mask (supersampled L) -> CELL x CELL pixel-crisp RGBA glyph: gradient fill, light top edge, dark drop shadow."""
+    w0 = mask.width
+    f = scale if scale else 1
+    nw, nh = int(w0 * squeeze * f), int(mask.height * f)
+    small = mask.resize((nw, nh), Image.LANCZOS)
+    page = Image.new("L", (w0, mask.height), 0)
+    page.paste(small, ((w0 - nw) // 2, int(TOP * S)))
+    m = np.asarray(page, dtype=np.float32) / 255
     k = S * 16 // CELL
-    pa = a.reshape(CELL, k, CELL, k).mean(axis=(1, 3))
-    pc = (col * a[..., None]).reshape(CELL, k, CELL, k, 3).mean(axis=(1, 3)) / np.maximum(pa, 1e-6)[..., None]
-    out = np.dstack([np.clip(pc, 0, 255), np.clip(pa * 255, 0, 255)]).astype(np.uint8)
-    return Image.fromarray(out, "RGBA")
+    cov = m.reshape(CELL, k, CELL, k).mean(axis=(1, 3))
+    inside = cov >= 0.45
+    out = np.zeros((CELL, CELL, 4), dtype=np.float32)
+    rows = np.where(inside.any(axis=1))[0]
+    r0, r1 = (rows.min(), rows.max()) if len(rows) else (0, 1)
+    for y in range(CELL):
+        for x in range(CELL):
+            if not inside[y, x]:
+                continue
+            c = np.array(flat or grad(t0 + (t1 - t0) * (x + 0.5) / CELL), dtype=np.float32)
+            v = (y - r0) / max(1, r1 - r0)
+            if v < 0.3:
+                c = c * 0.7 + 255 * 0.3
+            elif v > 0.7:
+                c = c * 0.78 + np.array([60, 20, 120]) * 0.22
+            out[y, x] = [*c, 255]
+    for y in range(CELL):
+        for x in range(CELL):
+            if inside[y, x]:
+                continue
+            for dy, dx in ((-1, -1), (-1, 0), (0, -1)):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < CELL and 0 <= xx < CELL and inside[yy, xx]:
+                    out[y, x] = [14, 6, 36, 215]
+                    break
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 
 def build_page():
@@ -134,8 +138,8 @@ def build_page():
     for i, ch in enumerate(order):
         g = render(L[ch], i / n, (i + 1) / n)
         page.paste(g, (i * CELL, 0))             # row 0: U+E100.. (page E1 starts at U+E100)
-    page.paste(render(star(0.8), 0, 1, flat=(34, 211, 238), squeeze=1), (6 * CELL, 0))
-    page.paste(render(star(0.8), 0, 1, flat=(244, 114, 182), squeeze=1), (7 * CELL, 0))
+    page.paste(render(star(1.0), 0, 1, flat=(34, 211, 238), squeeze=1, scale=0.62), (6 * CELL, 0))
+    page.paste(render(star(1.0), 0, 1, flat=(244, 114, 182), squeeze=1, scale=0.62), (7 * CELL, 0))
     return page
 
 
