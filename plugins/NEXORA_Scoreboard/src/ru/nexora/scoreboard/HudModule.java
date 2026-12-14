@@ -82,23 +82,20 @@ final class HudModule implements Listener {
 
         int ping = Math.max(0, player.getPing());
 
-        // Top to bottom: small board, accent bar on the left, grey labels, bright values; thin gaps between blocks.
-        // Footer is off by default (config: show-footer).
+        // Top to bottom, the classic NEXORA board: one icon per row, grey label, coloured value.
         List<String> lines = new ArrayList<>();
-        String dot = " §8· ";
-        lines.add("§r §b▎ §f§l" + player.getName());
-        lines.add("§r §b▎ " + readRank(id));
-        lines.add(spacer(0));
-        lines.add("§r §d▎ §6⛁ §e§l" + formatCompact(coins) + dot + "§b❖ §3§l" + nexCoins);
-        lines.add("§r §9▎ §c⚔ §f§l" + kills + dot + "§7☠ §f§l" + deaths + dot + "§a" + kdRatio(kills, deaths));
-        lines.add("§r §9▎ §a● §f§l" + online + dot + pingColor(ping) + ping + "§7мс");
+        int maxPlayers = plugin.getServer().getMaxPlayers();
+        lines.add("§r §c⚑ §7Режим: §c" + cfg().getString("mode-name", "Гриф"));
+        lines.add("§r §e▲ §7Пинг: " + pingColor(ping) + ping + " §7мс");
+        lines.add("§r §a● §7Онлайн: §a" + online + "§7/" + maxPlayers);
+        lines.add("§r §e♛ §7Ранг: " + readRank(id));
+        lines.add("§r §c♦ §7Клан: §f" + cfg().getString("no-clan-text", "нет"));
+        lines.add("§r §a♣ §7Уровень: §a(" + player.getExperienceLevel() + ")");
+        lines.add("§r §c⚔ §7Убийств: §c" + kills + " §8│ §7☠ §f" + deaths);
+        lines.add("§r §6$ §f§lБаланс: §6§l" + (coins < 0 ? "—" : String.valueOf(coins)));
+        lines.add("§r §b◆ §7NexCoin: §b" + nexCoins);
         if (combatSeconds > 0) {
-            lines.add("§r §c▎ §c§lВ БОЮ §f§l" + combatSeconds + "с");
-        }
-        String footer = cfg().getString("footer", "");
-        if (cfg().getBoolean("show-footer", false) && !footer.isBlank() && combatSeconds <= 0) {
-            lines.add(spacer(1));
-            lines.add("§r " + color(footer));
+            lines.add("§r §4⚡ §c§lВ БОЮ §f§l" + combatSeconds + "с");
         }
         java.util.Collections.reverse(lines);
         lastLines.put(id, lines);
@@ -190,18 +187,20 @@ final class HudModule implements Listener {
             return "§r§f\uE106\uE100\uE101\uE102\uE103\uE104\uE105\uE107";
         }
         String name = cfg().getString("title-name", "NEXORA");
-        String bold = cfg().getBoolean("title-bold-letters", false) ? "§l" : "";
+        String bold = cfg().getBoolean("title-bold-letters", true) ? "§l" : "";
         StringBuilder title = new StringBuilder("§r");
         if ("rgb".equalsIgnoreCase(mode)) {
             // Plain letters whose colours run through the rainbow like an RGB strip: every step shifts all letters by one colour.
             List<String> rainbow = cfg().getStringList("rgb-colors");
             if (rainbow == null || rainbow.isEmpty()) {
-                rainbow = List.of("&c", "&6", "&e", "&a", "&b", "&3", "&9", "&5", "&d");
+                rainbow = List.of("&c", "&6", "&e", "&a", "&b", "&9", "&d");
             }
+            title.append(color(cfg().getString("title-decor-left", "&b◆ ")));
             for (int i = 0; i < name.length(); i++) {
                 int index = (int) ((i + frame) % rainbow.size());
                 title.append(color(rainbow.get(index))).append(bold).append(name.charAt(i));
             }
+            title.append("§r").append(color(cfg().getString("title-decor-right", " &d◆")));
             return title.toString();
         }
         List<String> palette = cfg().getStringList("title-colors");

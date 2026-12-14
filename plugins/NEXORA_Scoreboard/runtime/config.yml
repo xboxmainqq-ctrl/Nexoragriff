@@ -65,6 +65,9 @@ title-mode: "rgb"
 title-name: "NEXORA"
 # RGB: how often the colours shift, in ticks (20 = 1 second; minimum 5) and the colours in order.
 rgb-ticks: 10
-rgb-colors: ["&c", "&6", "&e", "&a", "&b", "&3", "&9", "&5", "&d"]
-title-bold-letters: false
+rgb-colors: ["&c", "&6", "&e", "&a", "&b", "&9", "&d"]
+title-bold-letters: true
+# Row texts of the board.
+mode-name: "Гриф"
+no-clan-text: "нет"
 title-colors: ["&b", "&3", "&9", "&5", "&d", "&d"]
