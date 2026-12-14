@@ -6,6 +6,11 @@ on:
       - "plugins/NEXORA_AdminRanks/pom.xml"
       - "plugins/NEXORA_AdminRanks/src/**"
       - ".github/workflows/build-nexora-adminranks.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_AdminRanks/**"
+      - ".github/workflows/build-nexora-adminranks.yml"
   workflow_dispatch:
 permissions:
   contents: read
