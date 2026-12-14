@@ -1,4 +1,4 @@
-config-version: 18
+config-version: 21
 cosmetics:
   chat:
     # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
@@ -64,28 +64,31 @@ default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, w
 # Administrative ranks from NEXORA_AdminRanks.
 # "*" keeps the current staff command access; replace it with an explicit list to restrict a rank.
 # Permission nodes are denied unless explicitly listed (or "*" is configured).
+# Administrative ranks from NEXORA_AdminRanks.
+# Every staff rank receives the command set of the guardians donor rank.
+# Moderation tools remain rank-specific; '*' (including dangerous server commands) is owner-only.
 staff-ranks:
   junior_helper:
-    commands: [msg, reply, report, reports, seen, playtime, ping, near, rules]
-    permissions: []
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports]
+    permissions: [nexora.survival.fly]
   helper:
-    commands: [msg, reply, report, reports, seen, playtime, ping, near, rules, kick, mute, unmute]
-    permissions: []
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute]
+    permissions: [nexora.survival.fly]
   senior_helper:
-    commands: [msg, reply, report, reports, seen, playtime, ping, near, rules, kick, mute, unmute, tp, tphere]
-    permissions: []
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, tp, tphere]
+    permissions: [nexora.survival.fly]
   junior_moder:
-    commands: [msg, reply, report, reports, seen, playtime, ping, near, rules, kick, mute, unmute, warn, tp, tphere]
-    permissions: []
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, tp, tphere]
+    permissions: [nexora.survival.fly]
   moder:
-    commands: [msg, reply, report, reports, seen, playtime, ping, near, rules, kick, mute, unmute, warn, ban, unban, tempban, tp, tphere, fly]
-    permissions: []
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, tp, tphere, invsee]
+    permissions: [nexora.survival.fly]
   senior_moder:
-    commands: [msg, reply, report, reports, seen, playtime, ping, near, rules, kick, mute, unmute, warn, ban, unban, tempban, ipban, tp, tphere, fly, vanish]
-    permissions: []
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, ipban, tp, tphere, invsee]
+    permissions: [nexora.survival.fly]
   admin:
-    commands: [balance, pay, baltop, eco, sethome, home, delhome, homes, spawn, setspawn, warp, setwarp, delwarp, tpa, tpaccept, tpdeny, kick, ban, unban, mute, unmute, report, reports, clan, cc, shop, msg, reply, ignore, afk, back, heal, feed, rtp, enderchest, trash, playtime, seen, rules, ping, near, fly, suicide, hat, repair, craft, anvil, top, ext, gear, cases, casecreate, casekey, cosmetics, beasts, aura, disks, quests, sell, prices, menu, donate, nexcoins, nexcoin, dshop, adminrank, donaterank, bloodboss, meteor, floattext, nexora, plugin, prefix, worldgen, rg, ce, beastaura, raid, tp, tphere, gamemode, gm, give, clear, effect, enchant, time, weather, difficulty, gamerule, setworldspawn, setblock, fill, summon, kill, xp, title, particle, playsound, tellraw, say, god, v, vanish, vrtp]
-    permissions: [nexora.admin, nexora.adminranks.manage, nexora.donate.manage, nexora.cases.admin, nexora.artifacts.admin, nexora.raids.admin, nexora.events.admin, nexora.bloodboss.admin, nexora.floatingtext.admin, nexora.pluginmanager.admin, nexora.prefix.manage, nexora.worldgen.create, nexora.regions.admin, nexora.quests.admin, nexora.beasts.admin, nexora.survival.admin, nexora.customenchantments.admin]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, eco, setspawn, setwarp, delwarp, kick, ban, unban, mute, unmute, gear, casecreate, casekey, nexcoin, adminrank, donaterank, bloodboss, meteor, floattext, nexora, plugin, prefix, worldgen, rg, ce, beastaura, raid, tp, tphere, gamemode, gm, give, clear, effect, enchant, time, weather, difficulty, gamerule, setworldspawn, setblock, fill, summon, kill, xp, title, particle, playsound, tellraw, say, vrtp, spawnbuild, sphere, farmitems, arena, ah, dungeon, invsee]
+    permissions: [nexora.admin, nexora.adminranks.manage, nexora.donate.manage, nexora.cases.admin, nexora.artifacts.admin, nexora.raids.admin, nexora.events.admin, nexora.bloodboss.admin, nexora.floatingtext.admin, nexora.pluginmanager.admin, nexora.prefix.manage, nexora.worldgen.create, nexora.regions.admin, nexora.quests.admin, nexora.beasts.admin, nexora.survival.admin, nexora.customenchantments.admin, nexora.survival.fly]
   staff:
     commands: ["*"]
     permissions: ["*"]
