@@ -62,9 +62,6 @@ managed-commands: [balance, pay, baltop, eco, sethome, home, delhome, homes, spa
 default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, cases, cosmetics, beasts, aura, beastaura, raid, disks, quests, sell, prices, menu, donate, nexcoins, dshop, help, list, version, me, tell, vrtp, rtp]
 
 # Administrative ranks from NEXORA_AdminRanks.
-# "*" keeps the current staff command access; replace it with an explicit list to restrict a rank.
-# Permission nodes are denied unless explicitly listed (or "*" is configured).
-# Administrative ranks from NEXORA_AdminRanks.
 # Every staff rank receives the command set of the guardians donor rank.
 # Moderation tools remain rank-specific; '*' (including dangerous server commands) is owner-only.
 staff-ranks:
