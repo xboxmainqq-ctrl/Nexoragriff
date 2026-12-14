@@ -204,6 +204,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
+        // All staff inherit the guardians donor command set; extra moderation tools stay rank-specific.
         String[] staffRanks = {"junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
         List<String> guardianStaffCommands = List.of("balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp", "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore", "afk", "heal", "feed", "playtime", "seen", "rules", "ping", "near", "suicide", "report", "back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly", "god", "v", "vanish", "adminpanel", "adminchat");
         List<List<String>> staffCommandAdditions = List.of(
