@@ -57,11 +57,10 @@ icons:
 
 refresh-ticks: 20
 
-# --- Title (eastern style) ---
-# Name in the title and its colours, first letter to last. Eastern letters are drawn by Bedrock itself.
-# Alternatives: "ＮＥＸＯＲＡ" (wide latin), "星空" (hoshizora), "ネクソラ" (katakana, default).
-title-name: "ネクソラ"
-title-colors: ["&d", "&5", "&9", "&b"]
-title-name-bold: false
-title-bracket-left: "&8「"
-title-bracket-right: "&8」"
+# --- Title ---
+# glyph - the NEXORA wordmark from the resource pack NEXORA_HUD_Icons (custom letters, cyan -> violet gradient).
+#         The pack must be enabled on the server (resource_packs.yml), otherwise the title looks empty.
+# text  - plain latin letters in colour codes (no pack needed), title-name / title-colors below.
+title-mode: "glyph"
+title-name: "NEXORA"
+title-colors: ["&b", "&3", "&9", "&5", "&d", "&d"]

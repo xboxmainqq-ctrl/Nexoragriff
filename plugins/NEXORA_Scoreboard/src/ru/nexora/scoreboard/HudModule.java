@@ -187,22 +187,24 @@ final class HudModule implements Listener {
      * Bedrock text has no hex colours, so both use the 16 standard colour codes.
      */
     private String buildTitle() {
-        // Eastern look: the name in katakana (ne-ku-so-ra) in corner brackets, colours flowing pink -> purple -> blue -> aqua.
-        // New keys (title-name, title-colors, ...) so that an old config.yml with server-name "NEXORA" does not override the look.
+        // "glyph" (default): the NEXORA wordmark drawn by the resource pack NEXORA_HUD_Icons (custom letters with a
+        // cyan-to-violet gradient that no vanilla colour code has), flanked by two sparkles: U+E016 N E X O R A U+E017.
+        // White text colour keeps the glyph's own colours. Without the pack the glyphs are not drawn, so
+        // "title-mode: text" gives a plain latin name in colour codes instead.
+        if (!"text".equalsIgnoreCase(cfg().getString("title-mode", "glyph"))) {
+            return "§r§f\uE016\uE010\uE011\uE012\uE013\uE014\uE015\uE017";
+        }
         List<String> palette = cfg().getStringList("title-colors");
         if (palette == null || palette.isEmpty()) {
-            palette = List.of("&d", "&5", "&9", "&b");
+            palette = List.of("&b", "&3", "&9", "&5", "&d", "&d");
         }
-        String bold = cfg().getBoolean("title-name-bold", false) ? "§l" : "";
-        String name = cfg().getString("title-name", "ネクソラ");
+        String name = cfg().getString("title-name", "NEXORA");
         StringBuilder title = new StringBuilder("§r");
-        title.append(color(cfg().getString("title-bracket-left", "&8「")));
         int length = name.length();
         for (int i = 0; i < length; i++) {
             int index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
-            title.append(color(palette.get(index))).append(bold).append(name.charAt(i));
+            title.append(color(palette.get(index))).append("§l").append(name.charAt(i));
         }
-        title.append("§r").append(color(cfg().getString("title-bracket-right", "&8」")));
         return title.toString();
     }
 
