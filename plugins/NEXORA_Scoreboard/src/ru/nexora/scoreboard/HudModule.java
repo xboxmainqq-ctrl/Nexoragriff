@@ -187,12 +187,12 @@ final class HudModule implements Listener {
      * Bedrock text has no hex colours, so both use the 16 standard colour codes.
      */
     private String buildTitle() {
-        // "glyph" (default): the NEXORA wordmark drawn by the resource pack NEXORA_HUD_Icons (custom letters with a
-        // cyan-to-violet gradient that no vanilla colour code has), flanked by two sparkles: U+E016 N E X O R A U+E017.
+        // "glyph" (default): the NEXORA wordmark drawn by the resource pack NEXORA_Scoreboard (custom blade-shaped letters with a
+        // cyan-to-pink gradient that no vanilla colour code has), flanked by two sparkles: U+E106 N E X O R A U+E107.
         // White text colour keeps the glyph's own colours. Without the pack the glyphs are not drawn, so
         // "title-mode: text" gives a plain latin name in colour codes instead.
         if (!"text".equalsIgnoreCase(cfg().getString("title-mode", "glyph"))) {
-            return "§r§f\uE016\uE010\uE011\uE012\uE013\uE014\uE015\uE017";
+            return "§r§f\uE106\uE100\uE101\uE102\uE103\uE104\uE105\uE107";
         }
         List<String> palette = cfg().getStringList("title-colors");
         if (palette == null || palette.isEmpty()) {

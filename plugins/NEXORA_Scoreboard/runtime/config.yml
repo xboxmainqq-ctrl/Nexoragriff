@@ -58,7 +58,7 @@ icons:
 refresh-ticks: 20
 
 # --- Title ---
-# glyph - the NEXORA wordmark from the resource pack NEXORA_HUD_Icons (custom letters, cyan -> violet gradient).
+# glyph - the NEXORA wordmark from the resource pack NEXORA_Scoreboard (custom letters, cyan -> pink gradient).
 #         The pack must be enabled on the server (resource_packs.yml), otherwise the title looks empty.
 # text  - plain latin letters in colour codes (no pack needed), title-name / title-colors below.
 title-mode: "glyph"
