@@ -11,6 +11,18 @@ ranks:
   admin: {label: "§cАДМИН", homes: 20, kits: [start, daily, vip]}
   staff: {label: "§6ВЛАДЕЛЕЦ", homes: 30, kits: [start, daily, vip]}
 
+# Command allowlist: every staff rank inherits the Guardians donor command set,
+# then receives only the extra moderation/admin commands listed for its level.
+staff-commands:
+  junior_helper: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports]
+  helper: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute]
+  senior_helper: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, tp, tphere]
+  junior_moder: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, tp, tphere]
+  moder: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, tp, tphere, invsee]
+  senior_moder: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, ipban, tp, tphere, invsee]
+  admin: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, eco, setspawn, setwarp, delwarp, kick, ban, unban, mute, unmute, gear, casecreate, casekey, nexcoin, adminrank, donaterank, bloodboss, meteor, floattext, nexora, plugin, prefix, worldgen, rg, ce, beastaura, raid, tp, tphere, gamemode, gm, give, clear, effect, enchant, time, weather, difficulty, gamerule, setworldspawn, setblock, fill, summon, kill, xp, title, particle, playsound, tellraw, say, vrtp, spawnbuild, sphere, farmitems, arena, ah, dungeon, invsee]
+  staff: ["*"]
+
 permissions:
   junior_helper:
     - nexora.staff.chat
