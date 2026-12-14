@@ -184,23 +184,34 @@ final class HudModule implements Listener {
      * Bedrock text has no hex colours, so both use the 16 standard colour codes.
      */
     private String buildTitle() {
-        // "glyph" (default): the NEXORA wordmark drawn by the resource pack NEXORA_Scoreboard (custom blade-shaped letters with a
-        // cyan-to-pink gradient that no vanilla colour code has), flanked by two sparkles: U+E106 N E X O R A U+E107.
-        // White text colour keeps the glyph's own colours. Without the pack the glyphs are not drawn, so
-        // "title-mode: text" gives a plain latin name in colour codes instead.
-        if (!"text".equalsIgnoreCase(cfg().getString("title-mode", "glyph"))) {
+        String mode = cfg().getString("title-mode", "rgb");
+        if ("glyph".equalsIgnoreCase(mode)) {
+            // NEXORA wordmark from the resource pack NEXORA_Scoreboard: U+E106 N E X O R A U+E107.
             return "§r§f\uE106\uE100\uE101\uE102\uE103\uE104\uE105\uE107";
+        }
+        String name = cfg().getString("title-name", "NEXORA");
+        String bold = cfg().getBoolean("title-bold-letters", false) ? "§l" : "";
+        StringBuilder title = new StringBuilder("§r");
+        if ("rgb".equalsIgnoreCase(mode)) {
+            // Plain letters whose colours run through the rainbow like an RGB strip: every step shifts all letters by one colour.
+            List<String> rainbow = cfg().getStringList("rgb-colors");
+            if (rainbow == null || rainbow.isEmpty()) {
+                rainbow = List.of("&c", "&6", "&e", "&a", "&b", "&3", "&9", "&5", "&d");
+            }
+            for (int i = 0; i < name.length(); i++) {
+                int index = (int) ((i + frame) % rainbow.size());
+                title.append(color(rainbow.get(index))).append(bold).append(name.charAt(i));
+            }
+            return title.toString();
         }
         List<String> palette = cfg().getStringList("title-colors");
         if (palette == null || palette.isEmpty()) {
             palette = List.of("&b", "&3", "&9", "&5", "&d", "&d");
         }
-        String name = cfg().getString("title-name", "NEXORA");
-        StringBuilder title = new StringBuilder("§r");
         int length = name.length();
         for (int i = 0; i < length; i++) {
             int index = length <= 1 ? 0 : Math.round(i * (palette.size() - 1) / (float) (length - 1));
-            title.append(color(palette.get(index))).append("§l").append(name.charAt(i));
+            title.append(color(palette.get(index))).append(bold).append(name.charAt(i));
         }
         return title.toString();
     }

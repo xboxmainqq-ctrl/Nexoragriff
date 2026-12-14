@@ -58,9 +58,13 @@ icons:
 refresh-ticks: 20
 
 # --- Title ---
-# glyph - the NEXORA wordmark from the resource pack NEXORA_Scoreboard (custom letters, cyan -> pink gradient).
-#         The pack must be enabled on the server (resource_packs.yml), otherwise the title looks empty.
-# text  - plain latin letters in colour codes (no pack needed), title-name / title-colors below.
-title-mode: "glyph"
+# rgb   - plain letters whose colours run through the rainbow like an RGB strip (default, no pack needed).
+# glyph - the NEXORA wordmark from the resource pack NEXORA_Scoreboard (custom letters).
+# text  - plain letters with a fixed gradient (title-colors).
+title-mode: "rgb"
 title-name: "NEXORA"
+# RGB: how often the colours shift, in ticks (20 = 1 second; minimum 5) and the colours in order.
+rgb-ticks: 10
+rgb-colors: ["&c", "&6", "&e", "&a", "&b", "&3", "&9", "&5", "&d"]
+title-bold-letters: false
 title-colors: ["&b", "&3", "&9", "&5", "&d", "&d"]
