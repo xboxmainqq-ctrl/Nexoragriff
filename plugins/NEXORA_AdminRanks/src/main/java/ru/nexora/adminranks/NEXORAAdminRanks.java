@@ -6,6 +6,7 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
@@ -70,6 +71,19 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         applyRankPermissions(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onStaffCommand(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (getAdminRankId(player.getUniqueId()).isEmpty()) return;
+        String message = event.getMessage();
+        if (message == null || !message.startsWith("/")) return;
+        String commandName = message.substring(1).trim().split("\\\\s+", 2)[0];
+        if (!hasCommand(player.getUniqueId(), commandName)) {
+            event.setCancelled(true);
+            player.sendMessage("§cУ твоего административного ранга нет доступа к этой команде.");
+        }
     }
 
     private static String normalize(String raw) {
@@ -219,6 +233,23 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             String value = node.toLowerCase(Locale.ROOT).trim();
             if (value.equals("*") || value.equals(wanted)) return true;
             if (value.endsWith(".*") && wanted.startsWith(value.substring(0, value.length() - 1))) return true;
+        }
+        return false;
+    }
+
+    /** Checks whether an administrative rank is allowed to use a command. */
+    public boolean hasCommand(UUID playerId, String command) {
+        if (playerId == null || command == null || command.isBlank()) return false;
+        String rank = getAdminRankId(playerId);
+        if (rank.isEmpty()) return false;
+        String normalized = command.trim().toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("/")) normalized = normalized.substring(1);
+        int space = normalized.indexOf(' ');
+        if (space >= 0) normalized = normalized.substring(0, space);
+        List<String> allowed = getConfig().getStringList("staff-commands." + rank);
+        for (String value : allowed) {
+            String candidate = value.toLowerCase(Locale.ROOT).trim();
+            if (candidate.equals("*") || candidate.equals(normalized)) return true;
         }
         return false;
     }
