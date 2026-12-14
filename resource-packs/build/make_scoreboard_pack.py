@@ -92,7 +92,7 @@ LETTER_SCALE = 0.62   # letters are drawn at this fraction of the cell, so the t
 TOP = 1.0             # grid units from the top of the cell to the letters
 
 
-def render(mask, t0, t1, flat=None, squeeze=0.9, scale=LETTER_SCALE):
+def render(mask, t0, t1, flat=None, squeeze=1.05, scale=LETTER_SCALE):
     """mask (supersampled L) -> CELL x CELL pixel-crisp RGBA glyph: gradient fill, light top edge, dark drop shadow."""
     w0 = mask.width
     f = scale if scale else 1
@@ -103,31 +103,26 @@ def render(mask, t0, t1, flat=None, squeeze=0.9, scale=LETTER_SCALE):
     m = np.asarray(page, dtype=np.float32) / 255
     k = S * 16 // CELL
     cov = m.reshape(CELL, k, CELL, k).mean(axis=(1, 3))
-    inside = cov >= 0.45
-    out = np.zeros((CELL, CELL, 4), dtype=np.float32)
-    rows = np.where(inside.any(axis=1))[0]
+    # smooth (anti-aliased) glyph: gradient fill, lighter top, soft violet drop shadow one pixel down-right
+    cov = np.clip(cov * 1.15, 0, 1)
+    rows = np.where((cov > 0.3).any(axis=1))[0]
     r0, r1 = (rows.min(), rows.max()) if len(rows) else (0, 1)
+    rgb = np.zeros((CELL, CELL, 3), dtype=np.float32)
     for y in range(CELL):
+        v = min(1.0, max(0.0, (y - r0) / max(1, r1 - r0)))
         for x in range(CELL):
-            if not inside[y, x]:
-                continue
             c = np.array(flat or grad(t0 + (t1 - t0) * (x + 0.5) / CELL), dtype=np.float32)
-            v = (y - r0) / max(1, r1 - r0)
-            if v < 0.3:
-                c = c * 0.7 + 255 * 0.3
-            elif v > 0.7:
-                c = c * 0.78 + np.array([60, 20, 120]) * 0.22
-            out[y, x] = [*c, 255]
-    for y in range(CELL):
-        for x in range(CELL):
-            if inside[y, x]:
-                continue
-            for dy, dx in ((-1, -1), (-1, 0), (0, -1)):
-                yy, xx = y + dy, x + dx
-                if 0 <= yy < CELL and 0 <= xx < CELL and inside[yy, xx]:
-                    out[y, x] = [14, 6, 36, 215]
-                    break
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+            c = c * (1 - 0.35 * max(0, 1 - v * 2.2)) + 255 * 0.35 * max(0, 1 - v * 2.2)
+            c = c * (1 - 0.25 * max(0, v - 0.5) * 2) + np.array([90, 40, 170]) * 0.25 * max(0, v - 0.5) * 2
+            rgb[y, x] = c
+    sh = np.zeros_like(cov)
+    sh[1:, 1:] = cov[:-1, :-1]
+    sh_a = sh * 0.55
+    sh_c = np.array([22, 10, 60], dtype=np.float32)
+    a = cov + sh_a * (1 - cov)
+    col = (rgb * cov[..., None] + sh_c * (sh_a * (1 - cov))[..., None]) / np.maximum(a, 1e-6)[..., None]
+    out = np.dstack([np.clip(col, 0, 255), np.clip(a * 255, 0, 255)])
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
 def build_page():
