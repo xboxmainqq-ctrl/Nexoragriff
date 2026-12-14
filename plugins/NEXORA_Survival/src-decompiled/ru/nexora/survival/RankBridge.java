@@ -81,13 +81,17 @@ final class RankBridge {
     }
 
     boolean hasPermission(UUID uuid, String permission) {
-        Object allowed = this.call(this.donate, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
-        return Boolean.TRUE.equals(allowed);
+        Object staffAllowed = this.call(this.staff, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
+        if (Boolean.TRUE.equals(staffAllowed)) return true;
+        Object donorAllowed = this.call(this.donate, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
+        return Boolean.TRUE.equals(donorAllowed);
     }
 
     boolean hasCommand(UUID uuid, String command) {
-        Object allowed = this.call(this.donate, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
-        return Boolean.TRUE.equals(allowed);
+        Object staffAllowed = this.call(this.staff, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
+        if (Boolean.TRUE.equals(staffAllowed)) return true;
+        Object donorAllowed = this.call(this.donate, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
+        return Boolean.TRUE.equals(donorAllowed);
     }
 
     boolean hasKit(UUID uuid, String kit) {
