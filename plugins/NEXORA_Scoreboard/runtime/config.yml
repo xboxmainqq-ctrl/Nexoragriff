@@ -30,7 +30,7 @@ title-decor-right: " &d◆"
 
 # Divider and footer are hidden unless switched on here.
 show-divider: false
-show-footer: true
+show-footer: false
 
 # Thin line under the title (show-divider).
 divider: "&8▬▬▬▬▬▬▬▬▬▬▬▬▬▬"

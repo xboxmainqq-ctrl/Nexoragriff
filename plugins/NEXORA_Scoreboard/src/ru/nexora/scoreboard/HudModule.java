@@ -82,25 +82,22 @@ final class HudModule implements Listener {
 
         int ping = Math.max(0, player.getPing());
 
-        // Top to bottom, in the style of the big RU servers: coloured accent bar on the left of every row, grey labels,
-        // bright values, three blocks (player / wallet / stats) separated by thin gaps and a footer line.
+        // Top to bottom: small board, accent bar on the left, grey labels, bright values; thin gaps between blocks.
+        // Footer is off by default (config: show-footer).
         List<String> lines = new ArrayList<>();
         String dot = " §8· ";
-        lines.add("§r §b▎ §7Игрок §f§l" + player.getName());
-        lines.add("§r §b▎ §7Ранг " + readRank(id));
+        lines.add("§r §b▎ §f§l" + player.getName());
+        lines.add("§r §b▎ " + readRank(id));
         lines.add(spacer(0));
-        lines.add("§r §d▎ §7Баланс §6§l" + formatCompact(coins));
-        lines.add("§r §d▎ §7Донат §b§l" + nexCoins + " §7NC");
-        lines.add(spacer(1));
-        lines.add("§r §9▎ §7Убийств §c§l" + kills + dot + "§7Смертей §f§l" + deaths);
-        lines.add("§r §9▎ §7K/D §a§l" + kdRatio(kills, deaths) + dot + "§7Пинг " + pingColor(ping) + "§l" + ping);
-        lines.add("§r §9▎ §7Онлайн §a§l" + online);
+        lines.add("§r §d▎ §6⛁ §e§l" + formatCompact(coins) + dot + "§b❖ §3§l" + nexCoins);
+        lines.add("§r §9▎ §c⚔ §f§l" + kills + dot + "§7☠ §f§l" + deaths + dot + "§a" + kdRatio(kills, deaths));
+        lines.add("§r §9▎ §a● §f§l" + online + dot + pingColor(ping) + ping + "§7мс");
         if (combatSeconds > 0) {
             lines.add("§r §c▎ §c§lВ БОЮ §f§l" + combatSeconds + "с");
         }
-        String footer = cfg().getString("footer", "&d✦ &7Приятной игры &b✦");
-        if (cfg().getBoolean("show-footer", true) && !footer.isBlank() && combatSeconds <= 0) {
-            lines.add(spacer(2));
+        String footer = cfg().getString("footer", "");
+        if (cfg().getBoolean("show-footer", false) && !footer.isBlank() && combatSeconds <= 0) {
+            lines.add(spacer(1));
             lines.add("§r " + color(footer));
         }
         java.util.Collections.reverse(lines);

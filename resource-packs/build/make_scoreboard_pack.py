@@ -35,6 +35,29 @@ def octagon(x0, y0, x1, y1, c):
     return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
 
 
+from PIL import ImageFont
+
+FONT = "/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf"
+
+
+def font_letters():
+    """Letters from Montserrat ExtraBold, cut into mask form (supersampled 16x16-unit page)."""
+    f = ImageFont.truetype(FONT, 11 * S)
+    try:
+        f.set_variation_by_axes([800])
+    except Exception:
+        pass
+    out = {}
+    for ch in "NEXORA":
+        im = Image.new("L", (16 * S, 16 * S), 0)
+        d = ImageDraw.Draw(im)
+        bb = d.textbbox((0, 0), ch, font=f)
+        w, h = bb[2] - bb[0], bb[3] - bb[1]
+        d.text(((16 * S - w) / 2 - bb[0], (16 * S - h) / 2 - bb[1]), ch, font=f, fill=255)
+        out[ch] = im
+    return out
+
+
 def letters():
     L = {}
     # N: two blades joined by a slash, the stems start at different heights
@@ -88,11 +111,11 @@ def grad(t):
     return STOPS[-1][1]
 
 
-LETTER_SCALE = 0.62   # letters are drawn at this fraction of the cell, so the title is text-sized
-TOP = 1.0             # grid units from the top of the cell to the letters
+LETTER_SCALE = 1.0   # letters are drawn at this fraction of the cell, so the title is text-sized
+TOP = 0.0             # grid units from the top of the cell to the letters
 
 
-def render(mask, t0, t1, flat=None, squeeze=1.05, scale=LETTER_SCALE):
+def render(mask, t0, t1, flat=None, squeeze=1.0, scale=LETTER_SCALE):
     """mask (supersampled L) -> CELL x CELL pixel-crisp RGBA glyph: gradient fill, light top edge, dark drop shadow."""
     w0 = mask.width
     f = scale if scale else 1
@@ -126,7 +149,7 @@ def render(mask, t0, t1, flat=None, squeeze=1.05, scale=LETTER_SCALE):
 
 
 def build_page():
-    L = letters()
+    L = font_letters()
     order = "NEXORA"
     page = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     n = len(order)
