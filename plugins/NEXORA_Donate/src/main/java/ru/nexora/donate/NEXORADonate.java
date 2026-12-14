@@ -204,28 +204,39 @@ public final class NEXORADonate extends PluginBase implements Listener {
             getConfig().set("display-order", List.of(ids));
             changed = true;
         }
+        // All staff inherit the guardians donor command set; extra moderation tools stay rank-specific.
         String[] staffRanks = {"junior_helper", "helper", "senior_helper", "junior_moder", "moder", "senior_moder", "admin", "staff"};
-        String[][] staffCommands = {
-            {"msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "adminpanel", "adminchat"},
-            {"msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "adminpanel", "adminchat"},
-            {"msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "tp", "tphere", "adminpanel", "adminchat"},
-            {"msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "warn", "tp", "tphere", "adminpanel", "adminchat"},
-            {"msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "warn", "ban", "unban", "tempban", "tp", "tphere", "fly", "adminpanel", "adminchat", "invsee"},
-            {"msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "warn", "ban", "unban", "tempban", "ipban", "tp", "tphere", "fly", "vanish", "adminpanel", "adminchat", "invsee"},
-            {"balance", "pay", "baltop", "eco", "sethome", "home", "delhome", "homes", "spawn", "setspawn", "warp", "setwarp", "delwarp", "tpa", "tpaccept", "tpdeny", "kick", "ban", "unban", "mute", "unmute", "report", "reports", "clan", "cc", "shop", "msg", "reply", "ignore", "afk", "back", "heal", "feed", "rtp", "enderchest", "trash", "playtime", "seen", "rules", "ping", "near", "fly", "suicide", "hat", "repair", "craft", "anvil", "top", "ext", "gear", "cases", "casecreate", "casekey", "cosmetics", "beasts", "aura", "disks", "quests", "sell", "prices", "menu", "donate", "nexcoins", "nexcoin", "dshop", "adminrank", "donaterank", "bloodboss", "meteor", "floattext", "nexora", "plugin", "prefix", "worldgen", "rg", "ce", "beastaura", "raid", "adminpanel", "adminchat", "invsee", "spawnbuild", "sphere", "farmitems", "arena", "ah", "dungeon", "tp", "teleport", "tphere", "gamemode", "gm", "give", "clear", "effect", "enchant", "time", "weather", "difficulty", "gamerule", "setworldspawn", "setblock", "fill", "summon", "kill", "xp", "title", "particle", "playsound", "tellraw", "say"},
-            {"*"}
-        };
+        List<String> guardianStaffCommands = List.of("balance", "pay", "baltop", "sethome", "home", "delhome", "homes", "spawn", "warp", "tpa", "tpaccept", "tpdeny", "kit", "clan", "cc", "shop", "msg", "reply", "ignore", "afk", "heal", "feed", "playtime", "seen", "rules", "ping", "near", "suicide", "report", "back", "rtp", "hat", "repair", "craft", "anvil", "top", "ext", "enderchest", "trash", "fly", "god", "v", "vanish", "adminpanel", "adminchat");
+        List<List<String>> staffCommandAdditions = List.of(
+            List.of("msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules"),
+            List.of("msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute"),
+            List.of("msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "tp", "tphere"),
+            List.of("msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "warn", "tp", "tphere"),
+            List.of("msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "warn", "ban", "unban", "tempban", "tp", "tphere", "invsee"),
+            List.of("msg", "reply", "report", "reports", "seen", "playtime", "ping", "near", "rules", "kick", "mute", "unmute", "warn", "ban", "unban", "tempban", "ipban", "tp", "tphere", "vanish", "invsee"),
+            List.of("eco", "setspawn", "setwarp", "delwarp", "kick", "ban", "unban", "mute", "unmute", "back", "gear", "casecreate", "casekey", "nexcoin", "adminrank", "donaterank", "bloodboss", "meteor", "floattext", "nexora", "plugin", "prefix", "worldgen", "rg", "ce", "beastaura", "raid", "tp", "tphere", "gamemode", "gm", "give", "clear", "effect", "enchant", "time", "weather", "difficulty", "gamerule", "setworldspawn", "setblock", "fill", "summon", "kill", "xp", "title", "particle", "playsound", "tellraw", "say", "vrtp", "spawnbuild", "sphere", "farmitems", "arena", "ah", "dungeon", "invsee"),
+            List.of("*")
+        );
         String[][] staffPermissions = {
-            {}, {}, {}, {}, {}, {},
-            {"nexora.admin", "nexora.adminranks.manage", "nexora.donate.manage", "nexora.cases.admin", "nexora.artifacts.admin", "nexora.raids.admin",
-             "nexora.events.admin", "nexora.bloodboss.admin", "nexora.floatingtext.admin", "nexora.pluginmanager.admin",
-             "nexora.prefix.manage", "nexora.worldgen.create", "nexora.regions.admin", "nexora.quests.admin",
-             "nexora.beasts.admin", "nexora.survival.admin", "nexora.customenchantments.admin"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.survival.fly"},
+            {"nexora.admin", "nexora.adminranks.manage", "nexora.donate.manage", "nexora.cases.admin", "nexora.artifacts.admin", "nexora.raids.admin", "nexora.events.admin", "nexora.bloodboss.admin", "nexora.floatingtext.admin", "nexora.pluginmanager.admin", "nexora.prefix.manage", "nexora.worldgen.create", "nexora.regions.admin", "nexora.quests.admin", "nexora.beasts.admin", "nexora.survival.admin", "nexora.customenchantments.admin", "nexora.survival.fly"},
             {"*"}
         };
         for (int i = 0; i < staffRanks.length; i++) {
             String staffPath = "staff-ranks." + staffRanks[i];
-            List<String> allowedCommands = List.of(staffCommands[i]);
+            List<String> allowedCommands;
+            if (i == staffRanks.length - 1) {
+                allowedCommands = List.of("*");
+            } else {
+                java.util.LinkedHashSet<String> mergedCommands = new java.util.LinkedHashSet<>(guardianStaffCommands);
+                mergedCommands.addAll(staffCommandAdditions.get(i));
+                allowedCommands = new ArrayList<>(mergedCommands);
+            }
             List<String> allowedPermissions = List.of(staffPermissions[i]);
             if (!allowedCommands.equals(getConfig().getStringList(staffPath + ".commands"))) {
                 getConfig().set(staffPath + ".commands", allowedCommands);
@@ -236,13 +247,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
         }
-        if (getConfig().getInt("config-version", 0) < 20) {
-            getConfig().set("config-version", 20);
+        if (getConfig().getInt("config-version", 0) < 21) {
+            getConfig().set("config-version", 21);
             changed = true;
         }
         if (changed) {
             saveConfig();
-            getLogger().info("Настройки рангов обновлены до версии 20: учтены команды плагинов NEXORA и доступ /invsee с Грифера.");
+            getLogger().info("Настройки рангов обновлены до версии 21: всем сотрудникам выданы команды уровня Хранителей; опасные команды оставлены владельцу.");
         }
     }
 

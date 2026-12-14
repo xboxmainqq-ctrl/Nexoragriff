@@ -1,118 +1,183 @@
-title: §l§0NEXORA
-subtitle: §7Выберите привилегию, чтобы посмотреть её возможности.
+config-version: 21
+cosmetics:
+  chat:
+    # %prefix% is replaced by the player's rank prefix; %1$s = player name, %2$s = message.
+    default-format: "%prefix% §f%1$s§7: §f%2$s"
+    formats:
+      vip: "%prefix% §a%1$s§7: §f%2$s"
+      premium: "%prefix% §b%1$s§7: §f%2$s"
+      creative: "%prefix% §3%1$s§7: §f%2$s"
+      king: "%prefix% §5%1$s§7: §f%2$s"
+      phoenix: "%prefix% §d%1$s§7: §f%2$s"
+      griefer: "%prefix% §7%1$s§7: §f%2$s"
+      magister: "%prefix% §6%1$s§7: §f%2$s"
+      creator: "%prefix% §c§l%1$s§r§7: §f%2$s"
+      guardians: "%prefix% §2§l%1$s§r§7: §f%2$s"
+  join:
+    enabled: true
+    # Custom join messages. Empty string disables the custom message for that rank.
+    messages:
+      vip: "§a✦ %prefix% §f%player% §7зашёл на сервер!"
+      premium: "§b✦ %prefix% §f%player% §7появился в NEXORA!"
+      creative: "§3✦ %prefix% §f%player% §7вернулся в игру!"
+      king: "§5✦ %prefix% §f%player% §7вошёл в мир NEXORA!"
+      phoenix: "§d✦ %prefix% §f%player% §7присоединился к серверу!"
+      griefer: "§7✦ %prefix% §f%player% §7возвращается из тени!"
+      magister: "§6✦ %prefix% §f%player% §7прибыл на сервер!"
+      creator: "§eСоздатель §f%player% §7вошёл в NEXORA!"
+      guardians: "§2Хранитель §f%player% §7защитил мир NEXORA!"
+  aura:
+    enabled: true
+    interval-ticks: 10
+    # Particle names are Nukkit-MOT ParticleEffect enum values.
+    ranks:
+      vip: HEART
+      premium: ENDROD
+      creative: SOUL
+      king: ENCHANTING_TABLE_PARTICLE
+      phoenix: ELECTRIC_SPARK
+      griefer: SCULK_SOUL
+      magister: TOTEM
+      creator: BLUE_FLAME
+      guardians: TOTEM
+  kill:
+    enabled: true
+    # Shown at the defeated player's location for direct PvP kills.
+    ranks:
+      vip: HEART
+      premium: ELECTRIC_SPARK
+      creative: SOUL
+      king: ENCHANTING_TABLE_PARTICLE
+      phoenix: ENDROD
+      griefer: SCULK_SOUL
+      magister: TOTEM
+      creator: EXPLOSION_DEATH
+      guardians: TOTEM
+
+title: "§l§0✦ NEXORA §8| §fДОНАТ"
+subtitle: "§7Привилегии, команды и дополнительные возможности"
 purchase-enabled: false
-website: ''
-display-order:
-- aurvex
-- zyreth
-- veloria
-- kryon
-- nymeris
-- solvex
-- eclyra
-- nexorion
+display-order: [vip, premium, creative, king, phoenix, griefer, magister, creator, guardians]
+managed-commands: [balance, pay, baltop, eco, sethome, home, delhome, homes, spawn, setspawn, warp, setwarp, delwarp, tpa, tpaccept, tpdeny, kit, kick, ban, unban, mute, unmute, report, reports, clan, cc, shop, msg, reply, ignore, afk, back, heal, feed, rtp, enderchest, trash, playtime, seen, rules, ping, near, fly, suicide, hat, repair, craft, anvil, top, ext, gear, cases, casecreate, casekey, cosmetics, beasts, aura, beastaura, raid, disks, quests, sell, seller, prices, menu, donate, nexcoins, nexcoin, dshop, adminrank, donaterank, bloodboss, meteor, floattext, nexora, plugin, prefix, worldgen, rg, ce, tp, tphere, gamemode, gm, give, clear, effect, enchant, time, weather, difficulty, gamerule, setworldspawn, setblock, fill, summon, kill, xp, title, particle, playsound, tellraw, op, deop, stop, restart, save-all, whitelist, ban-ip, pardon, pardon-ip, say, help, list, version, me, tell, vrtp, god, v, vanish]
+default-commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, cases, cosmetics, beasts, aura, beastaura, raid, disks, quests, sell, prices, menu, donate, nexcoins, dshop, help, list, version, me, tell, vrtp, rtp]
+
+# Administrative ranks from NEXORA_AdminRanks.
+# Every staff rank receives the command set of the guardians donor rank.
+# Moderation tools remain rank-specific; '*' (including dangerous server commands) is owner-only.
+staff-ranks:
+  junior_helper:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports]
+    permissions: [nexora.survival.fly]
+  helper:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute]
+    permissions: [nexora.survival.fly]
+  senior_helper:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, tp, tphere]
+    permissions: [nexora.survival.fly]
+  junior_moder:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, tp, tphere]
+    permissions: [nexora.survival.fly]
+  moder:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, tp, tphere, invsee]
+    permissions: [nexora.survival.fly]
+  senior_moder:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, ipban, tp, tphere, invsee]
+    permissions: [nexora.survival.fly]
+  admin:
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, eco, setspawn, setwarp, delwarp, kick, ban, unban, mute, unmute, gear, casecreate, casekey, nexcoin, adminrank, donaterank, bloodboss, meteor, floattext, nexora, plugin, prefix, worldgen, rg, ce, beastaura, raid, tp, tphere, gamemode, gm, give, clear, effect, enchant, time, weather, difficulty, gamerule, setworldspawn, setblock, fill, summon, kill, xp, title, particle, playsound, tellraw, say, vrtp, spawnbuild, sphere, farmitems, arena, ah, dungeon, invsee]
+    permissions: [nexora.admin, nexora.adminranks.manage, nexora.donate.manage, nexora.cases.admin, nexora.artifacts.admin, nexora.raids.admin, nexora.events.admin, nexora.bloodboss.admin, nexora.floatingtext.admin, nexora.pluginmanager.admin, nexora.prefix.manage, nexora.worldgen.create, nexora.regions.admin, nexora.quests.admin, nexora.beasts.admin, nexora.survival.admin, nexora.customenchantments.admin, nexora.survival.fly]
+  staff:
+    commands: ["*"]
+    permissions: ["*"]
+
 privileges:
-  aurvex:
+  vip:
+    label: "§aВИП"
+    short: "§7Уверенный старт"
     homes: 4
-    kits:
-    - start
-    - daily
-    - vip
-    label: Nova
-    short: Первый шаг
-    price: §eСкоро на сайте
-    description: Начальная привилегия для комфортного старта.
-    benefits:
-    - §7- §fДо 4 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  zyreth:
+    kits: [start, daily, vip]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext]
+    permissions: []
+    description: "§7Открой для себя больше свободы и удобства в игре."
+    benefits: ["§a• §fДо 4 точек дома", "§a• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  premium:
+    label: "§bПРЕМИУМ"
+    short: "§7Больше комфорта"
     homes: 5
-    kits:
-    - start
-    - daily
-    - vip
-    label: Pulse
-    short: Энергия
-    price: §eСкоро на сайте
-    description: Больше удобства и дополнительные игровые возможности.
-    benefits:
-    - §7- §fДо 5 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  veloria:
+    kits: [start, daily, vip, premium]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest]
+    permissions: []
+    description: "§7Больше пространства для игры и полезных возможностей."
+    benefits: ["§b• §fДо 5 точек дома", "§b• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  creative:
+    label: "§dКРЕАТИВ"
+    short: "§7Расширенные возможности"
     homes: 6
-    kits:
-    - start
-    - daily
-    - vip
-    label: Vortex
-    short: Движение
-    price: §eСкоро на сайте
-    description: Расширенная привилегия для активной игры.
-    benefits:
-    - §7- §fДо 6 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  kryon:
+    kits: [start, daily, vip, premium, creative]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash]
+    permissions: []
+    description: "§7Для тех, кто хочет получить ещё больше от NEXORA."
+    benefits: ["§3• §fДо 6 точек дома", "§3• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  king:
+    label: "§6КОРОЛЬ"
+    short: "§7Особый статус"
     homes: 7
-    kits:
-    - start
-    - daily
-    - vip
-    label: Eclipse
-    short: Баланс
-    price: §eСкоро на сайте
-    description: Особые возможности и дополнительные преимущества.
-    benefits:
-    - §7- §fДо 7 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  nymeris:
+    kits: [start, daily, vip, premium, creative, king]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
+    permissions: [nexora.survival.fly]
+    description: "§7Выделяйся и пользуйся расширенным набором удобств."
+    benefits: ["§5• §fДо 7 точек дома", "§5• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  phoenix:
+    label: "§cФЕНИКС"
+    short: "§7Продвинутый уровень"
     homes: 8
-    kits:
-    - start
-    - daily
-    - vip
-    label: Astral
-    short: Развитие
-    price: §eСкоро на сайте
-    description: Продвинутый статус с расширенными лимитами.
-    benefits:
-    - §7- §fДо 8 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  solvex:
+    kits: [start, daily, vip, premium, creative, king, phoenix]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly]
+    permissions: [nexora.survival.fly]
+    description: "§7Больше возможностей для активной игры."
+    benefits: ["§d• §fДо 8 точек дома", "§d• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  griefer:
+    label: "§4ГРИФЕР"
+    short: "§7Премиальный статус"
     homes: 10
-    kits:
-    - start
-    - daily
-    - vip
-    label: Phantom
-    short: Преимущество
-    price: §eСкоро на сайте
-    description: Премиальная привилегия с увеличенными лимитами.
-    benefits:
-    - §7- §fДо 10 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  eclyra:
+    kits: [start, daily, vip, premium, creative, king, phoenix, griefer]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish]
+    permissions: [nexora.survival.fly]
+    description: "§7Премиальный ранг с повышенными игровыми лимитами."
+    benefits: ["§7• §fДо 10 точек дома", "§7• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  magister:
+    label: "§5МАГИСТР"
+    short: "§7Высокий статус"
     homes: 12
-    kits:
-    - start
-    - daily
-    - vip
-    label: Sovereign
-    short: Престиж
-    price: §eСкоро на сайте
-    description: Высокий статус с большим набором возможностей.
-    benefits:
-    - §7- §fДо 12 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
-  nexorion:
+    kits: [start, daily, vip, premium, creative, king, phoenix, griefer, magister]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish]
+    permissions: [nexora.survival.fly]
+    description: "§7Статус для тех, кто хочет максимум комфорта."
+    benefits: ["§6• §fДо 12 точек дома", "§6• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  creator:
+    label: "§eСОЗДАТЕЛЬ"
+    short: "§7Максимальный уровень"
     homes: 16
-    kits:
-    - start
-    - daily
-    - vip
-    label: Infinity
-    short: Максимум
-    price: §eСкоро на сайте
-    description: Максимальная привилегия проекта.
-    benefits:
-    - §7- §fДо 16 точек дома
-    - §7- §fДоступ к наборам start, daily и vip
+    kits: [start, daily, vip, premium, creative, king, phoenix, griefer, magister, creator]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish]
+    permissions: [nexora.survival.fly]
+    description: "§7Максимальный ранг NEXORA с наибольшими лимитами."
+    benefits: ["§c• §fДо 16 точек дома", "§c• §fPvP-киты по привилегии и все предыдущие ранги"]
+    price: "§eСкоро на сайте"
+  guardians:
+    label: "§2ХРАНИТЕЛИ"
+    short: "§7Высший статус NEXORA"
+    homes: 20
+    kits: [start, daily, vip, premium, creative, king, phoenix, griefer, magister, creator]
+    commands: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish]
+    permissions: [nexora.survival.fly]
+    description: "§7Высшая привилегия для хранителей мира NEXORA."
+    benefits: ["§2• §fДо 20 точек дома", "§2• §fВсе PvP-киты предыдущих привилегий", "§2• §fПолный набор дополнительных команд"]
+    price: "§eСкоро на сайте"

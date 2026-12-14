@@ -1,6 +1,6 @@
 name: NEXORA_Donate
 main: ru.nexora.donate.NEXORADonate
-version: "2.3.0"
+version: "2.3.1"
 api: ["1.0.0"]
 author: NEXORA
 description: "Единая проверка доступа и каталог привилегий NEXORA"
