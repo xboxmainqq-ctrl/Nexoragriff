@@ -1,0 +1,67 @@
+# Ранги администрации NEXORA. ID сохранены для совместимости с Donate и Survival.
+# permissions — реальные permission-ноды, которые проверяют команды плагинов.
+# Для интеграции собственных команд используй nexora.staff.* / nexora.moderation.*.
+ranks:
+  junior_helper: {label: "§7МЛ. ХЕЛПЕР", homes: 3, kits: [start, daily]}
+  helper: {label: "§aХЕЛПЕР", homes: 3, kits: [start, daily]}
+  senior_helper: {label: "§2СТ. ХЕЛПЕР", homes: 5, kits: [start, daily]}
+  junior_moder: {label: "§bМЛ. МОДЕР", homes: 5, kits: [start, daily]}
+  moder: {label: "§9МОДЕР", homes: 10, kits: [start, daily, vip]}
+  senior_moder: {label: "§3СТ. МОДЕР", homes: 10, kits: [start, daily, vip]}
+  admin: {label: "§cАДМИН", homes: 20, kits: [start, daily, vip]}
+  staff: {label: "§6ВЛАДЕЛЕЦ", homes: 30, kits: [start, daily, vip]}
+
+# Command allowlist: every staff rank inherits the Guardians donor command set,
+# then receives only the extra moderation/admin commands listed for its level.
+staff-commands:
+  junior_helper: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports]
+  helper: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute]
+  senior_helper: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, tp, tphere]
+  junior_moder: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, tp, tphere]
+  moder: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, tp, tphere, invsee]
+  senior_moder: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, reports, kick, mute, unmute, warn, ban, unban, tempban, ipban, tp, tphere, invsee]
+  admin: [balance, pay, baltop, sethome, home, delhome, homes, spawn, warp, tpa, tpaccept, tpdeny, kit, clan, cc, shop, msg, reply, ignore, afk, heal, feed, playtime, seen, rules, ping, near, suicide, report, back, rtp, hat, repair, craft, anvil, top, ext, enderchest, trash, fly, god, v, vanish, adminpanel, adminchat, eco, setspawn, setwarp, delwarp, kick, ban, unban, mute, unmute, gear, casecreate, casekey, nexcoin, adminrank, donaterank, bloodboss, meteor, floattext, nexora, plugin, prefix, worldgen, rg, ce, beastaura, raid, tp, tphere, gamemode, gm, give, clear, effect, enchant, time, weather, difficulty, gamerule, setworldspawn, setblock, fill, summon, kill, xp, title, particle, playsound, tellraw, say, vrtp, spawnbuild, sphere, farmitems, arena, ah, dungeon, invsee]
+  staff: ["*"]
+
+permissions:
+  junior_helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+  helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+    - nexora.staff.kick
+    - nexora.staff.mute
+    - nexora.staff.unmute
+  senior_helper:
+    - nexora.staff.chat
+    - nexora.staff.report
+    - nexora.staff.kick
+    - nexora.staff.mute
+    - nexora.staff.unmute
+    - nexora.staff.teleport
+  junior_moder:
+    - nexora.staff.*
+    - nexora.moderation.warn
+  moder:
+    - nexora.staff.*
+    - nexora.moderation.warn
+    - nexora.moderation.ban
+    - nexora.moderation.unban
+    - nexora.moderation.tempban
+    - nexora.moderation.invsee
+  senior_moder:
+    - nexora.staff.*
+    - nexora.moderation.*
+  admin:
+    - nexora.staff.*
+    - nexora.moderation.*
+    - nexora.admin.economy
+    - nexora.admin.warps
+    - nexora.admin.server
+    - nexora.admin.manage
+    - nexora.adminranks.manage
+  staff:
+    - "*"
+
+# Алиасы команд bal/money, tell/w/whisper, ec, ap и другие нормализуются перед проверкой.
