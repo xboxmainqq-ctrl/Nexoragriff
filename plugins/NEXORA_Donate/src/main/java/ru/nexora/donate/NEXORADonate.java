@@ -246,8 +246,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
                 changed = true;
             }
         }
-        if (getConfig().getInt("config-version", 0) < 20) {
-            getConfig().set("config-version", 20);
+        if (getConfig().getInt("config-version", 0) < 21) {
+            getConfig().set("config-version", 21);
             changed = true;
         }
         if (changed) {
