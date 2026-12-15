@@ -2,7 +2,6 @@ package ru.nexora.api.event;
 
 import cn.nukkit.utils.Logger;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
