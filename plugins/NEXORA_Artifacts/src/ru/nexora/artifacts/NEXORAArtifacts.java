@@ -406,6 +406,33 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
     }
 
+    private boolean isTalisman(Item item) {
+        Catalog.Def def = defOf(item);
+        return def != null && def.kind == Catalog.Kind.TALISMAN;
+    }
+
+    private static boolean isRealTotem(Item item) {
+        return item != null && !item.isNull() && "minecraft:totem_of_undying".equals(item.getNamespaceId());
+    }
+
+    /**
+     * Talismans are totems of undying, and a totem in a hand would be used up when the owner dies. A talisman in
+     * the hand must not be eaten like that, so the revival is cancelled when the totem is one of ours.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onResurrect(cn.nukkit.event.entity.EntityResurrectEvent event) {
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        Item main = player.getInventory().getItemInHand();
+        Item off = player.getOffhandInventory().getItem(0);
+        boolean ours = isTalisman(main) || isTalisman(off);
+        boolean real = (isRealTotem(main) && !isTalisman(main)) || (isRealTotem(off) && !isTalisman(off));
+        if (ours && !real) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         lastUse.remove(event.getPlayer().getUniqueId());

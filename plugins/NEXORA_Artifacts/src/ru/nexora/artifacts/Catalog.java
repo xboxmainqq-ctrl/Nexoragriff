@@ -132,22 +132,22 @@ final class Catalog {
                 on(RESISTANCE, 1), on(HEALTH_BOOST, 0), on(SLOWNESS, 0)));
 
         // ---- talismans: work while they lie ANYWHERE in the inventory ---------------------------------------
-        add(new Def("tal_hawk", Kind.TALISMAN, "§l§bТалисман Ястреба", 500, "minecraft:phantom_membrane",
+        add(new Def("tal_hawk", Kind.TALISMAN, "§l§bТалисман Ястреба", 500, "minecraft:totem_of_undying",
                 new String[]{"§7Зоркий и быстрый.", "§aСкорость I и прыжок I"},
                 on(SPEED, 0), on(JUMP, 0)));
-        add(new Def("tal_aqua", Kind.TALISMAN, "§l§3Талисман Водолаза", 400, "minecraft:nautilus_shell",
+        add(new Def("tal_aqua", Kind.TALISMAN, "§l§3Талисман Водолаза", 400, "minecraft:totem_of_undying",
                 new String[]{"§7Вода — дом.", "§aДыхание под водой"},
                 on(WATER, 0)));
-        add(new Def("tal_miner", Kind.TALISMAN, "§l§6Талисман Шахтёра", 600, "minecraft:amethyst_shard",
+        add(new Def("tal_miner", Kind.TALISMAN, "§l§6Талисман Шахтёра", 600, "minecraft:totem_of_undying",
                 new String[]{"§7Кирка поёт сама.", "§aСпешка II"},
                 on(HASTE, 1)));
-        add(new Def("tal_satiety", Kind.TALISMAN, "§l§eТалисман Сытости", 500, "minecraft:honeycomb",
+        add(new Def("tal_satiety", Kind.TALISMAN, "§l§eТалисман Сытости", 500, "minecraft:totem_of_undying",
                 new String[]{"§7Голод больше не страшен.", "§aНасыщение"},
                 new Fx(SATURATION, 0, 60, 20)));
-        add(new Def("tal_aegis", Kind.TALISMAN, "§l§9Талисман Эгиды", 900, "minecraft:iron_nugget",
+        add(new Def("tal_aegis", Kind.TALISMAN, "§l§9Талисман Эгиды", 900, "minecraft:totem_of_undying",
                 new String[]{"§7Невидимый щит.", "§aСопротивление I", "§aОгнестойкость"},
                 on(RESISTANCE, 0), on(FIRE_RES, 0)));
-        add(new Def("tal_warlord", Kind.TALISMAN, "§l§cТалисман Воителя", 1000, "minecraft:blaze_powder",
+        add(new Def("tal_warlord", Kind.TALISMAN, "§l§cТалисман Воителя", 1000, "minecraft:totem_of_undying",
                 new String[]{"§7Сила в каждом ударе.", "§aСила I"},
                 on(STRENGTH, 0)));
 
