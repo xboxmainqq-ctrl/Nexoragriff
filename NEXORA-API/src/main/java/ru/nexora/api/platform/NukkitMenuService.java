@@ -156,10 +156,10 @@ public final class NukkitMenuService implements NexoraMenuService, Listener {
     }
 
     public void shutdown() {
-        for (Map.Entry<UUID, OpenMenu> entry : openMenus.entrySet()) {
-            Player player = plugin.getServer().getPlayer(entry.getKey());
-            if (player != null && player.getWindowId(entry.getValue().inventory) != -1) {
-                player.removeWindow(entry.getValue().inventory);
+        for (Player player : plugin.getServer().getOnlinePlayers().values()) {
+            OpenMenu state = openMenus.get(player.getUniqueId());
+            if (state != null && player.getWindowId(state.inventory) != -1) {
+                player.removeWindow(state.inventory);
             }
         }
         openMenus.clear();
