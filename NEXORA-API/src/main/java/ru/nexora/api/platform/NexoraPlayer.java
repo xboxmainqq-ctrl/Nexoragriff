@@ -12,4 +12,5 @@ public interface NexoraPlayer {
     boolean isOnline();
     boolean hasPermission(String permission);
     void sendMessage(String message);
+    NexoraInventory getInventory();
 }
