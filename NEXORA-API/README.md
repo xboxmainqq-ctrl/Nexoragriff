@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-1.6.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-2.0.0.jar`.
 
 ## Current foundation
 
@@ -255,3 +255,30 @@ The SQLite JDBC driver is embedded in the `NEXORA_DATA` JAR. Back up the `plugin
 1. Run the CI build and verify both artifacts against the exact hosted Nukkit-MOT version.
 2. Add session tracking and provider implementations for scheduler, configuration and notifications.
 3. Build HUD, TAB, shop and gameplay systems on top of these shared services.
+
+
+## NEXORA platform facade (2.0)
+
+Feature plugins should use the platform facade instead of importing Nukkit classes for common player operations. The Nukkit-specific adapter is kept inside NEXORA_API:
+
+```java
+NEXORAAPI api = NEXORAAPI.getInstance();
+NexoraPlatform platform = api.getPlatform();
+
+platform.getPlayer(playerUuid).ifPresent(player -> {
+    player.sendMessage("Welcome to NEXORA!");
+    if (player.hasPermission("nexora.example")) {
+        getLogger().info(player.getName() + " has the example permission.");
+    }
+});
+
+int online = platform.getOnlineCount();
+platform.broadcast("NEXORA is online!");
+```
+
+Available facade types:
+
+- `NexoraPlatform` — lookup players, list online players, count and broadcast.
+- `NexoraPlayer` — UUID, name, online state, permission checks and messaging.
+
+The facade is an adapter over Nukkit-MOT, not a replacement game engine. Plugins that need features not yet covered by the facade must use a dedicated NEXORA adapter/service rather than spreading Nukkit dependencies through feature code. Existing API services remain available for compatibility.
