@@ -1,7 +1,7 @@
 name: NEXORA_API
 main: ru.nexora.api.NEXORAAPI
-version: "1.6.0"
+version: "2.0.0"
 api: ["1.0.0"]
 load: POSTWORLD
 author: NEXORA
-description: Core API with profiles, sessions, economy, ranks, placeholders, scheduling, configuration, notifications, modules and events
+description: NEXORA platform facade and shared services for NEXORA feature plugins
