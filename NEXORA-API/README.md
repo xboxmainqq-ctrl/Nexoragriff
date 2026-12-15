@@ -318,3 +318,27 @@ inventory.setItem(0, new NexoraItem(264, 0, 3)); // three diamonds
 ```
 
 The initial item descriptor uses numeric item ID, data and amount for compatibility with the current Nukkit-MOT item registry. A future registry layer will add namespaced identifiers and richer item metadata/NBT support.
+
+
+## Native event bridge (2.1)
+
+NEXORA_API now listens to selected Nukkit-MOT events internally and republishes immutable platform events through `NEXORAEventBus`. Feature plugins can subscribe without importing Nukkit event classes:
+
+```java
+NEXORAEventBus bus = NEXORAAPI.getInstance().getEventBus();
+
+EventSubscription joinSub = bus.subscribe(
+    NexoraPlayerJoinEvent.class,
+    event -> getLogger().info(event.playerName() + " joined NEXORA")
+);
+
+EventSubscription breakSub = bus.subscribe(
+    NexoraBlockBreakEvent.class,
+    event -> getLogger().info(
+        event.playerName() + " broke block " + event.blockId()
+            + " at " + event.location()
+    )
+);
+```
+
+The initial bridge publishes player join/quit, block break/place and block interaction snapshots. These events are observational: cancelling a NEXORA event does not cancel the underlying Nukkit action. This keeps the first bridge safe and predictable; a separate cancellable adapter can be added with explicit cancellation semantics later. Close subscriptions when the owning feature is disabled. The API unregisters its native listener during shutdown.
