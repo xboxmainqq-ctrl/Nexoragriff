@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-2.0.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-2.2.0.jar`.
 
 ## Current foundation
 
@@ -372,3 +372,48 @@ Supported chest sizes are 27 and 54 slots. Menu inventories are created separate
 The initial GUI item descriptor uses the portable numeric item ID/data/amount model from `NexoraItem`. Custom names and lore are presentation metadata. As with other live player operations, open/close and menu callbacks run on the server thread. Do not call the GUI service from database worker threads; schedule the operation onto the server thread first.
 
 The virtual chest is still rendered by the Bedrock client using the container UI supported by its protocol. NEXORA GUI hides Nukkit implementation details from feature plugins; it does not add client-side UI capabilities that the Bedrock client does not support.
+
+
+## NEXORA GUI PRO (2.2)
+
+The GUI layer now supports page books, live refresh and reusable layouts. Button callbacks receive the `NexoraMenuClick` context, including the menu service used to open the next page.
+
+Create a paginated menu from a list of buttons:
+
+```java
+List<NexoraMenuButton> entries = new ArrayList<>();
+for (int i = 0; i < 70; i++) {
+    int selected = i;
+    entries.add(NexoraMenuButton.builder(new NexoraItem(264, 0, 1))
+        .name("§bEntry #" + (i + 1))
+        .onClick(click -> click.player().sendMessage("Selected " + selected))
+        .build());
+}
+
+NexoraMenuBook book = NexoraMenuBook.fromButtons("§l§6NEXORA", 54, entries);
+NexoraPlayer player = NEXORAAPI.getInstance().getPlatform()
+    .getPlayer(playerUuid).orElseThrow();
+
+book.open(NEXORAAPI.getInstance().getMenus(), player, 0);
+```
+
+The book reserves the bottom row for previous-page, page-number and next-page controls. Page changes open the selected page automatically.
+
+Update a currently open menu after changing its buttons:
+
+```java
+NexoraMenu menu = NEXORAAPI.getInstance().getMenus()
+    .getOpenMenu(playerUuid).orElseThrow();
+
+menu.setButton(13, updatedButton);
+NEXORAAPI.getInstance().getMenus().refresh(player);
+```
+
+Reusable layout helpers can fill empty slots or add a border without replacing existing buttons:
+
+```java
+NexoraMenuTemplates.addBorder(menu, borderButton);
+NexoraMenuTemplates.fillEmptySlots(menu, backgroundButton);
+```
+
+The Nukkit-MOT provider plays the Bedrock-compatible `random.click` sound when a configured menu button is activated. Menu refresh updates the virtual inventory in place; it does not close and reopen the window. All GUI operations and callbacks must run on the server thread. These are server-side GUI conveniences: the actual window visuals and available client interactions remain bounded by the Bedrock protocol and client.
