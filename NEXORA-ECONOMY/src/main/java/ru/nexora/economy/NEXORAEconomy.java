@@ -85,6 +85,10 @@ public final class NEXORAEconomy extends PluginBase implements Listener {
             }
             long value = Math.max(0L, old.getLong("balances." + rawId, 0L));
             imports.add(economy.initializeAccount(playerId, BigDecimal.valueOf(value)).toCompletableFuture());
+            String legacyName = old.getString("names." + rawId, rawId.substring(0, 8));
+            imports.add(profiles.findById(playerId).thenCompose(existing -> existing.isPresent()
+                    ? CompletableFuture.completedFuture(existing.get())
+                    : profiles.loadOrCreate(playerId, legacyName)).toCompletableFuture());
             count++;
         }
         migration = CompletableFuture.allOf(imports.toArray(CompletableFuture[]::new));
