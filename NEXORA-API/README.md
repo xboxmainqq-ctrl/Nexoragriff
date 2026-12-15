@@ -342,3 +342,33 @@ EventSubscription breakSub = bus.subscribe(
 ```
 
 The initial bridge publishes player join/quit, block break/place and block interaction snapshots. These events are observational: cancelling a NEXORA event does not cancel the underlying Nukkit action. This keeps the first bridge safe and predictable; a separate cancellable adapter can be added with explicit cancellation semantics later. Close subscriptions when the owning feature is disabled. The API unregisters its native listener during shutdown.
+
+
+## Virtual menus (2.1)
+
+NEXORA_API provides a platform-neutral GUI service. Feature plugins define a menu and button callbacks without importing Nukkit inventory or event classes. The Nukkit-MOT provider opens a per-player virtual chest window; it does not place or modify a chest block in the world.
+
+```java
+NEXORAAPI api = NEXORAAPI.getInstance();
+NexoraMenu menu = NexoraMenu.create(27, "§l§6NEXORA");
+
+menu.setButton(13, NexoraMenuButton.builder(new NexoraItem(264, 0, 1))
+    .name("§bАлмазы")
+    .lore("§7Нажми, чтобы получить награду")
+    .onClick(click -> {
+        click.player().sendMessage("§aТы выбрал алмазы!");
+    })
+    .build());
+
+NexoraPlayer player = api.getPlatform()
+    .getPlayer(playerUuid)
+    .orElseThrow();
+
+boolean opened = api.getMenus().open(player, menu);
+```
+
+Supported chest sizes are 27 and 54 slots. Menu inventories are created separately for each player. Click transactions involving the menu are cancelled before items can be moved, taken or shift-clicked; the selected button callback is then invoked. The provider tracks close and quit events and cleans up open windows during API shutdown.
+
+The initial GUI item descriptor uses the portable numeric item ID/data/amount model from `NexoraItem`. Custom names and lore are presentation metadata. As with other live player operations, open/close and menu callbacks run on the server thread. Do not call the GUI service from database worker threads; schedule the operation onto the server thread first.
+
+The virtual chest is still rendered by the Bedrock client using the container UI supported by its protocol. NEXORA GUI hides Nukkit implementation details from feature plugins; it does not add client-side UI capabilities that the Bedrock client does not support.
