@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - feature/nexora-api-bootstrap
+      - feature/nexora-economy-extraction
     paths:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
       - "NEXORA-TEST/**"
+      - "NEXORA-ECONOMY/**"
+      - "plugins/NEXORA_Survival/**"
       - ".github/workflows/nexora-api-build.yml"
   pull_request:
     paths:
@@ -35,9 +38,15 @@ jobs:
       - name: Build NEXORA DATA
         working-directory: NEXORA-DATA
         run: gradle --no-daemon clean build
+      - name: Build NEXORA ECONOMY
+        working-directory: NEXORA-ECONOMY
+        run: gradle --no-daemon clean build
       - name: Build NEXORA TEST
         working-directory: NEXORA-TEST
         run: gradle --no-daemon clean build
+      - name: Build NEXORA Survival
+        working-directory: plugins/NEXORA_Survival
+        run: mvn --batch-mode clean package
       - name: Upload plugin JARs
         uses: actions/upload-artifact@v4
         with:
@@ -46,4 +55,6 @@ jobs:
             NEXORA-API/build/libs/NEXORA_API-2.5.0.jar
             NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
             NEXORA-TEST/build/libs/NEXORA_TEST-1.0.0.jar
+            NEXORA-ECONOMY/build/libs/NEXORA_ECONOMY-1.0.0.jar
+            plugins/NEXORA_Survival/target/NEXORA_Survival.jar
           if-no-files-found: error
