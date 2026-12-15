@@ -1,0 +1,18 @@
+name: NEXORA_TEST
+main: ru.nexora.test.NEXORATest
+version: "1.0.0"
+api: ["1.0.0"]
+load: POSTWORLD
+author: NEXORA
+depend: [NEXORA_API]
+softdepend: [NEXORA_DATA]
+description: In-game diagnostics for the NEXORA platform
+commands:
+  ntest:
+    description: Run NEXORA platform diagnostics
+    usage: /ntest [all|player|world|gui|items|data|events]
+    permission: nexora.test
+permissions:
+  nexora.test:
+    description: Allows running NEXORA diagnostics
+    default: op

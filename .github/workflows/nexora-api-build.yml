@@ -1,0 +1,49 @@
+name: NEXORA API Build
+
+on:
+  push:
+    branches:
+      - feature/nexora-api-bootstrap
+    paths:
+      - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
+      - "NEXORA-TEST/**"
+      - ".github/workflows/nexora-api-build.yml"
+  pull_request:
+    paths:
+      - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
+      - "NEXORA-TEST/**"
+      - ".github/workflows/nexora-api-build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build NEXORA API
+        working-directory: NEXORA-API
+        run: gradle --no-daemon clean build
+      - name: Build NEXORA DATA
+        working-directory: NEXORA-DATA
+        run: gradle --no-daemon clean build
+      - name: Build NEXORA TEST
+        working-directory: NEXORA-TEST
+        run: gradle --no-daemon clean build
+      - name: Upload plugin JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-test-bundle
+          path: |
+            NEXORA-API/build/libs/NEXORA_API-2.5.0.jar
+            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
+            NEXORA-TEST/build/libs/NEXORA_TEST-1.0.0.jar
+          if-no-files-found: error

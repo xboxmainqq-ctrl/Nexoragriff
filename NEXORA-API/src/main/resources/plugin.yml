@@ -1,0 +1,7 @@
+name: NEXORA_API
+main: ru.nexora.api.NEXORAAPI
+version: "2.5.0"
+api: ["1.0.0"]
+load: POSTWORLD
+author: NEXORA
+description: NEXORA platform facade and shared services for NEXORA feature plugins
