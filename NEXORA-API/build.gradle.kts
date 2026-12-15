@@ -13,7 +13,9 @@ repositories {
 
 dependencies {
     // Provided by the server at runtime; do not shade Nukkit into the plugin.
-    compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT")
+    compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT") {
+        isTransitive = false
+    }
 }
 
 java {
