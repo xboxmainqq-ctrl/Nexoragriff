@@ -35,25 +35,25 @@ The plugin JAR is created at `build/libs/NEXORA_API-1.5.0.jar`.
 A feature plugin should declare a public service interface and register its implementation:
 
 ```java
-public interface EconomyService {
-    double getBalance(String playerName);
+public interface ServerInfoService {
+    String getServerDisplayName();
 }
 
 // During the feature plugin's onEnable():
 NEXORAAPI api = NEXORAAPI.getInstance();
 boolean registered = api.getServiceManager().register(
-    EconomyService.class,
-    new EconomyServiceImpl()
+    ServerInfoService.class,
+    new ServerInfoServiceImpl()
 );
 ```
 
 Another plugin can retrieve it safely:
 
 ```java
-EconomyService economy = NEXORAAPI.getInstance()
+ServerInfoService serverInfo = NEXORAAPI.getInstance()
     .getServiceManager()
-    .get(EconomyService.class)
-    .orElseThrow(() -> new IllegalStateException("Economy service unavailable"));
+    .get(ServerInfoService.class)
+    .orElseThrow(() -> new IllegalStateException("Server info service unavailable"));
 ```
 
 Plugins using NEXORA API should declare `depend: [NEXORA_API]` in their `plugin.yml` so the API loads first.
