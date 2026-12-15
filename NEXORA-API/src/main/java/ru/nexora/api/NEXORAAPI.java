@@ -2,21 +2,27 @@ package ru.nexora.api;
 
 import cn.nukkit.plugin.PluginBase;
 import ru.nexora.api.module.ModuleManager;
+import ru.nexora.api.service.ServiceManager;
 
 /**
  * Main entry point for the NEXORA API plugin.
  */
 public final class NEXORAAPI extends PluginBase {
 
+    public static final String API_VERSION = "1.0.0";
+
     private static NEXORAAPI instance;
     private ModuleManager moduleManager;
+    private ServiceManager serviceManager;
 
     @Override
     public void onEnable() {
         instance = this;
+        this.serviceManager = new ServiceManager();
         this.moduleManager = new ModuleManager(this);
 
-        getLogger().info("NEXORA API v" + getDescription().getVersion() + " enabled.");
+        getLogger().info("NEXORA API v" + API_VERSION + " enabled.");
+        getLogger().info("Service registry initialized.");
         getLogger().info("Module system initialized.");
     }
 
@@ -24,6 +30,10 @@ public final class NEXORAAPI extends PluginBase {
     public void onDisable() {
         if (moduleManager != null) {
             moduleManager.disableAll();
+        }
+
+        if (serviceManager != null) {
+            serviceManager.clear();
         }
 
         getLogger().info("NEXORA API disabled.");
@@ -36,5 +46,9 @@ public final class NEXORAAPI extends PluginBase {
 
     public ModuleManager getModuleManager() {
         return moduleManager;
+    }
+
+    public ServiceManager getServiceManager() {
+        return serviceManager;
     }
 }
