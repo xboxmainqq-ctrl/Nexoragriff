@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-1.4.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-1.5.0.jar`.
 
 ## Current foundation
 
@@ -26,6 +26,8 @@ The plugin JAR is created at `build/libs/NEXORA_API-1.4.0.jar`.
 - Typed synchronous event bus with priorities, cancellable events and removable subscriptions.
 - Immutable player profile and live-session models with service contracts.
 - Shared placeholder context, resolver and service contracts.
+- Decimal-safe economy ledger model and atomic transaction service contract.
+- Rank definitions, timed player assignments and permission service contract.
 - Scheduler, typed configuration and player notification service contracts.
 
 ## Using the service registry
@@ -198,8 +200,44 @@ String rendered = placeholders.apply(
 
 A resolver can use `PlaceholderContext` to read the optional player identity and immutable custom values. Registering a duplicate name should fail rather than silently replace another plugin's resolver; use `unregister` before replacing a resolver.
 
+## Economy
+
+`EconomyService` is an asynchronous contract for balance lookup, deposits, withdrawals, player-to-player transfers and transaction history. Amounts use `BigDecimal`, not floating-point numbers. The provider chooses the currency precision and formatting, persists the ledger and must make each operation atomic. A withdrawal must never create a negative balance, and a transfer must either debit and credit both accounts or change neither.
+
+```java
+EconomyService economy = NEXORAAPI.getInstance()
+    .getServiceManager().require(EconomyService.class);
+
+economy.getBalance(playerUuid).thenAccept(balance -> {
+    getLogger().info("Balance: " + balance.toPlainString());
+});
+
+economy.deposit(playerUuid, new java.math.BigDecimal("125.50"), "Quest reward");
+```
+
+Each completed operation returns an immutable `EconomyTransaction` ledger entry. Providers should return newest-first history and reject non-positive amounts. A storage/economy plugin must register the `EconomyService` implementation; NEXORA_API does not create balances or a database by itself.
+
+## Ranks and permissions
+
+`Rank` describes a rank's display name, prefix, suffix, weight, permissions and optional parent rank. `PlayerRank` represents a player's assignment, including an optional expiry time. `RankService` provides asynchronous lookup, assignment/removal and effective permission checks.
+
+```java
+RankService ranks = NEXORAAPI.getInstance()
+    .getServiceManager().require(RankService.class);
+
+ranks.hasPermission(playerUuid, "nexora.fly").thenAccept(allowed -> {
+    if (allowed) {
+        // Schedule any live Nukkit player operation on the server thread.
+    }
+});
+
+ranks.setPlayerRank(playerUuid, "vip", adminUuid, null); // permanent assignment
+```
+
+The provider owns rank persistence, expiry processing, parent-rank inheritance and wildcard permission semantics. It should reject unknown parent ranks and prevent inheritance cycles. `expiresAt == null` means the assignment is permanent. The service is a contract until a rank provider plugin is implemented and registered.
+
 ## Next steps
 
 1. Verify the exact Nukkit-MOT artifact/version used by the hosted server and run a clean build.
-2. Implement provider plugins for sessions, placeholders, scheduler, configuration and notifications.
-3. Build HUD, TAB and UI modules on top of these shared services.
+2. Implement provider plugins for economy, ranks, sessions, scheduler, configuration and notifications.
+3. Build HUD, TAB, shop and gameplay systems on top of these shared services.
