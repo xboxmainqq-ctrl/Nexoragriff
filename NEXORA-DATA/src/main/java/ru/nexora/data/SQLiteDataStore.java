@@ -49,6 +49,18 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
     private final Connection connection;
 
     SQLiteDataStore(String jdbcUrl) throws SQLException {
+        // Nukkit uses an isolated plugin class loader. Explicitly initialize the
+        // driver from this plugin's class loader instead of relying on JDBC
+        // ServiceLoader discovery, which may not see shaded drivers.
+        try {
+            Class.forName("org.sqlite.JDBC", true, SQLiteDataStore.class.getClassLoader());
+        } catch (ClassNotFoundException exception) {
+            throw new SQLException(
+                    "SQLite JDBC driver is missing from the NEXORA_DATA plugin JAR. "
+                            + "Rebuild and reinstall NEXORA_DATA with sqlite-jdbc included.",
+                    exception
+            );
+        }
         this.connection = DriverManager.getConnection(jdbcUrl);
         try {
             initializeSchema();
