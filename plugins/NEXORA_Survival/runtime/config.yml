@@ -12,7 +12,6 @@ teleport:
 
 economy:
   currency: "монет"
-  start-balance: 100
   sell-prices:
     "263": {name: "Уголь", price: 2}
     "265": {name: "Железный слиток", price: 6}
