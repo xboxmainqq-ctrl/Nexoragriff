@@ -1,6 +1,7 @@
 package ru.nexora.data;
 
 import ru.nexora.api.economy.EconomyService;
+import ru.nexora.api.economy.EconomyAccount;
 import ru.nexora.api.economy.EconomyTransaction;
 import ru.nexora.api.economy.EconomyTransactionType;
 import ru.nexora.api.player.PlayerProfile;
@@ -332,6 +333,52 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
     public CompletionStage<BigDecimal> getBalance(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
         return submit(() -> readBalance(playerId));
+    }
+
+    @Override
+    public CompletionStage<Boolean> initializeAccount(UUID playerId, BigDecimal startingBalance) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(startingBalance, "startingBalance");
+        if (startingBalance.signum() < 0) {
+            throw new IllegalArgumentException("startingBalance cannot be negative");
+        }
+        return submit(() -> {
+            try (PreparedStatement insert = connection.prepareStatement(
+                    "INSERT OR IGNORE INTO economy_accounts(player_uuid, balance) VALUES(?, ?)")) {
+                insert.setString(1, playerId.toString());
+                insert.setString(2, startingBalance.toPlainString());
+                return insert.executeUpdate() > 0;
+            }
+        });
+    }
+
+    @Override
+    public CompletionStage<List<EconomyAccount>> getTopBalances(int limit) {
+        if (limit <= 0 || limit > 100) {
+            throw new IllegalArgumentException("limit must be between 1 and 100");
+        }
+        return submit(() -> {
+            List<EconomyAccount> accounts = new ArrayList<>();
+            try (PreparedStatement query = connection.prepareStatement("""
+                    SELECT a.player_uuid, COALESCE(p.last_name, a.player_uuid) AS last_name, a.balance
+                    FROM economy_accounts a
+                    LEFT JOIN player_profiles p ON p.uuid = a.player_uuid
+                    ORDER BY CAST(a.balance AS NUMERIC) DESC, a.player_uuid ASC
+                    LIMIT ?
+                    """)) {
+                query.setInt(1, limit);
+                try (ResultSet result = query.executeQuery()) {
+                    while (result.next()) {
+                        accounts.add(new EconomyAccount(
+                                UUID.fromString(result.getString("player_uuid")),
+                                result.getString("last_name"),
+                                new BigDecimal(result.getString("balance"))
+                        ));
+                    }
+                }
+            }
+            return List.copyOf(accounts);
+        });
     }
 
     @Override
