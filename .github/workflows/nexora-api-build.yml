@@ -38,6 +38,6 @@ jobs:
         with:
           name: nexora-api-and-data
           path: |
-            NEXORA-API/build/libs/NEXORA_API-2.0.0.jar
+            NEXORA-API/build/libs/NEXORA_API-2.1.0.jar
             NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
           if-no-files-found: error
