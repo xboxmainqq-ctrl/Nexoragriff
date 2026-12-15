@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-2.4.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-2.5.0.jar`.
 
 ## Current foundation
 
@@ -462,5 +462,40 @@ if ("nexora:ancient_crystal".equals(found.customId())) {
 ```
 
 The Nukkit inventory adapter stores the namespaced identity in the item's `nexora:item_id` NBT string and applies the configured custom name and lore. Existing three-argument `new NexoraItem(id, data, amount)` calls remain source-compatible. The custom ID is metadata, not cryptographic protection: plugins should still validate item ownership and permissions before granting valuable effects.
+
+
+## Custom item use events (2.5)
+
+The native event bridge now detects right-clicks with a registered NEXORA custom item in hand. It works for right-clicking both air and blocks. The API reads the `nexora:item_id` NBT marker, checks that the ID is currently registered, and publishes `NexoraCustomItemUseEvent` on the shared event bus.
+
+Subscribe from a feature plugin:
+
+```java
+NEXORAAPI api = NEXORAAPI.getInstance();
+
+EventSubscription useSubscription = api.getEventBus().subscribe(
+    NexoraCustomItemUseEvent.class,
+    event -> {
+        if (!"nexora:ancient_crystal".equals(event.customItemId())) {
+            return;
+        }
+
+        api.getPlatform().getPlayer(event.playerId()).ifPresent(player ->
+            player.sendMessage("§dДревний кристалл активирован!")
+        );
+
+        // event.action() is RIGHT_CLICK_AIR or RIGHT_CLICK_BLOCK.
+        // event.targetLocation() is null when the player clicked air.
+    }
+);
+```
+
+Keep the returned subscription and close it when the feature plugin is disabled:
+
+```java
+useSubscription.close();
+```
+
+The event contains the player UUID/name, registered custom item ID, portable item snapshot, native action name and optional target block location. It is observational: the first version does not cancel the native click or consume the item automatically. A feature plugin should perform its own cooldown, permission and item-count checks before applying effects. Only server-created/marked items with a currently registered ID are recognized; the NBT marker is metadata, not anti-cheat protection.
 
 **Important Bedrock limitation:** the registry does not allocate a new native Bedrock item ID. A genuinely new client-side icon/model still requires a compatible resource pack and client-supported item mapping.
