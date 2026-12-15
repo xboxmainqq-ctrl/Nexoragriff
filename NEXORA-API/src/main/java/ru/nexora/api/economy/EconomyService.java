@@ -16,6 +16,12 @@ public interface EconomyService extends NexoraService {
 
     CompletionStage<BigDecimal> getBalance(UUID playerId);
 
+    /** Creates an account with the supplied starting balance only when it does not exist. */
+    CompletionStage<Boolean> initializeAccount(UUID playerId, BigDecimal startingBalance);
+
+    /** Returns the richest accounts, highest balance first. */
+    CompletionStage<List<EconomyAccount>> getTopBalances(int limit);
+
     /** Credits a positive amount and returns the resulting ledger entry. */
     CompletionStage<EconomyTransaction> deposit(UUID playerId, BigDecimal amount, String description);
 
