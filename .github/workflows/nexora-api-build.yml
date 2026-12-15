@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
       - ".github/workflows/nexora-api-build.yml"
 
 jobs:
@@ -32,3 +33,11 @@ jobs:
       - name: Build NEXORA DATA
         working-directory: NEXORA-DATA
         run: gradle --no-daemon clean build
+      - name: Upload plugin JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-api-and-data
+          path: |
+            NEXORA-API/build/libs/NEXORA_API-1.6.0.jar
+            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
+          if-no-files-found: error
