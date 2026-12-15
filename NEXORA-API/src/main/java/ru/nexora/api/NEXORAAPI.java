@@ -71,4 +71,9 @@ public final class NEXORAAPI extends PluginBase {
     public NEXORAEventBus getEventBus() {
         return eventBus;
     }
+
+    /** Returns the platform facade; feature plugins should use it instead of Nukkit APIs. */
+    public NexoraPlatform getPlatform() {
+        return serviceManager.require(NexoraPlatform.class);
+    }
 }
