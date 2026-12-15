@@ -19,6 +19,12 @@ public interface RankService extends NexoraService {
 
     CompletionStage<List<Rank>> getRanks();
 
+    /** Creates or updates a rank definition. */
+    CompletionStage<Void> saveRank(Rank rank);
+
+    /** Deletes a rank definition; implementations should reject deletion while assigned or used as a parent. */
+    CompletionStage<Boolean> deleteRank(String rankName);
+
     CompletionStage<Optional<PlayerRank>> getPlayerRank(UUID playerId);
 
     /**
