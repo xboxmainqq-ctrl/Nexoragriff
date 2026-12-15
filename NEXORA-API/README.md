@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-2.2.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-2.3.0.jar`.
 
 ## Current foundation
 
@@ -417,3 +417,29 @@ NexoraMenuTemplates.fillEmptySlots(menu, backgroundButton);
 ```
 
 The Nukkit-MOT provider plays the Bedrock-compatible `random.click` sound when a configured menu button is activated. Menu refresh updates the virtual inventory in place; it does not close and reopen the window. All GUI operations and callbacks must run on the server thread. These are server-side GUI conveniences: the actual window visuals and available client interactions remain bounded by the Bedrock protocol and client.
+
+
+## NEXORA custom item registry (2.3)
+
+NEXORA_API now provides a shared, thread-safe registry for namespaced custom item definitions. A definition contains a stable ID, a vanilla Bedrock base item, display name, lore and maximum stack size:
+
+```java
+NEXORAAPI api = NEXORAAPI.getInstance();
+
+NexoraItemDefinition crystal = new NexoraItemDefinition(
+    "nexora:ancient_crystal",
+    new NexoraItem( amethystShardId, 0, 1 ),
+    "§dДревний кристалл",
+    List.of("§7Редкий предмет NEXORA", "§8Можно использовать в квестах"),
+    16
+);
+
+api.getItems().register(crystal);
+
+NexoraCustomItemStack stack =
+    api.getItems().createStack("nexora:ancient_crystal", 4);
+```
+
+Replace `amethystShardId` with the numeric item ID supported by the exact Nukkit-MOT build in use. Definitions are registered once; duplicate namespaced IDs are rejected. The registry is in-memory and is cleared when the API plugin is unloaded.
+
+**Important Bedrock limitation:** this first registry layer does not create a new native Bedrock item ID or automatically render custom names/lore in a player's inventory. `NexoraCustomItemStack` currently exposes the vanilla base stack through `asBaseItem()`. The custom identity and presentation are retained in the NEXORA definition/stack model; the next adapter stage will connect that model to item metadata, persistence and interaction handling. A genuinely new client-side icon/model still requires a compatible resource pack and client-supported item mapping.
