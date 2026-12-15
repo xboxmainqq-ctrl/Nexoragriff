@@ -6,7 +6,7 @@ SQLite persistence provider for the NEXORA server ecosystem.
 
 - JDK 21 for the Gradle toolchain.
 - Nukkit-MOT server.
-- NEXORA_API 1.6.0 installed and loaded before this plugin.
+- NEXORA_API 2.0.0 installed and loaded before this plugin.
 
 ## Build
 
