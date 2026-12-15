@@ -6,6 +6,7 @@ on:
       - feature/nexora-api-bootstrap
     paths:
       - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
       - ".github/workflows/nexora-api-build.yml"
   pull_request:
     paths:
@@ -27,4 +28,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Build NEXORA API
         working-directory: NEXORA-API
+        run: gradle --no-daemon clean build
+      - name: Build NEXORA DATA
+        working-directory: NEXORA-DATA
         run: gradle --no-daemon clean build
