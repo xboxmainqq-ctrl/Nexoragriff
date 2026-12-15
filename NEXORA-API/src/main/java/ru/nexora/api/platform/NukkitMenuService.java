@@ -11,6 +11,7 @@ import cn.nukkit.inventory.ContainerInventory;
 import cn.nukkit.inventory.FakeBlockMenu;
 import cn.nukkit.inventory.Inventory;
 import cn.nukkit.inventory.InventoryType;
+import cn.nukkit.level.Sound;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
 import cn.nukkit.item.Item;
@@ -55,18 +56,7 @@ public final class NukkitMenuService implements NexoraMenuService, Listener {
         close(nexoraPlayer);
 
         VirtualChestInventory inventory = new VirtualChestInventory(player, menu);
-        for (Map.Entry<Integer, NexoraMenuButton> entry : menu.buttons().entrySet()) {
-            NexoraMenuButton button = entry.getValue();
-            var descriptor = button.item();
-            Item item = Item.get(descriptor.id(), descriptor.data(), descriptor.amount());
-            if (button.name() != null) {
-                item.setCustomName(button.name());
-            }
-            if (!button.lore().isEmpty()) {
-                item.setLore(button.lore().toArray(String[]::new));
-            }
-            inventory.setItem(entry.getKey(), item, false);
-        }
+        render(menu, inventory, false);
 
         int windowId = player.addWindow(inventory);
         if (windowId == -1) {
@@ -93,6 +83,35 @@ public final class NukkitMenuService implements NexoraMenuService, Listener {
             player.removeWindow(state.inventory);
         }
         return true;
+    }
+
+    @Override
+    public boolean refresh(NexoraPlayer nexoraPlayer) {
+        if (!(nexoraPlayer instanceof NukkitPlayerAdapter adapter)) {
+            return false;
+        }
+        OpenMenu state = openMenus.get(adapter.getHandle().getUniqueId());
+        if (state == null) {
+            return false;
+        }
+        render(state.menu, state.inventory, true);
+        return true;
+    }
+
+    private void render(NexoraMenu menu, Inventory inventory, boolean send) {
+        inventory.clearAll();
+        for (Map.Entry<Integer, NexoraMenuButton> entry : menu.buttons().entrySet()) {
+            NexoraMenuButton button = entry.getValue();
+            var descriptor = button.item();
+            Item item = Item.get(descriptor.id(), descriptor.data(), descriptor.amount());
+            if (button.name() != null) {
+                item.setCustomName(button.name());
+            }
+            if (!button.lore().isEmpty()) {
+                item.setLore(button.lore().toArray(String[]::new));
+            }
+            inventory.setItem(entry.getKey(), item, send);
+        }
     }
 
     @Override
@@ -127,11 +146,15 @@ public final class NukkitMenuService implements NexoraMenuService, Listener {
                 NexoraMenuButton button = state.menu.getButton(slotAction.getSlot());
                 if (button != null) {
                     try {
+                        if (player.getLevel() != null) {
+                            player.getLevel().addSound(player, Sound.RANDOM_CLICK);
+                        }
                         button.handleClick(new NexoraMenuClick(
                                 new NukkitPlayerAdapter(player),
                                 state.menu,
                                 slotAction.getSlot(),
-                                button
+                                button,
+                                this
                         ));
                     } catch (RuntimeException exception) {
                         plugin.getLogger().error("NEXORA menu button callback failed", exception);
