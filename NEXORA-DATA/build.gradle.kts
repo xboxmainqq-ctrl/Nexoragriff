@@ -13,7 +13,7 @@ repositories {
 
 dependencies {
     // Build NEXORA_API first; the server supplies Nukkit at runtime.
-    compileOnly(files("../NEXORA-API/build/libs/NEXORA_API-2.2.0.jar"))
+    compileOnly(files("../NEXORA-API/build/libs/NEXORA_API-2.3.0.jar"))
     compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT") {
         isTransitive = false
     }
