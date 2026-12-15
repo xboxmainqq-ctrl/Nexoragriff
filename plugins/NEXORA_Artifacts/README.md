@@ -1,6 +1,6 @@
 # NEXORA_Artifacts
 
-Донат-магазин `/donshop` (алиасы `/dshop`, `/arts`, `/донатшоп`): сферы, талисманы, зелья, мечи и броня за NexCoin.
+Донат-магазин `/donshop` (алиасы `/dshop`, `/arts`, `/донатшоп`): сферы, талисманы, зелья (обычные бутылки), зачарованные мечи и зачарованная броня за NexCoin. Обычные незеритовые мечи и броня без чар из магазина убраны (старые предметы работают; выдать можно командой `donshop give <игрок> <id>`, комплект брони выдаётся по id комплекта: `eshadow`, `etitan`, `edragon`).
 
 - Сборка: GitHub Actions `Build NEXORA_Artifacts`, локально `mvn -f plugins/NEXORA_Artifacts/pom.xml clean package`.
 - Ядро: Nukkit-MOT, Java 21.

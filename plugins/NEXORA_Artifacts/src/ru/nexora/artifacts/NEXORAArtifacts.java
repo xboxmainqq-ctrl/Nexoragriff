@@ -107,7 +107,11 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         if (item == null || item.isNull()) {
             return null;
         }
-        return decorate(item.clone(), def, count, null);
+        item = item.clone();
+        if (def.meta > 0) {
+            item.setDamage(def.meta);
+        }
+        return decorate(item, def, count, null);
     }
 
     /** gives an item the name, the lore and the hidden tags of a catalog entry (and of a skin, when there is one) */
@@ -389,6 +393,15 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         player.sendMessage("§a✔ §fВыпито: " + def.name);
     }
 
+    /** a bottle of ours is drunk by the plugin (see onInteract); the vanilla drinking must not give its own effect */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onConsume(cn.nukkit.event.player.PlayerItemConsumeEvent event) {
+        Catalog.Def def = defOf(event.getItem());
+        if (def != null && def.kind == Catalog.Kind.POTION) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         lastUse.remove(event.getPlayer().getUniqueId());
@@ -455,9 +468,9 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         section(window, 20, "sph_titan", "§l§bСФЕРЫ", "§7Эффекты в левой руке", Catalog.Kind.SPHERE);
         section(window, 22, "tal_aegis", "§l§6ТАЛИСМАНЫ", "§7Работают, пока лежат в инвентаре", Catalog.Kind.TALISMAN);
         section(window, 24, "pot_heal", "§l§dЗЕЛЬЯ", "§7Выпить по ПКМ", Catalog.Kind.POTION);
-        section(window, 30, "swd_rage", "§l§cМЕЧИ", "§7Особый эффект при ударе", Catalog.Kind.SWORD);
-        window.set(32, ChestIcons.make(icon(Catalog.get("arm_dragon_chest"), ChestIcons.paper()), "§l§9БРОНЯ",
-                "§75 комплектов по 4 части", "§7Бонус за полный комплект"), p -> go(p, new Page("sets", "")));
+        section(window, 30, "esw_dawn", "§l§cЗАЧАРОВАННЫЕ МЕЧИ", "§7Чары и особые эффекты", Catalog.Kind.SWORD);
+        window.set(32, ChestIcons.make(icon(Catalog.get("arm_edragon_chest"), ChestIcons.paper()), "§l§9ЗАЧАРОВАННАЯ БРОНЯ",
+                "§7" + Catalog.shopSets().size() + " комплекта по 4 части", "§7Чары и бонус за полный комплект"), p -> go(p, new Page("sets", "")));
         if (Skins.available()) {
             Item preview = Skins.create(Skins.all().get(0), Catalog.Kind.SPHERE);
             window.set(40, ChestIcons.make(preview != null ? preview : ChestIcons.paper(), "§l§dСКИНЫ",
@@ -468,7 +481,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
 
     private void section(ChestWindow window, int slot, String itemId, String name, String note, Catalog.Kind kind) {
         window.set(slot, ChestIcons.make(icon(Catalog.get(itemId), ChestIcons.paper()), name, note, "",
-                "§8Предметов: §f" + Catalog.of(kind).size()), p -> go(p, new Page("cat", kind.name())));
+                "§8Предметов: §f" + Catalog.shopOf(kind).size()), p -> go(p, new Page("cat", kind.name())));
     }
 
     private void backTo(ChestWindow window, Page page) {
@@ -480,7 +493,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     private static final int[] GRID_WIDE = {10, 11, 12, 13, 14, 15, 16, 28, 29, 30, 31, 32, 33, 34};
 
     private void drawCategory(Player player, ChestWindow window, Catalog.Kind kind) {
-        List<Catalog.Def> defs = Catalog.of(kind);
+        List<Catalog.Def> defs = Catalog.shopOf(kind);
         int[] slots = defs.size() > GRID.length ? GRID_WIDE : GRID;
         for (int i = 0; i < defs.size() && i < slots.length; i++) {
             Catalog.Def def = defs.get(i);
@@ -503,7 +516,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
 
     private void drawSets(Player player, ChestWindow window) {
         int[] slots = {10, 12, 14, 16, 28, 30, 32, 34};
-        List<Catalog.ArmorSet> sets = Catalog.sets();
+        List<Catalog.ArmorSet> sets = Catalog.shopSets();
         for (int i = 0; i < sets.size() && i < slots.length; i++) {
             Catalog.ArmorSet set = sets.get(i);
             int total = 0;
@@ -898,7 +911,8 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         if (sub.equals("list")) {
             StringBuilder out = new StringBuilder("§bПредметы NEXORA:");
             for (Catalog.Def def : Catalog.all()) {
-                out.append("\n§7").append(def.id).append(" §8— ").append(def.name).append(" §e").append(price(def));
+                out.append("\n§7").append(def.id).append(" §8— ").append(def.name).append(" §e").append(price(def))
+                        .append(def.shop ? "" : " §8(не продаётся)");
             }
             sender.sendMessage(out.toString());
             return true;
@@ -914,7 +928,21 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
         if (sub.equals("give") && args.length >= 3) {
             Player target = getServer().getPlayer(args[1]);
-            Catalog.Def def = Catalog.get(args[2].toLowerCase(Locale.ROOT));
+            String wanted = args[2].toLowerCase(Locale.ROOT);
+            if (target != null && Catalog.set(wanted) != null) {
+                // a whole armor set (for example the case reward "eshadow"): all 4 pieces
+                StringBuilder given = new StringBuilder();
+                for (Catalog.Def piece : Catalog.piecesOf(wanted)) {
+                    Item part = make(piece, 1);
+                    if (part != null) {
+                        target.getInventory().addItem(part);
+                        given.append(given.length() == 0 ? "" : ", ").append(piece.id);
+                    }
+                }
+                sender.sendMessage("§aВыдан комплект " + wanted + " §7игроку " + target.getName() + ": " + given);
+                return true;
+            }
+            Catalog.Def def = Catalog.get(wanted);
             if (target == null || def == null) {
                 sender.sendMessage("§cИгрок не найден или неверный id. /donshop list");
                 return true;

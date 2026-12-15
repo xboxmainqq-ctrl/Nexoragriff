@@ -50,6 +50,10 @@ final class Catalog {
         /** armor: id of the set and the slot 0 helmet, 1 chestplate, 2 leggings, 3 boots */
         String set;
         int slot;
+        /** false: not sold in /donshop any more (still works when someone owns it or is given it) */
+        boolean shop = true;
+        /** potions: Bedrock potion data value, so the item is a plain vanilla bottle */
+        int meta;
         /** swords and armor */
         int damage, durability, armor, toughness, tier;
         /** vanilla enchantments {id, level} that the item is given */
@@ -148,22 +152,22 @@ final class Catalog {
                 on(STRENGTH, 0)));
 
         // ---- potions: right click to drink ---------------------------------------------------------------
-        add(new Def("pot_rage", Kind.POTION, "§l§cЗелье Ярости", 150, "minecraft:sugar",
+        add(new Def("pot_rage", Kind.POTION, "§l§cЗелье Ярости", 150, "minecraft:potion",
                 new String[]{"§aСила II и скорость I", "§760 секунд"},
                 drink(STRENGTH, 1, 60), drink(SPEED, 0, 60)));
-        add(new Def("pot_swift", Kind.POTION, "§l§bЗелье Стремительности", 120, "minecraft:glowstone_dust",
+        add(new Def("pot_swift", Kind.POTION, "§l§bЗелье Стремительности", 120, "minecraft:potion",
                 new String[]{"§aСкорость III и прыжок II", "§790 секунд"},
                 drink(SPEED, 2, 90), drink(JUMP, 1, 90)));
-        add(new Def("pot_stone", Kind.POTION, "§l§7Зелье Каменной кожи", 150, "minecraft:gunpowder",
+        add(new Def("pot_stone", Kind.POTION, "§l§7Зелье Каменной кожи", 150, "minecraft:potion",
                 new String[]{"§aСопротивление II", "§cМедлительность I", "§760 секунд"},
                 drink(RESISTANCE, 1, 60), drink(SLOWNESS, 0, 60)));
-        add(new Def("pot_heal", Kind.POTION, "§l§dЭликсир Жизни", 200, "minecraft:ghast_tear",
+        add(new Def("pot_heal", Kind.POTION, "§l§dЭликсир Жизни", 200, "minecraft:potion",
                 new String[]{"§aМгновенно лечит до полного здоровья", "§aРегенерация III, поглощение II"},
                 drink(REGEN, 2, 15), drink(ABSORPTION, 1, 120)));
-        add(new Def("pot_dive", Kind.POTION, "§l§9Зелье Глубины", 100, "minecraft:prismarine_shard",
+        add(new Def("pot_dive", Kind.POTION, "§l§9Зелье Глубины", 100, "minecraft:potion",
                 new String[]{"§aДыхание под водой и ночное зрение", "§75 минут"},
                 drink(WATER, 0, 300), drink(NIGHT, 0, 300)));
-        add(new Def("pot_fire", Kind.POTION, "§l§6Огненная душа", 130, "minecraft:blaze_rod",
+        add(new Def("pot_fire", Kind.POTION, "§l§6Огненная душа", 130, "minecraft:potion",
                 new String[]{"§aОгнестойкость на 5 минут", "§aСила I на 60 секунд"},
                 drink(FIRE_RES, 0, 300), drink(STRENGTH, 0, 60)));
 
@@ -244,6 +248,23 @@ final class Catalog {
                 new int[]{900, 1440, 1260, 900}, 2.5, 3, 0.12,
                 new int[][]{{Enchantment.ID_PROTECTION_ALL, 4}, {Enchantment.ID_MENDING, 1}, {Enchantment.ID_DURABILITY, 3}}, 10,
                 new String[]{"§aУрон по тебе −12%", "§aОгнестойкость", "§a+2 сердца"}, on(FIRE_RES, 0), on(HEALTH_BOOST, 0));
+
+        // potions are plain vanilla bottles (the colour of the liquid shows the effect)
+        int[][] bottles = {{0, 33}, {1, 16}, {2, 37}, {3, 22}, {4, 19}, {5, 12}};
+        String[] potionIds = {"pot_rage", "pot_swift", "pot_stone", "pot_heal", "pot_dive", "pot_fire"};
+        for (int[] pair : bottles) {
+            BY_ID.get(potionIds[pair[0]]).meta = pair[1];
+        }
+
+        // sold in the shop: spheres, talismans, potions, ENCHANTED swords and ENCHANTED armor sets only
+        for (Def d : BY_ID.values()) {
+            if (d.id.startsWith("swd_")) {
+                d.shop = false;
+            }
+            if (d.kind == Kind.ARMOR && d.set != null && !d.set.startsWith("e")) {
+                d.shop = false;
+            }
+        }
     }
 
     static final class ArmorSet {
@@ -353,6 +374,29 @@ final class Catalog {
 
     static List<Def> all() {
         return Collections.unmodifiableList(new ArrayList<>(BY_ID.values()));
+    }
+
+    /** what the shop sells of a kind */
+    static List<Def> shopOf(Kind kind) {
+        List<Def> out = new ArrayList<>();
+        for (Def d : BY_ID.values()) {
+            if (d.kind == kind && d.shop) {
+                out.add(d);
+            }
+        }
+        return out;
+    }
+
+    /** armor sets the shop sells (enchanted ones) */
+    static List<ArmorSet> shopSets() {
+        List<ArmorSet> out = new ArrayList<>();
+        for (ArmorSet set : SETS.values()) {
+            List<Def> pieces = piecesOf(set.id);
+            if (!pieces.isEmpty() && pieces.get(0).shop) {
+                out.add(set);
+            }
+        }
+        return out;
     }
 
     static List<Def> of(Kind kind) {
