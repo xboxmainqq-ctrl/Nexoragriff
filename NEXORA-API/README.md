@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-1.2.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-1.3.0.jar`.
 
 ## Current foundation
 
@@ -25,6 +25,7 @@ The plugin JAR is created at `build/libs/NEXORA_API-1.2.0.jar`.
 - Thread-safe service registry for sharing feature APIs between plugins.
 - Typed synchronous event bus with priorities, cancellable events and removable subscriptions.
 - Immutable player profile model and asynchronous profile persistence contract.
+- Scheduler, typed configuration and player notification service contracts.
 
 ## Using the service registry
 
@@ -122,9 +123,52 @@ profiles.findById(playerUuid).thenAccept(profile -> {
 
 All profile operations are asynchronous by contract. Database implementations should perform I/O off the server thread. Schedule any Nukkit player/world access back onto the server thread before touching live game objects.
 
+## Scheduler, configuration and notifications
+
+These are service contracts, not duplicate implementations of Nukkit internals. A provider plugin registers an implementation through `ServiceManager`; feature plugins depend only on the public interface.
+
+Schedule server-thread work:
+
+```java
+SchedulerService scheduler = NEXORAAPI.getInstance()
+    .getServiceManager().require(SchedulerService.class);
+
+ScheduledTask task = scheduler.runLaterSync(() -> {
+    // Safe place for server-thread Nukkit operations.
+}, 20L);
+
+// Cancel when the owning feature is disabled:
+task.cancel();
+```
+
+Delays and periods use server ticks. Async tasks must not touch live Nukkit world/player state unless the operation is documented as thread-safe.
+
+Send a UI-independent notification:
+
+```java
+NotificationService notifications = NEXORAAPI.getInstance()
+    .getServiceManager().require(NotificationService.class);
+
+notifications.send(playerUuid,
+    Notification.success("NEXORA", "Your profile has loaded!"));
+```
+
+A notification provider may render the payload in chat, a form or a HUD. `NotificationType` describes the semantic style, while `durationTicks` is an optional presentation hint.
+
+Read typed configuration values through the provider:
+
+```java
+ConfigurationService config = NEXORAAPI.getInstance()
+    .getServiceManager().require(ConfigurationService.class);
+
+boolean enabled = config.getBoolean("hud.enabled", true);
+int updateTicks = config.getInt("hud.update-ticks", 20);
+```
+
+The provider owns the backing format and persistence. Call `save()` after changes and `reload()` to refresh values from storage.
+
 ## Next steps
 
 1. Verify the exact Nukkit-MOT artifact/version used by the hosted server and run a clean build.
-2. Add a scheduler abstraction after confirming the server API signatures.
-3. Add configuration and notification service contracts.
-4. Implement HUD and UI modules against the verified Nukkit-MOT API.
+2. Implement and test provider plugins for scheduler, configuration and notifications.
+3. Build HUD and UI modules on top of these stable contracts.
