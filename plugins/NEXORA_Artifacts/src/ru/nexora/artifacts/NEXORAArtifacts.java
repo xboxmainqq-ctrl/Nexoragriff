@@ -67,6 +67,10 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         getServer().getPluginManager().registerEvents(this, (Plugin) this);
         int interval = Math.max(5, getConfig().getInt("effect-interval-ticks", 10));
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, this::tick, interval);
+        if (CasesBridge.patchConfig(getDataFolder().getParentFile())) {
+            getLogger().info("Кейс донат-предметов (NEXORA_Cases) переписан на предметы NEXORA_Artifacts. "
+                    + "Старый файл: config-before-artifacts.yml. Если Cases уже загрузился, перезапусти сервер.");
+        }
         getLogger().info("NEXORA_Artifacts включён: " + Catalog.all().size() + " предметов, кошелёк NexCoin: "
                 + (wallet.available() ? "найден" : "не найден (покупки выключены, /donshop give работает)"));
     }
@@ -928,7 +932,8 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
         if (sub.equals("give") && args.length >= 3) {
             Player target = getServer().getPlayer(args[1]);
-            String wanted = args[2].toLowerCase(Locale.ROOT);
+            String wanted = CasesBridge.map(args[2]);
+            boolean oldPotion = CasesBridge.oldPotion(args[2]);
             if (target != null && Catalog.set(wanted) != null) {
                 // a whole armor set (for example the case reward "eshadow"): all 4 pieces
                 StringBuilder given = new StringBuilder();
@@ -947,7 +952,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
                 sender.sendMessage("§cИгрок не найден или неверный id. /donshop list");
                 return true;
             }
-            int count = 1;
+            int count = oldPotion ? 3 : 1;
             if (args.length >= 4) {
                 try {
                     count = Math.max(1, Math.min(64, Integer.parseInt(args[3])));
