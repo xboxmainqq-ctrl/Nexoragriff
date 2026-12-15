@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-1.1.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-1.2.0.jar`.
 
 ## Current foundation
 
@@ -24,6 +24,7 @@ The plugin JAR is created at `build/libs/NEXORA_API-1.1.0.jar`.
 - Module registration, lookup, enable/disable, unregister and reverse-order shutdown lifecycle.
 - Thread-safe service registry for sharing feature APIs between plugins.
 - Typed synchronous event bus with priorities, cancellable events and removable subscriptions.
+- Immutable player profile model and asynchronous profile persistence contract.
 
 ## Using the service registry
 
@@ -92,9 +93,38 @@ NEXORAAPI.getInstance().getEventBus()
 
 Events are dispatched synchronously on the calling thread. Use the Nukkit scheduler before performing world or player operations from an asynchronous task. Listeners are matched by exact event class. Implement `CancellableEvent` for cancellable event types; listeners registered with `ignoreCancelled = true` are skipped after cancellation.
 
+## Player profiles
+
+The API defines a storage-independent profile model. It does not keep a live Nukkit `Player` reference, so profile data can be used by database and gameplay plugins independently.
+
+A storage plugin can implement `PlayerProfileService` and register it in the shared service registry:
+
+```java
+public final class MyProfileStorage implements PlayerProfileService {
+    // Implement the asynchronous methods using your database.
+}
+
+NEXORAAPI.getInstance().getServiceManager()
+    .register(PlayerProfileService.class, new MyProfileStorage());
+```
+
+Other plugins can request the contract without depending on the storage implementation:
+
+```java
+PlayerProfileService profiles = NEXORAAPI.getInstance()
+    .getServiceManager()
+    .require(PlayerProfileService.class);
+
+profiles.findById(playerUuid).thenAccept(profile -> {
+    profile.ifPresent(value -> getLogger().info("Loaded " + value.lastKnownName()));
+});
+```
+
+All profile operations are asynchronous by contract. Database implementations should perform I/O off the server thread. Schedule any Nukkit player/world access back onto the server thread before touching live game objects.
+
 ## Next steps
 
 1. Verify the exact Nukkit-MOT artifact/version used by the hosted server and run a clean build.
-2. Add player and scheduler abstractions after confirming the server API signatures.
-3. Add configuration and player-profile service contracts.
+2. Add a scheduler abstraction after confirming the server API signatures.
+3. Add configuration and notification service contracts.
 4. Implement HUD and UI modules against the verified Nukkit-MOT API.
