@@ -3,22 +3,9 @@ main: ru.nexora.survival.NEXORASurvival
 version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "Survival: economy, teleport, clans, reports and chat"
-depend: [NEXORA_Donate, NEXORA_AdminRanks]
+description: "Survival: shop, teleport, clans, reports and chat"
+depend: [NEXORA_Donate, NEXORA_AdminRanks, NEXORA_ECONOMY]
 commands:
-  balance:
-    description: Show your balance
-    usage: "/balance [player]"
-    aliases: ["bal", "money"]
-  pay:
-    description: Send coins to a player
-    usage: "/pay <player> <amount>"
-  baltop:
-    description: Richest players
-    usage: "/baltop"
-  eco:
-    description: Manage balances (admin)
-    usage: "/eco <give|take|set> <player> <amount>"
   sethome:
     description: Save a home
     usage: "/sethome [name]"
