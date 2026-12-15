@@ -1,7 +1,7 @@
 name: NEXORA_API
 main: ru.nexora.api.NEXORAAPI
-version: "1.1.0"
+version: "1.2.0"
 api: ["1.0.0"]
 load: POSTWORLD
 author: NEXORA
-description: Core API, module lifecycle and event system for the NEXORA server ecosystem
+description: Core API, player profiles, module lifecycle and event system for the NEXORA server ecosystem
