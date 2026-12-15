@@ -64,6 +64,36 @@ final class CasesBridge {
             "      - {name: \"§l§5Чешуйчатые ботинки\", weight: 2, type: artifact, id: arm_edragon_boots, amount: 1, icon: \"minecraft:netherite_boots\"}\n"
     });
 
+    /** the same rewards for NEXORA_Cases before 1.4 (no "artifact" reward type: plain console commands) */
+    private static final String ITEMS_BLOCK_COMMANDS = String.join("", new String[]{
+            "      - {name: \"§b§lТалисман Ястреба\", weight: 20, type: command, commands: [\"dshop give %player% tal_hawk\"], icon: \"minecraft:totem_of_undying\"}\n",
+            "      - {name: \"§3§lТалисман Водолаза\", weight: 18, type: command, commands: [\"dshop give %player% tal_aqua\"], icon: \"minecraft:totem_of_undying\"}\n",
+            "      - {name: \"§6§lТалисман Шахтёра\", weight: 18, type: command, commands: [\"dshop give %player% tal_miner\"], icon: \"minecraft:totem_of_undying\"}\n",
+            "      - {name: \"§e§lТалисман Сытости\", weight: 16, type: command, commands: [\"dshop give %player% tal_satiety\"], icon: \"minecraft:totem_of_undying\"}\n",
+            "      - {name: \"§9§lТалисман Эгиды\", weight: 12, type: command, commands: [\"dshop give %player% tal_aegis\"], icon: \"minecraft:totem_of_undying\"}\n",
+            "      - {name: \"§c§lТалисман Воителя\", weight: 10, type: command, commands: [\"dshop give %player% tal_warlord\"], icon: \"minecraft:totem_of_undying\"}\n",
+            "      - {name: \"§b§lСфера Вихря\", weight: 14, type: command, commands: [\"dshop give %player% sph_gale\"], icon: \"minecraft:feather\"}\n",
+            "      - {name: \"§6§lСфера Магмы\", weight: 12, type: command, commands: [\"dshop give %player% sph_magma\"], icon: \"minecraft:magma_cream\"}\n",
+            "      - {name: \"§f§lЛунная сфера\", weight: 10, type: command, commands: [\"dshop give %player% sph_lunar\"], icon: \"minecraft:clock\"}\n",
+            "      - {name: \"§5§lСфера Тени\", weight: 8, type: command, commands: [\"dshop give %player% sph_shadow\"], icon: \"minecraft:echo_shard\"}\n",
+            "      - {name: \"§c§lСфера Вампира\", weight: 6, type: command, commands: [\"dshop give %player% sph_vampire\"], icon: \"minecraft:fermented_spider_eye\"}\n",
+            "      - {name: \"§6§lСфера Титана\", weight: 5, type: command, commands: [\"dshop give %player% sph_titan\"], icon: \"minecraft:heart_of_the_sea\"}\n",
+            "      - {name: \"§c§lЗелье Ярости ×3\", weight: 14, type: command, commands: [\"dshop give %player% pot_rage 3\"], icon: \"minecraft:potion\"}\n",
+            "      - {name: \"§b§lЗелье Стремительности ×3\", weight: 14, type: command, commands: [\"dshop give %player% pot_swift 3\"], icon: \"minecraft:potion\"}\n",
+            "      - {name: \"§7§lЗелье Каменной кожи ×3\", weight: 12, type: command, commands: [\"dshop give %player% pot_stone 3\"], icon: \"minecraft:potion\"}\n",
+            "      - {name: \"§d§lЭликсир Жизни ×3\", weight: 10, type: command, commands: [\"dshop give %player% pot_heal 3\"], icon: \"minecraft:potion\"}\n",
+            "      - {name: \"§9§lЗелье Глубины ×3\", weight: 8, type: command, commands: [\"dshop give %player% pot_dive 3\"], icon: \"minecraft:potion\"}\n",
+            "      - {name: \"§6§lОгненная душа ×3\", weight: 8, type: command, commands: [\"dshop give %player% pot_fire 3\"], icon: \"minecraft:potion\"}\n",
+            "      - {name: \"§6§lКлинок Рассвета\", weight: 6, type: command, commands: [\"dshop give %player% esw_dawn\"], icon: \"minecraft:netherite_sword\"}\n",
+            "      - {name: \"§d§lКлинок Нова\", weight: 5, type: command, commands: [\"dshop give %player% esw_nova\"], icon: \"minecraft:netherite_sword\"}\n",
+            "      - {name: \"§b§lЛедяной Клык\", weight: 6, type: command, commands: [\"dshop give %player% esw_frost\"], icon: \"minecraft:netherite_sword\"}\n",
+            "      - {name: \"§e§lГромовой Раскол\", weight: 4, type: command, commands: [\"dshop give %player% esw_storm\"], icon: \"minecraft:netherite_sword\"}\n",
+            "      - {name: \"§5§lКлинок Бездны\", weight: 2, type: command, commands: [\"dshop give %player% esw_abyss\"], icon: \"minecraft:netherite_sword\"}\n",
+            "      - {name: \"§8§lПризрачная броня (комплект)\", weight: 6, type: command, commands: [\"dshop give %player% eshadow\"], icon: \"minecraft:netherite_chestplate\"}\n",
+            "      - {name: \"§b§lТитановая броня (комплект)\", weight: 4, type: command, commands: [\"dshop give %player% etitan\"], icon: \"minecraft:netherite_chestplate\"}\n",
+            "      - {name: \"§5§lЧешуйчатая броня (комплект)\", weight: 3, type: command, commands: [\"dshop give %player% edragon\"], icon: \"minecraft:netherite_chestplate\"}\n"
+    });
+
     /** the id the plugin knows for an id from an old case config (or the same id) */
     static String map(String id) {
         String key = id.toLowerCase(Locale.ROOT);
@@ -76,38 +106,57 @@ final class CasesBridge {
     }
 
     /** Rewrites the item rewards in the Cases config once. Returns true when the file was changed. */
-    static boolean patchConfig(File pluginsDir) {
+    static boolean patchConfig(File pluginsDir, String casesVersion) {
         try {
             File file = new File(new File(pluginsDir, "NEXORA_Cases"), "config.yml");
             if (!file.isFile()) {
                 return false;
             }
             String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            // needs a rewrite: the old "donshop give" commands, old ids, or plain (not enchanted) swords/armor
-            boolean old = text.contains("donshop give %player%") || text.contains("dshop give %player%") || text.contains("id: swd_") || text.contains("id: arm_dragon")
+            // needs a rewrite: the old commands "donshop give", old ids, plain (not enchanted) swords/armor, old icons
+            boolean old = text.contains("donshop give %player%") || text.contains("id: swd_") || text.contains("id: arm_dragon")
                     || text.contains("id: arm_frost") || text.contains("id: arm_shadow") || text.contains("id: arm_royal")
-                    || text.contains("id: arm_netherite") || text.contains("nexora:tal_") || text.contains("nexora:pot_");
+                    || text.contains("id: arm_netherite") || text.contains("nexora:tal_") || text.contains("nexora:pot_")
+                    || text.contains("nexora:t_") || text.contains("nexora:o_") || text.contains("nexora:p_")
+                    || text.contains("minecraft:phantom_membrane") || text.contains("give %player% swd_");
             for (String id : OLD.keySet()) {
                 if (text.contains("give %player% " + id + "\"")) {
                     old = true;
                     break;
                 }
             }
-            if (!old) {
+            // keep Cases from re-adding its built-in (old) potions / key rewards
+            boolean flags = !text.matches("(?s).*items-potions:\\s*true.*") || !text.matches("(?s).*items-key:\\s*true.*");
+            if (!old && !flags) {
                 return false;
+            }
+            if (!old) {
+                Files.copy(file.toPath(), new File(file.getParentFile(), "config-before-artifacts.yml").toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+                Files.writeString(file.toPath(), withFlags(text), StandardCharsets.UTF_8);
+                return true;
             }
             String head = "\n  items:\n    rewards:\n";
             int start = text.indexOf(head);
-            int end = text.indexOf("\n  donate:\n", Math.max(0, start));
-            if (end < 0) {
-                end = text.indexOf("\nmigrations:", Math.max(0, start));
+            int end = -1;
+            if (start >= 0) {
+                // the item rewards end where the next case (2 spaces) or the next top-level key begins
+                java.util.regex.Matcher next = java.util.regex.Pattern.compile("\\n(  [a-z_]+:|[a-z_-]+:)")
+                        .matcher(text);
+                if (next.find(start + head.length())) {
+                    end = next.start();
+                }
             }
             if (start < 0 || end < 0) {
                 return false;
             }
             Files.copy(file.toPath(), new File(file.getParentFile(), "config-before-artifacts.yml").toPath(),
                     StandardCopyOption.REPLACE_EXISTING);
-            String patched = text.substring(0, start) + head + ITEMS_BLOCK + text.substring(end);
+            boolean commands = casesVersion != null && (casesVersion.startsWith("1.0") || casesVersion.startsWith("1.1")
+                    || casesVersion.startsWith("1.2") || casesVersion.startsWith("1.3"));
+            String patched = text.substring(0, start) + head + (commands ? ITEMS_BLOCK_COMMANDS : ITEMS_BLOCK)
+                    + text.substring(end);
+            patched = withFlags(patched);
             // NEXORA_Cases swaps the item rewards for its built-in (old) list when this number is below 2
             if (patched.matches("(?s).*(^|\\n)artifacts-catalog-version:.*")) {
                 patched = patched.replaceFirst("(?m)^artifacts-catalog-version:.*$", "artifacts-catalog-version: 3");
@@ -119,6 +168,15 @@ final class CasesBridge {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** migrations.items-key / items-potions = true */
+    private static String withFlags(String text) {
+        text = text.replaceAll("(?m)^\\s*items-potions:.*\\n", "").replaceAll("(?m)^\\s*items-key:.*\\n", "");
+        if (text.matches("(?s).*(^|\\n)migrations:.*")) {
+            return text.replaceFirst("(?m)^migrations:[ \\t]*\\n?", "migrations:\n  items-key: true\n  items-potions: true\n");
+        }
+        return (text.endsWith("\n") ? text : text + "\n") + "migrations:\n  items-key: true\n  items-potions: true\n";
     }
 
     private CasesBridge() {

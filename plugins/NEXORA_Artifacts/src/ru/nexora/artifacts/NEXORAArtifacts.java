@@ -67,7 +67,12 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         getServer().getPluginManager().registerEvents(this, (Plugin) this);
         int interval = Math.max(5, getConfig().getInt("effect-interval-ticks", 10));
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, this::tick, interval);
-        if (CasesBridge.patchConfig(getDataFolder().getParentFile())) {
+        String casesVersion = null;
+        Plugin casesPlugin = getServer().getPluginManager().getPlugin("NEXORA_Cases");
+        if (casesPlugin != null && casesPlugin.getDescription() != null) {
+            casesVersion = casesPlugin.getDescription().getVersion();
+        }
+        if (CasesBridge.patchConfig(getDataFolder().getParentFile(), casesVersion)) {
             getLogger().info("Кейс донат-предметов (NEXORA_Cases) переписан на предметы NEXORA_Artifacts. "
                     + "Старый файл: config-before-artifacts.yml. Если Cases уже загрузился, перезапусти сервер.");
         }
