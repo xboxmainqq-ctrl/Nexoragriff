@@ -13,16 +13,23 @@ public record NexoraCustomItemStack(NexoraItemDefinition definition, int amount)
         }
     }
 
-    /** Returns the vanilla base stack used by the current platform adapter. */
+    /** Converts to a portable item descriptor while retaining NEXORA identity metadata. */
     public NexoraItem asBaseItem() {
         return new NexoraItem(
                 definition.baseItem().id(),
                 definition.baseItem().data(),
-                amount
+                amount,
+                definition.id(),
+                definition.displayName(),
+                definition.lore()
         );
     }
 
     public String id() {
         return definition.id();
+    }
+
+    public NexoraCustomItemStack withAmount(int newAmount) {
+        return new NexoraCustomItemStack(definition, newAmount);
     }
 }
