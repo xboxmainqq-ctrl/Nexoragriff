@@ -38,4 +38,9 @@ final class NukkitPlayerAdapter implements NexoraPlayer {
     public void sendMessage(String message) {
         handle.sendMessage(message);
     }
+
+    @Override
+    public NexoraInventory getInventory() {
+        return new NukkitInventoryAdapter(handle.getInventory());
+    }
 }
