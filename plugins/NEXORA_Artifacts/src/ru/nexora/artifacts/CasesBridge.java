@@ -107,8 +107,14 @@ final class CasesBridge {
             }
             Files.copy(file.toPath(), new File(file.getParentFile(), "config-before-artifacts.yml").toPath(),
                     StandardCopyOption.REPLACE_EXISTING);
-            Files.writeString(file.toPath(), text.substring(0, start) + head + ITEMS_BLOCK + text.substring(end),
-                    StandardCharsets.UTF_8);
+            String patched = text.substring(0, start) + head + ITEMS_BLOCK + text.substring(end);
+            // NEXORA_Cases swaps the item rewards for its built-in (old) list when this number is below 2
+            if (patched.matches("(?s).*(^|\\n)artifacts-catalog-version:.*")) {
+                patched = patched.replaceFirst("(?m)^artifacts-catalog-version:.*$", "artifacts-catalog-version: 3");
+            } else {
+                patched = "artifacts-catalog-version: 3\n" + patched;
+            }
+            Files.writeString(file.toPath(), patched, StandardCharsets.UTF_8);
             return true;
         } catch (Exception e) {
             return false;
