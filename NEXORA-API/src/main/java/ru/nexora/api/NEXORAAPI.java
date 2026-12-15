@@ -16,12 +16,9 @@ import ru.nexora.api.placeholder.DefaultPlaceholderService;
 import ru.nexora.api.placeholder.PlaceholderService;
 import ru.nexora.api.service.ServiceManager;
 
-/**
- * Main entry point for the NEXORA API plugin.
- */
+/** Main entry point for the NEXORA API plugin. */
 public final class NEXORAAPI extends PluginBase {
-
-    public static final String API_VERSION = "2.4.0";
+    public static final String API_VERSION = "2.5.0";
 
     private static NEXORAAPI instance;
     private ModuleManager moduleManager;
@@ -34,17 +31,18 @@ public final class NEXORAAPI extends PluginBase {
     @Override
     public void onEnable() {
         instance = this;
-        this.serviceManager = new ServiceManager();
-        this.moduleManager = new ModuleManager(this);
-        this.eventBus = new NEXORAEventBus(getLogger());
-        this.eventBridge = new NukkitEventBridge(this, eventBus);
-        this.menuService = new NukkitMenuService(this);
-        this.itemRegistry = new DefaultNexoraItemRegistry();
-        this.serviceManager.register(PlaceholderService.class, new DefaultPlaceholderService());
-        this.serviceManager.register(NexoraPlatform.class, new NukkitPlatformService(getServer()));
-        this.serviceManager.register(NexoraWorldService.class, new NukkitWorldService(getServer()));
-        this.serviceManager.register(NexoraMenuService.class, menuService);
-        this.serviceManager.register(NexoraItemRegistry.class, itemRegistry);
+        serviceManager = new ServiceManager();
+        moduleManager = new ModuleManager(this);
+        eventBus = new NEXORAEventBus(getLogger());
+        itemRegistry = new DefaultNexoraItemRegistry();
+        eventBridge = new NukkitEventBridge(this, eventBus, itemRegistry);
+        menuService = new NukkitMenuService(this);
+
+        serviceManager.register(PlaceholderService.class, new DefaultPlaceholderService());
+        serviceManager.register(NexoraPlatform.class, new NukkitPlatformService(getServer()));
+        serviceManager.register(NexoraWorldService.class, new NukkitWorldService(getServer()));
+        serviceManager.register(NexoraMenuService.class, menuService);
+        serviceManager.register(NexoraItemRegistry.class, itemRegistry);
 
         getLogger().info("NEXORA API v" + API_VERSION + " enabled.");
         getLogger().info("Service registry initialized.");
@@ -56,6 +54,7 @@ public final class NEXORAAPI extends PluginBase {
         getLogger().info("NEXORA world service initialized.");
         getLogger().info("NEXORA virtual menu service initialized.");
         getLogger().info("NEXORA custom item registry initialized.");
+        getLogger().info("NEXORA custom item use events initialized.");
     }
 
     @Override
@@ -64,43 +63,21 @@ public final class NEXORAAPI extends PluginBase {
             menuService.shutdown();
             menuService = null;
         }
-
-        if (moduleManager != null) {
-            moduleManager.disableAll();
-        }
-
+        if (moduleManager != null) moduleManager.disableAll();
         if (eventBridge != null) {
             eventBridge.unregister();
             eventBridge = null;
         }
-
-        if (eventBus != null) {
-            eventBus.unregisterAll();
-        }
-
-        if (serviceManager != null) {
-            serviceManager.clear();
-        }
-
+        if (eventBus != null) eventBus.unregisterAll();
+        if (serviceManager != null) serviceManager.clear();
         getLogger().info("NEXORA API disabled.");
         instance = null;
     }
 
-    public static NEXORAAPI getInstance() {
-        return instance;
-    }
-
-    public ModuleManager getModuleManager() {
-        return moduleManager;
-    }
-
-    public ServiceManager getServiceManager() {
-        return serviceManager;
-    }
-
-    public NEXORAEventBus getEventBus() {
-        return eventBus;
-    }
+    public static NEXORAAPI getInstance() { return instance; }
+    public ModuleManager getModuleManager() { return moduleManager; }
+    public ServiceManager getServiceManager() { return serviceManager; }
+    public NEXORAEventBus getEventBus() { return eventBus; }
 
     /** Returns the platform facade; feature plugins should use it instead of Nukkit APIs. */
     public NexoraPlatform getPlatform() {
