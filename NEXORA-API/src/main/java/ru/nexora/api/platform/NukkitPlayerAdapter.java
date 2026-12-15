@@ -14,6 +14,10 @@ final class NukkitPlayerAdapter implements NexoraPlayer {
         this.handle = handle;
     }
 
+    Player getHandle() {
+        return handle;
+    }
+
     @Override
     public UUID getUniqueId() {
         return handle.getUniqueId();
