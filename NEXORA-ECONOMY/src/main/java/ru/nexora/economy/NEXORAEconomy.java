@@ -102,7 +102,7 @@ public final class NEXORAEconomy extends PluginBase implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        migration.thenCompose(ignored -> economy.initializeAccount(
+        migration.handle((ignored, migrationError) -> null).thenCompose(ignored -> economy.initializeAccount(
                         player.getUniqueId(),
                         BigDecimal.valueOf(Math.max(0L, getConfig().getLong("economy.start-balance", 100L)))))
                 .thenCompose(created -> profiles.loadOrCreate(player.getUniqueId(), player.getName()))
