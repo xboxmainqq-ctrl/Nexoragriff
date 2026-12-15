@@ -7,11 +7,13 @@ on:
     paths:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
+      - "NEXORA-TEST/**"
       - ".github/workflows/nexora-api-build.yml"
   pull_request:
     paths:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
+      - "NEXORA-TEST/**"
       - ".github/workflows/nexora-api-build.yml"
 
 jobs:
@@ -33,11 +35,15 @@ jobs:
       - name: Build NEXORA DATA
         working-directory: NEXORA-DATA
         run: gradle --no-daemon clean build
+      - name: Build NEXORA TEST
+        working-directory: NEXORA-TEST
+        run: gradle --no-daemon clean build
       - name: Upload plugin JARs
         uses: actions/upload-artifact@v4
         with:
-          name: nexora-api-and-data
+          name: nexora-test-bundle
           path: |
             NEXORA-API/build/libs/NEXORA_API-2.5.0.jar
             NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
+            NEXORA-TEST/build/libs/NEXORA_TEST-1.0.0.jar
           if-no-files-found: error
