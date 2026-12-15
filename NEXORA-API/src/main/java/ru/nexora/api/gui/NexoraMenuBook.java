@@ -62,7 +62,7 @@ public final class NexoraMenuBook {
                 page.setButton(nextSlot, NexoraMenuButton.builder(new NexoraItem(262, 0, 1))
                     .name("§aВперёд →")
                     .lore("§7Следующая страница")
-                    .onClick(click -> open(click.menuService(), click.player(), targetPage))
+                    .onClick(click -> click.menuService().open(click.player(), pages.get(targetPage)))
                     .build());
             }
             pages.add(page);
@@ -95,10 +95,4 @@ public final class NexoraMenuBook {
         return service.open(player, getPage(pageIndex));
     }
 
-    // Callback helper is intentionally resolved through the service attached to the click.
-    private static boolean open(NexoraMenuService service, NexoraPlayer player, int pageIndex) {
-        return service != null && service.open(player, CURRENT_BOOK.get().getPage(pageIndex));
-    }
-
-    private static final ThreadLocal<NexoraMenuBook> CURRENT_BOOK = new ThreadLocal<>();
 }
