@@ -9,6 +9,10 @@ import java.util.UUID;
 /** Opens and manages virtual chest menus without exposing native inventory classes. */
 public interface NexoraMenuService extends NexoraService {
     boolean open(NexoraPlayer player, NexoraMenu menu);
-    boolean close(NexoraPlayer player);\n    /** Re-renders the currently open menu after its definition has changed. */\n    boolean refresh(NexoraPlayer player);
+    boolean close(NexoraPlayer player);
+
+    /** Re-renders the currently open menu after its definition has changed. */
+    boolean refresh(NexoraPlayer player);
+
     Optional<NexoraMenu> getOpenMenu(UUID playerId);
 }
