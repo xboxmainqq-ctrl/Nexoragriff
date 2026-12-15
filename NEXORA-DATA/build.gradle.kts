@@ -14,7 +14,9 @@ repositories {
 dependencies {
     // Build NEXORA_API first; the server supplies Nukkit at runtime.
     compileOnly(files("../NEXORA-API/build/libs/NEXORA_API-1.6.0.jar"))
-    compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT")
+    compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT") {
+        isTransitive = false
+    }
 
     // Embedded into the plugin JAR so no external JDBC driver installation is needed.
     implementation("org.xerial:sqlite-jdbc:3.49.1.0")
