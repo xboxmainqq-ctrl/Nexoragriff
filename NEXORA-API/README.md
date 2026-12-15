@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-1.5.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-1.6.0.jar`.
 
 ## Current foundation
 
@@ -28,6 +28,7 @@ The plugin JAR is created at `build/libs/NEXORA_API-1.5.0.jar`.
 - Shared placeholder context, resolver and service contracts.
 - Decimal-safe economy ledger model and atomic transaction service contract.
 - Rank definitions, timed player assignments and permission service contract.
+- `saveRank` and `deleteRank` operations for persistent rank definitions.
 - Scheduler, typed configuration and player notification service contracts.
 
 ## Using the service registry
@@ -234,10 +235,23 @@ ranks.hasPermission(playerUuid, "nexora.fly").thenAccept(allowed -> {
 ranks.setPlayerRank(playerUuid, "vip", adminUuid, null); // permanent assignment
 ```
 
-The provider owns rank persistence, expiry processing, parent-rank inheritance and wildcard permission semantics. It should reject unknown parent ranks and prevent inheritance cycles. `expiresAt == null` means the assignment is permanent. The service is a contract until a rank provider plugin is implemented and registered.
+The provider owns rank persistence, expiry processing, parent-rank inheritance and wildcard permission semantics. It should reject unknown parent ranks and prevent inheritance cycles. `expiresAt == null` means the assignment is permanent. The API defines the contract; the separate `NEXORA_DATA` plugin provides the SQLite implementation.
+
+## NEXORA_DATA SQLite provider
+
+The separate `NEXORA_DATA` plugin implements `PlayerProfileService`, `EconomyService` and `RankService` using SQLite. It registers those services automatically when it starts. Its database file is stored in the plugin's data folder. JDBC work runs on a dedicated single-thread executor; callers receive `CompletionStage` results and should not block the server thread waiting for them.
+
+Install both `NEXORA_API` and `NEXORA_DATA`; the data plugin declares a dependency on the API. Build the API first, then build `NEXORA_DATA` so its compile-only API JAR is available:
+
+```bash
+cd NEXORA-API && gradle clean build
+cd ../NEXORA-DATA && gradle clean build
+```
+
+The SQLite JDBC driver is embedded in the `NEXORA_DATA` JAR. Back up the `plugins/NEXORA_DATA/data.db` file before server migrations or manual database changes.
 
 ## Next steps
 
-1. Verify the exact Nukkit-MOT artifact/version used by the hosted server and run a clean build.
-2. Implement provider plugins for economy, ranks, sessions, scheduler, configuration and notifications.
+1. Run the CI build and verify both artifacts against the exact hosted Nukkit-MOT version.
+2. Add session tracking and provider implementations for scheduler, configuration and notifications.
 3. Build HUD, TAB, shop and gameplay systems on top of these shared services.
