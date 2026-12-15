@@ -5,6 +5,8 @@ import ru.nexora.api.event.NEXORAEventBus;
 import ru.nexora.api.module.ModuleManager;
 import ru.nexora.api.platform.NexoraPlatform;
 import ru.nexora.api.platform.NukkitPlatformService;
+import ru.nexora.api.platform.NexoraWorldService;
+import ru.nexora.api.platform.NukkitWorldService;
 import ru.nexora.api.placeholder.DefaultPlaceholderService;
 import ru.nexora.api.placeholder.PlaceholderService;
 import ru.nexora.api.service.ServiceManager;
@@ -29,6 +31,7 @@ public final class NEXORAAPI extends PluginBase {
         this.eventBus = new NEXORAEventBus(getLogger());
         this.serviceManager.register(PlaceholderService.class, new DefaultPlaceholderService());
         this.serviceManager.register(NexoraPlatform.class, new NukkitPlatformService(getServer()));
+        this.serviceManager.register(NexoraWorldService.class, new NukkitWorldService(getServer()));
 
         getLogger().info("NEXORA API v" + API_VERSION + " enabled.");
         getLogger().info("Service registry initialized.");
@@ -36,6 +39,7 @@ public final class NEXORAAPI extends PluginBase {
         getLogger().info("Event bus initialized.");
         getLogger().info("Placeholder service initialized.");
         getLogger().info("NEXORA platform facade initialized.");
+        getLogger().info("NEXORA world service initialized.");
     }
 
     @Override
@@ -75,5 +79,10 @@ public final class NEXORAAPI extends PluginBase {
     /** Returns the platform facade; feature plugins should use it instead of Nukkit APIs. */
     public NexoraPlatform getPlatform() {
         return serviceManager.require(NexoraPlatform.class);
+    }
+
+    /** Returns the platform-neutral loaded-world service. */
+    public NexoraWorldService getWorlds() {
+        return serviceManager.require(NexoraWorldService.class);
     }
 }
