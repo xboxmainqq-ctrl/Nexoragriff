@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-2.3.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-2.4.0.jar`.
 
 ## Current foundation
 
@@ -419,7 +419,7 @@ NexoraMenuTemplates.fillEmptySlots(menu, backgroundButton);
 The Nukkit-MOT provider plays the Bedrock-compatible `random.click` sound when a configured menu button is activated. Menu refresh updates the virtual inventory in place; it does not close and reopen the window. All GUI operations and callbacks must run on the server thread. These are server-side GUI conveniences: the actual window visuals and available client interactions remain bounded by the Bedrock protocol and client.
 
 
-## NEXORA custom item registry (2.3)
+## NEXORA custom item registry (2.4)
 
 NEXORA_API now provides a shared, thread-safe registry for namespaced custom item definitions. A definition contains a stable ID, a vanilla Bedrock base item, display name, lore and maximum stack size:
 
@@ -442,4 +442,25 @@ NexoraCustomItemStack stack =
 
 Replace `amethystShardId` with the numeric item ID supported by the exact Nukkit-MOT build in use. Definitions are registered once; duplicate namespaced IDs are rejected. The registry is in-memory and is cleared when the API plugin is unloaded.
 
-**Important Bedrock limitation:** this first registry layer does not create a new native Bedrock item ID or automatically render custom names/lore in a player's inventory. `NexoraCustomItemStack` currently exposes the vanilla base stack through `asBaseItem()`. The custom identity and presentation are retained in the NEXORA definition/stack model; the next adapter stage will connect that model to item metadata, persistence and interaction handling. A genuinely new client-side icon/model still requires a compatible resource pack and client-supported item mapping.
+Convert the logical stack into a portable inventory descriptor:
+
+```java
+NexoraCustomItemStack crystalStack = api.getItems()
+    .createStack("nexora:ancient_crystal", 4);
+
+NexoraPlayer nexoraPlayer = api.getPlatform()
+    .getPlayer(playerUuid).orElseThrow();
+
+nexoraPlayer.getInventory().setItem(0, crystalStack.asBaseItem());
+
+// Read the item back. The Nukkit adapter restores the NEXORA ID from item NBT.
+NexoraItem found = nexoraPlayer.getInventory().getItem(0);
+if ("nexora:ancient_crystal".equals(found.customId())) {
+    api.getItems().find(found.customId()).ifPresent(definition ->
+        nexoraPlayer.sendMessage("You have " + definition.displayName()));
+}
+```
+
+The Nukkit inventory adapter stores the namespaced identity in the item's `nexora:item_id` NBT string and applies the configured custom name and lore. Existing three-argument `new NexoraItem(id, data, amount)` calls remain source-compatible. The custom ID is metadata, not cryptographic protection: plugins should still validate item ownership and permissions before granting valuable effects.
+
+**Important Bedrock limitation:** the registry does not allocate a new native Bedrock item ID. A genuinely new client-side icon/model still requires a compatible resource pack and client-supported item mapping.
