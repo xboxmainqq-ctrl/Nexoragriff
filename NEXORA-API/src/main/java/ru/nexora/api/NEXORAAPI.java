@@ -10,7 +10,7 @@ import ru.nexora.api.service.ServiceManager;
  */
 public final class NEXORAAPI extends PluginBase {
 
-    public static final String API_VERSION = "1.1.0";
+    public static final String API_VERSION = "1.2.0";
 
     private static NEXORAAPI instance;
     private ModuleManager moduleManager;
