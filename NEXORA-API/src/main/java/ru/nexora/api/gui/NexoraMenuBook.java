@@ -48,7 +48,7 @@ public final class NexoraMenuBook {
                 page.setButton(previousSlot, NexoraMenuButton.builder(new NexoraItem(262, 0, 1))
                     .name("§e← Назад")
                     .lore("§7Предыдущая страница")
-                    .onClick(click -> open(click.menuService(), click.player(), targetPage))
+                    .onClick(click -> click.menuService().open(click.player(), pages.get(targetPage)))
                     .build());
             }
 
