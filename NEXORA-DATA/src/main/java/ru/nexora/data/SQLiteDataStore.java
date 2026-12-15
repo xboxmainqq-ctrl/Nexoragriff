@@ -50,7 +50,17 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
 
     SQLiteDataStore(String jdbcUrl) throws SQLException {
         this.connection = DriverManager.getConnection(jdbcUrl);
-        initializeSchema();
+        try {
+            initializeSchema();
+        } catch (SQLException exception) {
+            try {
+                connection.close();
+            } catch (SQLException closeException) {
+                exception.addSuppressed(closeException);
+            }
+            databaseExecutor.shutdownNow();
+            throw exception;
+        }
     }
 
     private void initializeSchema() throws SQLException {
