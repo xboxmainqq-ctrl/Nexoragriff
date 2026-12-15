@@ -282,3 +282,23 @@ Available facade types:
 - `NexoraPlayer` — UUID, name, online state, permission checks and messaging.
 
 The facade is an adapter over Nukkit-MOT, not a replacement game engine. Plugins that need features not yet covered by the facade must use a dedicated NEXORA adapter/service rather than spreading Nukkit dependencies through feature code. Existing API services remain available for compatibility.
+
+
+## Worlds, locations and blocks (2.0)
+
+NEXORA_API registers a platform-neutral `NexoraWorldService` at startup. Feature plugins can find loaded worlds and read or set blocks without importing Nukkit `Level` or `Block` classes:
+
+```java
+NexoraWorldService worlds = NEXORAAPI.getInstance().getWorlds();
+worlds.getWorld("nex").ifPresent(world -> {
+    NexoraBlock block = world.getBlockAt(100, 64, 100);
+    getLogger().info("Block: " + block.name());
+
+    // Numeric block ID and data are used as the portable initial block descriptor.
+    world.setBlockAt(100, 65, 100, 1, 0);
+});
+```
+
+`NexoraLocation` stores a world name and precise coordinates, with floor-based block coordinate helpers. `NexoraBlock` is an immutable read-only snapshot. World block operations must be called on the server thread; do not call them from database/async worker threads.
+
+The Nukkit-MOT adapter remains internal to NEXORA_API. The public world contracts are independent of Nukkit types. Block ID/data are a compatibility bridge for now; a later registry will add namespaced block identifiers and richer block-state support.
