@@ -185,7 +185,7 @@ The API defines the contract; the provider is responsible for tracking Nukkit jo
 
 ## Placeholders
 
-The placeholder service is shared by TAB, HUD, menus and chat/message plugins. Resolver names omit percent signs:
+The placeholder service is built into NEXORA_API and is registered automatically during startup, so feature plugins can retrieve it immediately. It is shared by TAB, HUD, menus and chat/message plugins. Resolver names omit percent signs:
 
 ```java
 PlaceholderService placeholders = NEXORAAPI.getInstance()
