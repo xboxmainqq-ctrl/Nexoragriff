@@ -428,7 +428,7 @@ NEXORAAPI api = NEXORAAPI.getInstance();
 
 NexoraItemDefinition crystal = new NexoraItemDefinition(
     "nexora:ancient_crystal",
-    new NexoraItem( amethystShardId, 0, 1 ),
+    new NexoraItem(264, 0, 1) // diamond as the current client-side visual,
     "§dДревний кристалл",
     List.of("§7Редкий предмет NEXORA", "§8Можно использовать в квестах"),
     16
