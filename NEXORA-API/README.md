@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-1.3.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-1.4.0.jar`.
 
 ## Current foundation
 
@@ -24,7 +24,8 @@ The plugin JAR is created at `build/libs/NEXORA_API-1.3.0.jar`.
 - Module registration, lookup, enable/disable, unregister and reverse-order shutdown lifecycle.
 - Thread-safe service registry for sharing feature APIs between plugins.
 - Typed synchronous event bus with priorities, cancellable events and removable subscriptions.
-- Immutable player profile model and asynchronous profile persistence contract.
+- Immutable player profile and live-session models with service contracts.
+- Shared placeholder context, resolver and service contracts.
 - Scheduler, typed configuration and player notification service contracts.
 
 ## Using the service registry
@@ -167,8 +168,38 @@ int updateTicks = config.getInt("hud.update-ticks", 20);
 
 The provider owns the backing format and persistence. Call `save()` after changes and `reload()` to refresh values from storage.
 
+## Player sessions
+
+`PlayerSession` is an immutable snapshot for one connection. Its `sessionId` distinguishes reconnects, while `playerId` identifies the persistent player. A session provider can register `PlayerSessionService` so TAB, HUD and gameplay plugins share the same online-session view.
+
+```java
+PlayerSessionService sessions = NEXORAAPI.getInstance()
+    .getServiceManager().require(PlayerSessionService.class);
+
+sessions.findByPlayerId(playerUuid).ifPresent(session -> {
+    long onlineMillis = session.getDurationMillis(java.time.Instant.now());
+});
+```
+
+The API defines the contract; the provider is responsible for tracking Nukkit join/quit events and returning immutable snapshots.
+
+## Placeholders
+
+The placeholder service is shared by TAB, HUD, menus and chat/message plugins. Resolver names omit percent signs:
+
+```java
+PlaceholderService placeholders = NEXORAAPI.getInstance()
+    .getServiceManager().require(PlaceholderService.class);
+
+placeholders.register("server_name", context -> "NEXORA");
+String rendered = placeholders.apply(
+    "Welcome %player_name% to %server_name%!", context);
+```
+
+A resolver can use `PlaceholderContext` to read the optional player identity and immutable custom values. Registering a duplicate name should fail rather than silently replace another plugin's resolver; use `unregister` before replacing a resolver.
+
 ## Next steps
 
 1. Verify the exact Nukkit-MOT artifact/version used by the hosted server and run a clean build.
-2. Implement and test provider plugins for scheduler, configuration and notifications.
-3. Build HUD and UI modules on top of these stable contracts.
+2. Implement provider plugins for sessions, placeholders, scheduler, configuration and notifications.
+3. Build HUD, TAB and UI modules on top of these shared services.
