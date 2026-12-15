@@ -30,7 +30,6 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 import ru.nexora.survival.ClanModule;
-import ru.nexora.survival.EconomyModule;
 import ru.nexora.survival.GearModule;
 import ru.nexora.survival.ModerationModule;
 import ru.nexora.survival.RankBridge;
@@ -43,7 +42,7 @@ public final class NEXORASurvival
 extends PluginBase {
     static final String PREFIX = "\u00a76\u2726 NEXORA \u00a78\u00bb ";
     private static final long MAX_AMOUNT = 1000000000L;
-    private EconomyModule economy;
+    private EconomyBridge economy;
     private TeleportModule teleports;
     private SocialModule social;
     private GearModule gear;
@@ -64,7 +63,7 @@ extends PluginBase {
         // Preserve the configured high enchantment levels in donor kits on Nukkit-MOT.
         this.getServer().forcedSafetyEnchant = false;
         this.rankBridge = new RankBridge(this);
-        this.economy = new EconomyModule(this);
+        this.economy = new EconomyBridge(this);
         this.teleports = new TeleportModule(this);
         this.social = new SocialModule(this);
         this.gear = new GearModule(this);
@@ -74,7 +73,7 @@ extends PluginBase {
         this.moderation = new ModerationModule(this);
         this.utilities = new UtilityModule(this);
         this.rankBridge.migrateLegacy();
-        for (Listener listener : new Listener[]{this.economy, this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
+        for (Listener listener : new Listener[]{this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
         }
         this.getServer().getScheduler().scheduleRepeatingTask((Plugin)this, this::flushAll, 1200);
@@ -109,9 +108,6 @@ extends PluginBase {
     }
 
     private void flushAll() {
-        if (this.economy != null) {
-            this.economy.flush();
-        }
         if (this.teleports != null) {
             this.teleports.flush();
         }
@@ -131,7 +127,7 @@ extends PluginBase {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        return this.economy.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.teleports.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
     /** Public bridge used by NEXORA_Menus after the player selects the shop chest button. */
@@ -149,7 +145,7 @@ extends PluginBase {
         this.economy.deposit(id, amount);
     }
 
-    EconomyModule economy() {
+    EconomyBridge economy() {
         return this.economy;
     }
 
