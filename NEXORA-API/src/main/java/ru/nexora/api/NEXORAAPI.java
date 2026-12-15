@@ -1,6 +1,7 @@
 package ru.nexora.api;
 
 import cn.nukkit.plugin.PluginBase;
+import ru.nexora.api.event.NEXORAEventBus;
 import ru.nexora.api.module.ModuleManager;
 import ru.nexora.api.service.ServiceManager;
 
@@ -9,27 +10,34 @@ import ru.nexora.api.service.ServiceManager;
  */
 public final class NEXORAAPI extends PluginBase {
 
-    public static final String API_VERSION = "1.0.0";
+    public static final String API_VERSION = "1.1.0";
 
     private static NEXORAAPI instance;
     private ModuleManager moduleManager;
     private ServiceManager serviceManager;
+    private NEXORAEventBus eventBus;
 
     @Override
     public void onEnable() {
         instance = this;
         this.serviceManager = new ServiceManager();
         this.moduleManager = new ModuleManager(this);
+        this.eventBus = new NEXORAEventBus(getLogger());
 
         getLogger().info("NEXORA API v" + API_VERSION + " enabled.");
         getLogger().info("Service registry initialized.");
         getLogger().info("Module system initialized.");
+        getLogger().info("Event bus initialized.");
     }
 
     @Override
     public void onDisable() {
         if (moduleManager != null) {
             moduleManager.disableAll();
+        }
+
+        if (eventBus != null) {
+            eventBus.unregisterAll();
         }
 
         if (serviceManager != null) {
@@ -50,5 +58,9 @@ public final class NEXORAAPI extends PluginBase {
 
     public ServiceManager getServiceManager() {
         return serviceManager;
+    }
+
+    public NEXORAEventBus getEventBus() {
+        return eventBus;
     }
 }
