@@ -1,0 +1,25 @@
+name: NEXORA_ECONOMY
+main: ru.nexora.economy.NEXORAEconomy
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+depend: [NEXORA_API, NEXORA_DATA]
+description: Central economy commands and legacy balance migration through NEXORA_API
+commands:
+  balance:
+    description: Show your balance
+    usage: "/balance [player]"
+    aliases: ["bal", "money"]
+  pay:
+    description: Transfer coins to another player
+    usage: "/pay <player> <amount>"
+  baltop:
+    description: Show the richest players
+    usage: "/baltop"
+  eco:
+    description: Manage player balances
+    usage: "/eco <give|take|set> <player> <amount>"
+permissions:
+  nexora.economy.admin:
+    description: Manage player balances
+    default: op
