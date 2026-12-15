@@ -302,3 +302,19 @@ worlds.getWorld("nex").ifPresent(world -> {
 `NexoraLocation` stores a world name and precise coordinates, with floor-based block coordinate helpers. `NexoraBlock` is an immutable read-only snapshot. World block operations must be called on the server thread; do not call them from database/async worker threads.
 
 The Nukkit-MOT adapter remains internal to NEXORA_API. The public world contracts are independent of Nukkit types. Block ID/data are a compatibility bridge for now; a later registry will add namespaced block identifiers and richer block-state support.
+
+
+## Player inventories and item stacks (2.0)
+
+The player facade exposes a portable inventory view and immutable item descriptors. Inventory access is a live server operation and must be performed on the server thread:
+
+```java
+NexoraPlayer player = NEXORAAPI.getInstance().getPlatform()
+    .getPlayer(playerUuid).orElseThrow();
+NexoraInventory inventory = player.getInventory();
+
+NexoraItem firstSlot = inventory.getItem(0);
+inventory.setItem(0, new NexoraItem(264, 0, 3)); // three diamonds
+```
+
+The initial item descriptor uses numeric item ID, data and amount for compatibility with the current Nukkit-MOT item registry. A future registry layer will add namespaced identifiers and richer item metadata/NBT support.
