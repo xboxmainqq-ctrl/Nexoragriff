@@ -2,6 +2,7 @@ package ru.nexora.api;
 
 import cn.nukkit.plugin.PluginBase;
 import ru.nexora.api.event.NEXORAEventBus;
+import ru.nexora.api.event.platform.NukkitEventBridge;
 import ru.nexora.api.module.ModuleManager;
 import ru.nexora.api.platform.NexoraPlatform;
 import ru.nexora.api.platform.NukkitPlatformService;
@@ -22,6 +23,7 @@ public final class NEXORAAPI extends PluginBase {
     private ModuleManager moduleManager;
     private ServiceManager serviceManager;
     private NEXORAEventBus eventBus;
+    private NukkitEventBridge eventBridge;
 
     @Override
     public void onEnable() {
@@ -29,6 +31,7 @@ public final class NEXORAAPI extends PluginBase {
         this.serviceManager = new ServiceManager();
         this.moduleManager = new ModuleManager(this);
         this.eventBus = new NEXORAEventBus(getLogger());
+        this.eventBridge = new NukkitEventBridge(this, eventBus);
         this.serviceManager.register(PlaceholderService.class, new DefaultPlaceholderService());
         this.serviceManager.register(NexoraPlatform.class, new NukkitPlatformService(getServer()));
         this.serviceManager.register(NexoraWorldService.class, new NukkitWorldService(getServer()));
@@ -37,6 +40,7 @@ public final class NEXORAAPI extends PluginBase {
         getLogger().info("Service registry initialized.");
         getLogger().info("Module system initialized.");
         getLogger().info("Event bus initialized.");
+        getLogger().info("Nukkit-to-NEXORA event bridge initialized.");
         getLogger().info("Placeholder service initialized.");
         getLogger().info("NEXORA platform facade initialized.");
         getLogger().info("NEXORA world service initialized.");
@@ -46,6 +50,11 @@ public final class NEXORAAPI extends PluginBase {
     public void onDisable() {
         if (moduleManager != null) {
             moduleManager.disableAll();
+        }
+
+        if (eventBridge != null) {
+            eventBridge.unregister();
+            eventBridge = null;
         }
 
         if (eventBus != null) {
