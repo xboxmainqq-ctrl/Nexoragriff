@@ -3,6 +3,8 @@ package ru.nexora.api;
 import cn.nukkit.plugin.PluginBase;
 import ru.nexora.api.event.NEXORAEventBus;
 import ru.nexora.api.module.ModuleManager;
+import ru.nexora.api.platform.NexoraPlatform;
+import ru.nexora.api.platform.NukkitPlatformService;
 import ru.nexora.api.placeholder.DefaultPlaceholderService;
 import ru.nexora.api.placeholder.PlaceholderService;
 import ru.nexora.api.service.ServiceManager;
@@ -12,7 +14,7 @@ import ru.nexora.api.service.ServiceManager;
  */
 public final class NEXORAAPI extends PluginBase {
 
-    public static final String API_VERSION = "1.6.0";
+    public static final String API_VERSION = "2.0.0";
 
     private static NEXORAAPI instance;
     private ModuleManager moduleManager;
@@ -26,12 +28,14 @@ public final class NEXORAAPI extends PluginBase {
         this.moduleManager = new ModuleManager(this);
         this.eventBus = new NEXORAEventBus(getLogger());
         this.serviceManager.register(PlaceholderService.class, new DefaultPlaceholderService());
+        this.serviceManager.register(NexoraPlatform.class, new NukkitPlatformService(getServer()));
 
         getLogger().info("NEXORA API v" + API_VERSION + " enabled.");
         getLogger().info("Service registry initialized.");
         getLogger().info("Module system initialized.");
         getLogger().info("Event bus initialized.");
         getLogger().info("Placeholder service initialized.");
+        getLogger().info("NEXORA platform facade initialized.");
     }
 
     @Override
