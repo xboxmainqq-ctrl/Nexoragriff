@@ -9,7 +9,6 @@ import ru.nexora.api.service.ServiceManager;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 
 /**
  * SQLite persistence provider for NEXORA_API.
@@ -31,9 +30,19 @@ public final class NEXORAData extends PluginBase {
         }
 
         try {
-            Path dataDirectory = getDataFolder().toPath();
+            Path dataDirectory = getDataFolder().toPath().toAbsolutePath().normalize();
             Files.createDirectories(dataDirectory);
-            Path databaseFile = dataDirectory.resolve("data.db");
+            saveDefaultConfig();
+            String configuredFile = getConfig().getString("database.file", "data.db");
+            Path relativeFile = Path.of(configuredFile).normalize();
+            if (relativeFile.isAbsolute() || relativeFile.startsWith("..")) {
+                throw new IllegalArgumentException("database.file must stay inside the NEXORA_DATA folder");
+            }
+            Path databaseFile = dataDirectory.resolve(relativeFile).normalize();
+            if (!databaseFile.startsWith(dataDirectory)) {
+                throw new IllegalArgumentException("database.file must stay inside the NEXORA_DATA folder");
+            }
+            Files.createDirectories(databaseFile.getParent());
             store = new SQLiteDataStore("jdbc:sqlite:" + databaseFile.toAbsolutePath());
         } catch (Exception exception) {
             getLogger().error("Could not initialize the NEXORA_DATA SQLite database.", exception);
