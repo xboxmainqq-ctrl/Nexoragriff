@@ -3,11 +3,13 @@ on:
   push:
     branches: [fix/adminpanel-rank-access-20261216]
     paths:
+      - "NEXORA-API/**"
       - "plugins/NEXORA_AdminRanks/**"
       - "plugins/NEXORA_Donate/**"
       - ".github/workflows/build-nexora-rank-access.yml"
   pull_request:
     paths:
+      - "NEXORA-API/**"
       - "plugins/NEXORA_AdminRanks/**"
       - "plugins/NEXORA_Donate/**"
       - ".github/workflows/build-nexora-rank-access.yml"
@@ -26,7 +28,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build NEXORA API dependency
+        working-directory: NEXORA-API
+        run: gradle --no-daemon clean build
       - name: Build NEXORA_AdminRanks
         working-directory: plugins/NEXORA_AdminRanks
         run: mvn --batch-mode --no-transfer-progress clean package
