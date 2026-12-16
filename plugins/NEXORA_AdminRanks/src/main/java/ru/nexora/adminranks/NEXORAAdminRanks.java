@@ -10,15 +10,24 @@ import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
+import ru.nexora.api.NEXORAAPI;
+import ru.nexora.api.rank.PlayerRank;
+import ru.nexora.api.rank.Rank;
+import ru.nexora.api.rank.RankService;
 
 import java.io.File;
 import java.lang.reflect.Method;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
 
 public final class NEXORAAdminRanks extends PluginBase implements Listener {
     private static final String[][] RANK_TABLE = {
@@ -49,28 +58,59 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         Map.entry("старший_модер", "senior_moder")
     );
 
-    private Config ranks;
+    private final Map<UUID, PlayerRank> assignments = new LinkedHashMap<>();
+    private final Map<String, Rank> definitions = new LinkedHashMap<>();
     private final Map<UUID, Object> attachments = new LinkedHashMap<>();
+    private RankService rankService;
+    private Config legacyRanks;
 
     @Override
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
         saveDefaultConfig();
-        ranks = new Config(new File(getDataFolder(), "ranks.yml"), 2);
+
+        NEXORAAPI api = NEXORAAPI.getInstance();
+        if (api == null || api.getServiceManager() == null) {
+            getLogger().error("NEXORA_API is not initialized. NEXORA_AdminRanks cannot start.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        rankService = api.getServiceManager().get(RankService.class).orElse(null);
+        if (rankService == null) {
+            getLogger().error("RankService is unavailable. Check that NEXORA_DATA loaded successfully.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        legacyRanks = new Config(new File(getDataFolder(), "ranks.yml"), 2);
+        try {
+            seedDefaultRanks();
+            loadRankDefinitions();
+            migrateLegacyAssignments();
+            for (Player player : getServer().getOnlinePlayers().values()) refreshPlayerRank(player);
+        } catch (Exception exception) {
+            getLogger().error("Could not initialize NEXORA ranks from NEXORA_DATA.", exception);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         getServer().getPluginManager().registerEvents(this, this);
-        for (Player player : getServer().getOnlinePlayers().values()) applyRankPermissions(player);
-        getLogger().info("Система рангов администрации NEXORA загружена.");
+        getServer().getScheduler().scheduleRepeatingTask(this, () -> {
+            for (Player player : getServer().getOnlinePlayers().values()) refreshPlayerRank(player);
+        }, 20 * 30);
+        getLogger().info("NEXORA_AdminRanks enabled through NEXORA_API / RankService (SQLite).");
     }
 
     @Override
     public void onDisable() {
         for (Player player : getServer().getOnlinePlayers().values()) removeAttachment(player);
-        if (ranks != null) ranks.save();
+        assignments.clear();
+        definitions.clear();
     }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        applyRankPermissions(event.getPlayer());
+        refreshPlayerRank(event.getPlayer());
     }
 
     @EventHandler
@@ -97,8 +137,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
 
     private boolean hasUnifiedPermission(CommandSender sender, String permission) {
         if (sender.isOp() || sender.hasPermission(permission)) return true;
-        if (sender instanceof Player player) return hasPermission(player.getUniqueId(), permission);
-        return false;
+        return sender instanceof Player player && hasPermission(player.getUniqueId(), permission);
     }
 
     @Override
@@ -119,9 +158,14 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         }
         if (args[0].equalsIgnoreCase("reload")) {
             reloadConfig();
-            ranks.reload();
-            for (Player player : getServer().getOnlinePlayers().values()) applyRankPermissions(player);
-            sender.sendMessage("§aНастройки NEXORA_AdminRanks перезагружены.");
+            try {
+                loadRankDefinitions();
+                for (Player player : getServer().getOnlinePlayers().values()) applyRankPermissions(player);
+                sender.sendMessage("§aНастройки NEXORA_AdminRanks перезагружены.");
+            } catch (Exception exception) {
+                sender.sendMessage("§cНе удалось обновить ранги: " + exception.getMessage());
+                getLogger().error("Rank reload failed.", exception);
+            }
             return true;
         }
         if (args[0].equalsIgnoreCase("info")) {
@@ -135,8 +179,12 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
                 return true;
             }
             String rank = getAdminRankId(target.getUniqueId());
+            PlayerRank assignment = assignments.get(target.getUniqueId());
             sender.sendMessage("§6" + target.getName() + "§7: " +
-                (rank.isEmpty() ? "§fбез административного ранга" : LABELS.get(rank)));
+                (rank.isEmpty() ? "§fбез административного ранга" : getPrefix(target.getUniqueId())));
+            if (assignment != null && assignment.expiresAt() != null) {
+                sender.sendMessage("§7Истекает: §f" + assignment.expiresAt());
+            }
             return true;
         }
         if (args.length < 2) {
@@ -150,7 +198,8 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         }
         String requested = normalize(args[1]);
         String current = getAdminRankId(target.getUniqueId());
-        int actorLevel = sender instanceof Player actor ? level(getAdminRankId(actor.getUniqueId())) : Integer.MAX_VALUE;
+        int actorLevel = sender instanceof Player actor
+                ? level(getAdminRankId(actor.getUniqueId())) : Integer.MAX_VALUE;
         if (!sender.isOp() && actorLevel <= level(current)) {
             sender.sendMessage("§cНельзя изменять ранг игрока с равным или более высоким уровнем.");
             return true;
@@ -160,9 +209,13 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
                 sender.sendMessage("§cСнять ранг владельца может только оператор.");
                 return true;
             }
-            removeRank(target.getUniqueId());
-            sender.sendMessage("§aАдминистративный ранг снят с " + target.getName() + ".");
-            target.sendMessage("§7Твой административный ранг снят.");
+            try {
+                removeRank(target.getUniqueId());
+                sender.sendMessage("§aАдминистративный ранг снят с " + target.getName() + ".");
+                target.sendMessage("§7Твой административный ранг снят.");
+            } catch (Exception exception) {
+                sender.sendMessage("§cНе удалось снять ранг: " + exception.getMessage());
+            }
             return true;
         }
         if (!LABELS.containsKey(requested)) {
@@ -177,40 +230,55 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             sender.sendMessage("§cРанг владельца может выдать только оператор.");
             return true;
         }
-        setRank(target.getUniqueId(), requested);
-        sender.sendMessage("§aВыдан ранг " + LABELS.get(requested) + " §aигроку " + target.getName() + ".");
-        target.sendMessage("§aТебе выдан административный ранг " + LABELS.get(requested) + "§a.");
+        try {
+            setRank(target.getUniqueId(), requested);
+            sender.sendMessage("§aВыдан ранг " + LABELS.get(requested) + " §aигроку " + target.getName() + ".");
+            target.sendMessage("§aТебе выдан административный ранг " + LABELS.get(requested) + "§a.");
+        } catch (Exception exception) {
+            sender.sendMessage("§cНе удалось выдать ранг: " + exception.getMessage());
+            getLogger().error("Could not assign rank " + requested + " to " + target.getName(), exception);
+        }
         return true;
     }
 
     public String getAdminRankId(UUID id) {
-        if (ranks == null || id == null) return "";
-        String rank = normalize(ranks.getString("players." + id, ""));
+        if (id == null) return "";
+        PlayerRank assignment = assignments.get(id);
+        if (assignment == null || assignment.isExpired(Instant.now())) return "";
+        String rank = normalize(assignment.rankName());
         return LABELS.containsKey(rank) ? rank : "";
     }
 
+    /** Compatibility entry point retained for Survival's RankBridge. */
     public void setRank(UUID id, String rank) {
+        if (id == null) return;
         String normalized = normalize(rank);
         if (!LABELS.containsKey(normalized)) return;
-        ranks.set("players." + id, normalized);
-        ranks.save();
+        PlayerRank assigned = await(rankService.setPlayerRank(id, normalized, null, null), "assign rank");
+        assignments.put(id, assigned);
         refreshOnlinePlayer(id);
     }
 
+    /** Compatibility entry point retained for Survival's RankBridge. */
     public void removeRank(UUID id) {
-        ranks.remove("players." + id);
-        ranks.save();
+        if (id == null) return;
+        await(rankService.removePlayerRank(id), "remove rank");
+        assignments.remove(id);
         refreshOnlinePlayer(id);
     }
 
     public String getPrefix(UUID id) {
         String rank = getAdminRankId(id);
-        return rank.isEmpty() ? "" : LABELS.get(rank);
+        if (rank.isEmpty()) return "";
+        Rank definition = definitions.get(rank);
+        return definition == null || definition.prefix().isEmpty()
+                ? LABELS.get(rank) : definition.prefix();
     }
 
     public int getHomesLimit(UUID id) {
         String rank = getAdminRankId(id);
-        return rank.isEmpty() ? -1 : getConfig().getInt("ranks." + rank + ".homes", DEFAULT_HOMES.get(rank));
+        if (rank.isEmpty()) return -1;
+        return getConfig().getInt("ranks." + rank + ".homes", DEFAULT_HOMES.get(rank));
     }
 
     public boolean hasKit(UUID id, String kit) {
@@ -222,22 +290,13 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         return kits.contains(kit);
     }
 
-    /** Public permission API for NEXORA plugins and command integrations. */
+    /** Synchronous compatibility facade backed by the cached RankService data. */
     public boolean hasPermission(UUID playerId, String permission) {
         if (playerId == null || permission == null || permission.isBlank()) return false;
         String rank = getAdminRankId(playerId);
-        if (rank.isEmpty()) return false;
-        List<String> granted = getConfig().getStringList("permissions." + rank);
-        String wanted = permission.toLowerCase(Locale.ROOT);
-        for (String node : granted) {
-            String value = node.toLowerCase(Locale.ROOT).trim();
-            if (value.equals("*") || value.equals(wanted)) return true;
-            if (value.endsWith(".*") && wanted.startsWith(value.substring(0, value.length() - 1))) return true;
-        }
-        return false;
+        return !rank.isEmpty() && matchesPermission(effectivePermissions(rank), permission);
     }
 
-    /** Checks whether an administrative rank is allowed to use a command. */
     public boolean hasCommand(UUID playerId, String command) {
         if (playerId == null || command == null || command.isBlank()) return false;
         String rank = getAdminRankId(playerId);
@@ -246,23 +305,94 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         if (normalized.startsWith("/")) normalized = normalized.substring(1);
         int space = normalized.indexOf(' ');
         if (space >= 0) normalized = normalized.substring(0, space);
-        List<String> allowed = getConfig().getStringList("staff-commands." + rank);
-        for (String value : allowed) {
+        for (String value : getConfig().getStringList("staff-commands." + rank)) {
             String candidate = value.toLowerCase(Locale.ROOT).trim();
             if (candidate.equals("*") || candidate.equals(normalized)) return true;
         }
         return false;
     }
 
+    private void seedDefaultRanks() {
+        for (int i = 0; i < RANK_TABLE.length; i++) {
+            String id = RANK_TABLE[i][0];
+            String label = getConfig().getString("ranks." + id + ".label", RANK_TABLE[i][1]);
+            Rank rank = new Rank(id, label, label, "", i * 10, null,
+                    new LinkedHashSet<>(getConfig().getStringList("permissions." + id)));
+            if (await(rankService.getRank(id), "read rank").isEmpty()) {
+                await(rankService.saveRank(rank), "create default rank");
+            }
+        }
+    }
+
+    private void loadRankDefinitions() {
+        definitions.clear();
+        for (Rank rank : await(rankService.getRanks(), "load ranks")) {
+            definitions.put(normalize(rank.name()), rank);
+        }
+    }
+
+    private void migrateLegacyAssignments() {
+        File markerFile = new File(getDataFolder(), "rank-migration.yml");
+        Config marker = new Config(markerFile, 2);
+        if (marker.getBoolean("completed", false)) return;
+
+        int migrated = 0;
+        ConfigSectionView:
+        {
+            cn.nukkit.utils.ConfigSection players = legacyRanks.getSection("players");
+            if (players != null) {
+                for (String rawUuid : players.getKeys(false)) {
+                    UUID uuid;
+                    try {
+                        uuid = UUID.fromString(rawUuid);
+                    } catch (IllegalArgumentException ignored) {
+                        continue;
+                    }
+                    String rank = normalize(players.getString(rawUuid, ""));
+                    if (!LABELS.containsKey(rank)) continue;
+                    if (await(rankService.getPlayerRank(uuid), "check legacy assignment").isPresent()) continue;
+                    await(rankService.setPlayerRank(uuid, rank, null, null), "migrate legacy assignment");
+                    migrated++;
+                }
+            }
+        }
+        marker.set("completed", true);
+        marker.set("migrated-count", migrated);
+        marker.save();
+        getLogger().info("Legacy admin ranks migrated to NEXORA_DATA: " + migrated
+                + ". Original ranks.yml has been preserved.");
+    }
+
+    private void refreshPlayerRank(Player player) {
+        UUID id = player.getUniqueId();
+        rankService.getPlayerRank(id).whenComplete((assignment, error) ->
+                getServer().getScheduler().scheduleTask(this, () -> {
+                    if (!player.isOnline()) return;
+                    if (error != null) {
+                        getLogger().warning("Could not load rank for " + player.getName() + ": " + error.getMessage());
+                        return;
+                    }
+                    if (assignment.isPresent()) assignments.put(id, assignment.get());
+                    else assignments.remove(id);
+                    applyRankPermissions(player);
+                    refreshRankDisplay(player);
+                }));
+    }
+
     private void refreshOnlinePlayer(UUID id) {
         Player player = getServer().getPlayer(id).orElse(null);
-        if (player != null) applyRankPermissions(player);
+        if (player == null) return;
+        applyRankPermissions(player);
+        refreshRankDisplay(player);
+    }
+
+    private void refreshRankDisplay(Player player) {
         Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
-        if (player == null || survival == null || !survival.isEnabled()) return;
+        if (survival == null || !survival.isEnabled()) return;
         try {
             survival.getClass().getMethod("refreshRankDisplay", Player.class).invoke(survival, player);
         } catch (ReflectiveOperationException ex) {
-            getLogger().warning("Не удалось обновить отображение ранга: " + ex.getMessage());
+            getLogger().warning("Could not refresh rank display: " + ex.getMessage());
         }
     }
 
@@ -274,13 +404,39 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             Method add = player.getClass().getMethod("addAttachment", Plugin.class);
             Object attachment = add.invoke(player, this);
             Method set = attachment.getClass().getMethod("setPermission", String.class, boolean.class);
-            for (String node : getConfig().getStringList("permissions." + rank)) {
+            for (String node : effectivePermissions(rank)) {
                 if (!node.equals("*")) set.invoke(attachment, node, true);
             }
             attachments.put(player.getUniqueId(), attachment);
         } catch (ReflectiveOperationException | RuntimeException ex) {
-            getLogger().warning("Не удалось применить права для " + player.getName() + ": " + ex.getMessage());
+            getLogger().warning("Could not apply permissions for " + player.getName() + ": " + ex.getMessage());
         }
+    }
+
+    private Set<String> effectivePermissions(String rankName) {
+        LinkedHashSet<String> result = new LinkedHashSet<>();
+        LinkedHashSet<String> visited = new LinkedHashSet<>();
+        String current = normalize(rankName);
+        while (current != null && visited.add(current)) {
+            Rank rank = definitions.get(current);
+            if (rank == null) break;
+            for (String permission : rank.permissions()) result.add(permission.toLowerCase(Locale.ROOT));
+            current = rank.parentRank() == null ? null : normalize(rank.parentRank());
+        }
+        return result;
+    }
+
+    private boolean matchesPermission(Set<String> permissions, String requested) {
+        String wanted = requested.toLowerCase(Locale.ROOT);
+        if (permissions.contains("*") || permissions.contains(wanted)) return true;
+        String[] parts = wanted.split("\\.");
+        StringBuilder prefix = new StringBuilder();
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (i > 0) prefix.append('.');
+            prefix.append(parts[i]);
+            if (permissions.contains(prefix + ".*")) return true;
+        }
+        return false;
     }
 
     private void removeAttachment(Player player) {
@@ -294,6 +450,14 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+    }
+
+    private <T> T await(CompletionStage<T> stage, String operation) {
+        try {
+            return stage.toCompletableFuture().get(10, TimeUnit.SECONDS);
+        } catch (Exception exception) {
+            throw new IllegalStateException("NEXORA_DATA operation failed: " + operation, exception);
         }
     }
 
