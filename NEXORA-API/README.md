@@ -26,7 +26,7 @@ The plugin JAR is created at `build/libs/NEXORA_API-3.0.0.jar`.
 - Typed synchronous event bus with priorities, cancellable events and removable subscriptions.
 - Immutable player profile and live-session models with service contracts.
 - Shared placeholder context, resolver and service contracts.
-- Decimal-safe economy ledger model and atomic transaction service contract.
+- Decimal-safe standard economy ledger and a separate integer-based premium-currency wallet service contract.
 - Rank definitions, timed player assignments and permission service contract.
 - `saveRank` and `deleteRank` operations for persistent rank definitions.
 - Scheduler, typed configuration and player notification service contracts.
@@ -239,7 +239,7 @@ The provider owns rank persistence, expiry processing, parent-rank inheritance a
 
 ## NEXORA_DATA SQLite provider
 
-The separate `NEXORA_DATA` plugin implements `PlayerProfileService`, `EconomyService` and `RankService` using SQLite. It registers those services automatically when it starts. Its database file is stored in the plugin's data folder. JDBC work runs on a dedicated single-thread executor; callers receive `CompletionStage` results and should not block the server thread waiting for them.
+The separate `NEXORA_DATA` plugin implements `PlayerProfileService`, `EconomyService`, `PremiumCurrencyService` and `RankService` using SQLite. It registers those services automatically when it starts. Its database file is stored in the plugin's data folder. JDBC work runs on a dedicated single-thread executor; callers receive `CompletionStage` results and should not block the server thread waiting for them.
 
 Install both `NEXORA_API` and `NEXORA_DATA`; the data plugin declares a dependency on the API. Build the API first, then build `NEXORA_DATA` so its compile-only API JAR is available:
 
@@ -534,3 +534,20 @@ without overwriting that provider.
 - Build `NEXORA-API` first, then `NEXORA-DATA`, `NEXORA-ECONOMY`,
   `NEXORA-TEST`, and plugins that compile against the API JAR.
 - Install API 3.0.0 before installing updated provider/consumer JARs.
+
+## Premium currency (NEXCoins)
+
+`PremiumCurrencyService` is a separate asynchronous wallet contract for premium currency. It is intentionally not an alias for `EconomyService`: standard Survival coins and NEXCoins are stored in different SQLite tables and cannot affect each other's balances.
+
+```java
+PremiumCurrencyService nexCoins = NEXORAAPI.getInstance()
+    .getServiceManager().require(PremiumCurrencyService.class);
+
+nexCoins.getPremiumBalance(playerUuid).thenAccept(balance -> {
+    getLogger().info("NEXCoins: " + balance);
+});
+
+nexCoins.depositPremium(playerUuid, 25L);
+```
+
+`NEXORA_DATA` provides this service through the `premium_currency_accounts` table. `NEXORA_Donate` uses it for `/nexcoins` and `/nexcoin`; on first startup it imports existing balances from `NEXORA_Donate/nexcoins.yml` with insert-if-absent semantics, so an existing SQLite balance is never overwritten. Keep the legacy YAML file as a backup until the server has been verified after migration.
