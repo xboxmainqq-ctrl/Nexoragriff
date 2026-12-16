@@ -311,7 +311,10 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     public boolean hasCommand(UUID playerId, String command) {
         if (playerId == null || command == null || command.isBlank()) return false;
         Boolean unified = checkUnifiedDonatePolicy("hasCommand", playerId, command);
-        if (unified != null) return unified;
+        // Donate grants commands from its unified staff/donor policy first.
+        // If it does not grant this command, keep the AdminRanks allow-list as
+        // a second configurable source instead of making Donate's false final.
+        if (Boolean.TRUE.equals(unified)) return true;
         String rank = getAdminRankId(playerId);
         if (rank.isEmpty()) return false;
         String normalized = command.trim().toLowerCase(Locale.ROOT);
