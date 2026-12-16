@@ -40,7 +40,7 @@ jobs:
           name: NEXORA-Reward-Inventory-Safety
           path: |
             plugins/NEXORA_Dungeons/target/NEXORA_Dungeons.jar
-            plugins/NEXORA_Raids/target/NEXORA_Raids.jar
-            plugins/NEXORA_Beasts/target/NEXORA_Beasts.jar
+            plugins/NEXORA_Raids/target/nexora-raids-1.1.1.jar
+            plugins/NEXORA_Beasts/target/nexora-beasts-0.1.2.jar
           if-no-files-found: error
           retention-days: 14
