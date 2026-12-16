@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 public final class NEXORAAdminPanel extends PluginBase implements Listener {
     private String accessPermission;
@@ -34,24 +33,26 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
         getLogger().info("NEXORA_AdminPanel 1.0.0 включён. Команда: /adminpanel");
     }
 
-    private boolean hasStaffRank(Player player) {
-        Plugin ranks = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
-        if (ranks == null || !ranks.isEnabled()) return false;
+    private boolean hasCentralPermission(Player player, String permission) {
+        Plugin central = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+        if (central == null || !central.isEnabled()) return false;
         try {
-            Object value = ranks.getClass().getMethod("getAdminRankId", UUID.class).invoke(ranks, player.getUniqueId());
-            return value instanceof String rank && !rank.isBlank();
+            Object value = central.getClass().getMethod("hasPermission", java.util.UUID.class, String.class)
+                    .invoke(central, player.getUniqueId(), permission);
+            return Boolean.TRUE.equals(value);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return false;
         }
     }
 
     private boolean hasPanelAccess(CommandSender sender) {
-        return sender.isOp() || sender.hasPermission(accessPermission)
-                || (sender instanceof Player player && hasStaffRank(player));
+        if (sender.isOp()) return true;
+        if (sender instanceof Player player) return hasCentralPermission(player, accessPermission);
+        return sender.hasPermission(accessPermission);
     }
 
     private boolean isStaff(Player player) {
-        return player.hasPermission(accessPermission) || (includeOperators && player.isOp()) || hasStaffRank(player);
+        return (includeOperators && player.isOp()) || hasCentralPermission(player, accessPermission);
     }
 
     @Override
@@ -74,8 +75,8 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
                 sender.sendMessage("§cИспользование: /adminchat <сообщение>");
                 return true;
             }
-            if (!sender.isOp() && !sender.hasPermission(chatPermission)
-                    && !(sender instanceof Player player && hasStaffRank(player))) {
+            if (!sender.isOp() && (!(sender instanceof Player player)
+                    || !hasCentralPermission(player, chatPermission))) {
                 sender.sendMessage("§cНет доступа к административному чату.");
                 return true;
             }
@@ -83,7 +84,7 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
             String author = sender instanceof Player p ? p.getName() : "CONSOLE";
             String line = "§9[АДМИН-ЧАТ] §b" + author + "§7: §f" + message;
             for (Player online : getServer().getOnlinePlayers().values()) {
-                if (isStaff(online) || online.hasPermission(chatPermission)) online.sendMessage(line);
+                if (isStaff(online) || hasCentralPermission(online, chatPermission)) online.sendMessage(line);
             }
             getLogger().info("[ADMIN CHAT] " + author + ": " + message);
             return true;
@@ -220,7 +221,7 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
     }
 
     private void openAdminChat(Player player) {
-        if (!player.isOp() && !player.hasPermission(chatPermission) && !hasStaffRank(player)) {
+        if (!player.isOp() && !hasCentralPermission(player, chatPermission)) {
             player.sendMessage("§cНет доступа к административному чату.");
             return;
         }
