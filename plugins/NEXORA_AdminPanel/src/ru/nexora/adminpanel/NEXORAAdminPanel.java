@@ -75,8 +75,8 @@ public final class NEXORAAdminPanel extends PluginBase implements Listener {
                 sender.sendMessage("§cИспользование: /adminchat <сообщение>");
                 return true;
             }
-            if (!sender.isOp() && (!(sender instanceof Player player)
-                    || !hasCentralPermission(player, chatPermission))) {
+            if (sender instanceof Player player && !player.isOp()
+                    && !hasCentralPermission(player, chatPermission)) {
                 sender.sendMessage("§cНет доступа к административному чату.");
                 return true;
             }
