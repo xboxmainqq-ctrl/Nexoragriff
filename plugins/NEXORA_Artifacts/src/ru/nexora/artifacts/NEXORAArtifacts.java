@@ -629,10 +629,8 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             }
             stacks.add(item);
         }
-        boolean room = stacks.size() == 1 ? player.getInventory().canAddItem(stacks.get(0))
-                : player.getInventory().getSize() - player.getInventory().getContents().size() >= stacks.size();
-        if (!room) {
-            player.sendMessage("§c✖ §fНет места в инвентаре.");
+        if (!canFitAll(player, stacks)) {
+            player.sendMessage("§c✖ §fНет места в инвентаре для всего набора.");
             return;
         }
         if (wallet.balance(player.getUniqueId()) < cost) {
@@ -643,11 +641,56 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             player.sendMessage("§c✖ §fНе удалось списать NexCoin.");
             return;
         }
-        for (Item item : stacks) {
-            player.getInventory().addItem(item);
-        }
+        giveSafely(player, stacks, "покупка " + (defs.size() == 1 ? defs.get(0).id : "комплекта"));
         player.sendMessage("§a✔ §fКуплено: " + (defs.size() == 1 ? defs.get(0).name : "комплект") + " §7за §e" + cost + " §7NexCoin");
         chest.redraw(player);
+    }
+
+    /**
+     * Simulate the complete insertion before taking currency. This accounts for
+     * stack merges as well as empty slots, including multi-item armor bundles.
+     */
+    private boolean canFitAll(Player player, List<Item> items) {
+        var inventory = player.getInventory();
+        Item[] slots = new Item[inventory.getSize()];
+        for (int i = 0; i < slots.length; i++) {
+            Item current = inventory.getItem(i);
+            slots[i] = current == null || current.isNull() ? Item.get(0, 0, 0) : current.clone();
+        }
+        for (Item source : items) {
+            int remaining = source.getCount();
+            int max = Math.max(1, source.getMaxStackSize());
+            for (int i = 0; i < slots.length && remaining > 0; i++) {
+                Item slot = slots[i];
+                if (slot.isNull() || !slot.equals(source, true, true) || slot.getCount() >= max) continue;
+                int moved = Math.min(max - slot.getCount(), remaining);
+                slot.setCount(slot.getCount() + moved);
+                remaining -= moved;
+            }
+            for (int i = 0; i < slots.length && remaining > 0; i++) {
+                if (!slots[i].isNull()) continue;
+                Item placed = source.clone();
+                placed.setCount(Math.min(max, remaining));
+                slots[i] = placed;
+                remaining -= placed.getCount();
+            }
+            if (remaining > 0) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Never discard an unexpected remainder returned by Nukkit. The inventory is
+     * preflighted, but another plugin may still alter it between the check and insert.
+     */
+    private void giveSafely(Player player, List<Item> items, String reason) {
+        for (Item stack : items) {
+            for (Item leftover : player.getInventory().addItem(stack)) {
+                player.getLevel().dropItem(player, leftover);
+                getLogger().warning("Остаток предмета (" + reason + ") выброшен рядом с " + player.getName()
+                        + ": " + leftover.getName() + " x" + leftover.getCount());
+            }
+        }
     }
 
     // ----------------------------------------------------------------------------------------- skins
@@ -933,7 +976,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
                 sender.sendMessage("§cПредмет не загружен на сервере.");
                 return true;
             }
-            target.getInventory().addItem(item);
+            giveSafely(target, List.of(item), "админ-выдача " + def.id);
             sender.sendMessage("§aВыдано: " + def.name + " §7игроку " + target.getName());
             return true;
         }
