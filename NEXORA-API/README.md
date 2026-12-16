@@ -15,7 +15,7 @@ From this directory:
 gradle clean build
 ```
 
-The plugin JAR is created at `build/libs/NEXORA_API-2.5.0.jar`.
+The plugin JAR is created at `build/libs/NEXORA_API-3.0.0.jar`.
 
 ## Current foundation
 
@@ -499,3 +499,38 @@ useSubscription.close();
 The event contains the player UUID/name, registered custom item ID, portable item snapshot, native action name and optional target block location. It is observational: the first version does not cancel the native click or consume the item automatically. A feature plugin should perform its own cooldown, permission and item-count checks before applying effects. Only server-created/marked items with a currently registered ID are recognized; the NBT marker is metadata, not anti-cheat protection.
 
 **Important Bedrock limitation:** the registry does not allocate a new native Bedrock item ID. A genuinely new client-side icon/model still requires a compatible resource pack and client-supported item mapping.
+
+
+## NEXORA API 3.0 — provider-safe service lifecycle
+
+Version 3.0 keeps the existing public service contracts and adds scoped service
+registrations for provider plugins. A provider receives an ownership handle
+when it registers a service. Closing that handle unregisters the service only
+if the same implementation is still registered. This prevents a plugin that
+is shutting down from accidentally removing a replacement provider.
+
+```java
+ServiceRegistration<EconomyService> registration = api.getServiceManager()
+    .registerScoped(EconomyService.class, economyProvider)
+    .orElseThrow(() -> new IllegalStateException("EconomyService already has a provider"));
+
+// During plugin shutdown:
+registration.close();
+```
+
+The handle is safe to close more than once. Existing `register`, `replace`,
+`get`, `require` and `unregister` methods remain available. Registered
+service type listings are now immutable snapshots rather than live views.
+
+`NEXORA_DATA` uses scoped registrations for its profile, economy and rank
+providers. If any required service is already owned by another provider, it
+releases only the registrations it successfully acquired and shuts down
+without overwriting that provider.
+
+### Compatibility and build order
+
+- API 3.0.0 retains the existing service interfaces and Java 17 bytecode target.
+- Build with JDK 21; run on the server's supported Java 21 runtime.
+- Build `NEXORA-API` first, then `NEXORA-DATA`, `NEXORA-ECONOMY`,
+  `NEXORA-TEST`, and plugins that compile against the API JAR.
+- Install API 3.0.0 before installing updated provider/consumer JARs.
