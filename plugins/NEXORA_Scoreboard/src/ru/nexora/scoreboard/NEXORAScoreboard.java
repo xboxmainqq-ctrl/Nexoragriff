@@ -13,10 +13,14 @@ public final class NEXORAScoreboard extends PluginBase {
         saveDefaultConfig();
         hud = new HudModule(this);
         getServer().getPluginManager().registerEvents((Listener) hud, (Plugin) this);
-        int refreshTicks = Math.max(20, getConfig().getInt("refresh-ticks", 20));
+        // Rebuilding a Bedrock sidebar sends a burst of scoreboard packets. Keep refreshes at least 2 seconds apart.
+        int refreshTicks = Math.max(40, getConfig().getInt("refresh-ticks", 40));
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, hud::refreshAll, refreshTicks);
-        if ("rgb".equalsIgnoreCase(getConfig().getString("title-mode", "rgb"))) {
-            int rgbTicks = Math.max(5, getConfig().getInt("rgb-ticks", 10));
+        // RGB animation recreates the entire scoreboard objective. It is opt-in and deliberately slow
+        // to avoid repeatedly bursting packets to Bedrock clients on the main server thread.
+        if (getConfig().getBoolean("title-animation.enabled", false)
+                && "rgb".equalsIgnoreCase(getConfig().getString("title-mode", "rgb"))) {
+            int rgbTicks = Math.max(100, getConfig().getInt("rgb-ticks", 100));
             getServer().getScheduler().scheduleRepeatingTask((Plugin) this, hud::animateTitles, rgbTicks);
         }
         for (Player player : getServer().getOnlinePlayers().values()) {
