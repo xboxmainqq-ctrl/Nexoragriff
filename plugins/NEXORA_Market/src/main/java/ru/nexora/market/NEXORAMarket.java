@@ -213,12 +213,12 @@ public final class NEXORAMarket extends PluginBase implements Listener {
       && !label.equalsIgnoreCase("market")
       && !label.equalsIgnoreCase("auction"))return false;
   if(!(sender instanceof Player p)){sender.sendMessage("§cАукцион доступен только игроку.");return true;}
-  if(args.length==0){open(p,"browse",0,null);return true;}
+  if(args.length==0){showPage(p,"browse",0,null,"");return true;}
   switch(args[0].toLowerCase(Locale.ROOT)){
    case "sell" -> {sell(p,args);return true;}
-   case "search" -> {if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah search <название>");return true;}open(p,"browse",0,null,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
-   case "expired" -> {open(p,"expired",0,null);return true;}
-   case "claim" -> {claimPayouts(p);open(p,"expired",0,null);return true;}
+   case "search" -> {if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah search <название>");return true;}showPage(p,"browse",0,null,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
+   case "expired" -> {showPage(p,"expired",0,null,"");return true;}
+   case "claim" -> {claimPayouts(p);showPage(p,"expired",0,null,"");return true;}
    case "help" -> {help(p);return true;}
    default -> {help(p);return true;}
   }
@@ -258,7 +258,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
     return;
    }
   }
-  p.sendMessage(PREFIX+"§aВыставлено: §f"+l.name+" §7×"+amount+" §aза "+money(price)+".");open(p,"my",0,null);
+  p.sendMessage(PREFIX+"§aВыставлено: §f"+l.name+" §7×"+amount+" §aза "+money(price)+".");showPage(p,"my",0,null,"");
  }
  private void open(Player p,String page,int index,String selected){open(p,page,index,selected,"");}
  private void open(Player p,String page,int index,String selected,String query){
@@ -287,6 +287,11 @@ public final class NEXORAMarket extends PluginBase implements Listener {
     },5);
    }
   },openDelay);
+ }
+ private void showPage(Player p,String page,int index,String selected,String query){
+  MarketSession session=sessions.get(p.getUniqueId());
+  if(session!=null&&session.current!=null){navigate(p,session.current,page,index,selected,query);return;}
+  open(p,page,index,selected,query);
  }
  void draw(Player p,MarketMenu m){m.reset();if("detail".equals(m.page))drawDetail(p,m);else drawList(p,m);m.fill();m.sendContents(p);}
  /** Change pages inside the already-open chest instead of closing and reopening it. */
