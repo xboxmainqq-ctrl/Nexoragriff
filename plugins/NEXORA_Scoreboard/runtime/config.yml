@@ -67,7 +67,7 @@ title-name: "NEXORA"
 # Enable only if wanted; the implementation enforces a 5-second minimum interval.
 title-animation:
   enabled: false
-rgb-ticks: 100
+rgb-ticks: 1000
 rgb-colors: ["&c", "&6", "&e", "&a", "&b", "&9", "&d"]
 title-bold-letters: true
 # Row texts of the board.
