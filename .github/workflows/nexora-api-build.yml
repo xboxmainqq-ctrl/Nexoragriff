@@ -66,7 +66,7 @@ jobs:
           name: nexora-changed-plugins
           path: |
             NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
-            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
+            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.1.jar
             NEXORA-ECONOMY/build/libs/*.jar
             plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
             plugins/NEXORA_Donate/target/NEXORA_Donate.jar
