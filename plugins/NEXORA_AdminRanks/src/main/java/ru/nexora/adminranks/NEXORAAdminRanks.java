@@ -486,63 +486,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         }
     }
 
-    private void applyRankPermissions(Player player) {
-        removeAttachment(player);
-        String rank = getAdminRankId(player.getUniqueId());
-        if (rank.isEmpty()) return;
-        try {
-            Method add = player.getClass().getMethod("addAttachment", Plugin.class);
-            Object attachment = add.invoke(player, this);
-            Method set = attachment.getClass().getMethod("setPermission", String.class, boolean.class);
-            for (String node : effectivePermissions(rank)) {
-                if (!node.equals("*")) set.invoke(attachment, node, true);
-            }
-            attachments.put(player.getUniqueId(), attachment);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            getLogger().warning("Could not apply permissions for " + player.getName() + ": " + ex.getMessage());
-        }
-    }
-
-    private Set<String> effectivePermissions(String rankName) {
-        LinkedHashSet<String> result = new LinkedHashSet<>();
-        LinkedHashSet<String> visited = new LinkedHashSet<>();
-        String current = normalize(rankName);
-        while (current != null && visited.add(current)) {
-            Rank rank = definitions.get(current);
-            if (rank == null) break;
-            for (String permission : rank.permissions()) result.add(permission.toLowerCase(Locale.ROOT));
-            current = rank.parentRank() == null ? null : normalize(rank.parentRank());
-        }
-        return result;
-    }
-
-    private boolean matchesPermission(Set<String> permissions, String requested) {
-        String wanted = requested.toLowerCase(Locale.ROOT);
-        if (permissions.contains("*") || permissions.contains(wanted)) return true;
-        String[] parts = wanted.split("\\.");
-        StringBuilder prefix = new StringBuilder();
-        for (int i = 0; i < parts.length - 1; i++) {
-            if (i > 0) prefix.append('.');
-            prefix.append(parts[i]);
-            if (permissions.contains(prefix + ".*")) return true;
-        }
-        return false;
-    }
-
-    private void removeAttachment(Player player) {
-        Object attachment = attachments.remove(player.getUniqueId());
-        if (attachment == null) return;
-        try {
-            for (Method method : player.getClass().getMethods()) {
-                if (method.getName().equals("removeAttachment") && method.getParameterCount() == 1) {
-                    method.invoke(player, attachment);
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-        }
-    }
-
     private <T> T await(CompletionStage<T> stage, String operation) {
         try {
             return stage.toCompletableFuture().get(10, TimeUnit.SECONDS);
