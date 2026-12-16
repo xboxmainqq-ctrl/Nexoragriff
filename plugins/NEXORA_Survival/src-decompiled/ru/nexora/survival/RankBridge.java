@@ -21,11 +21,13 @@ final class RankBridge {
     private final NEXORASurvival plugin;
     private final Plugin donate;
     private final Plugin staff;
+    private final Plugin permissions;
 
     RankBridge(NEXORASurvival plugin) {
         this.plugin = plugin;
         this.donate = plugin.getServer().getPluginManager().getPlugin("NEXORA_Donate");
         this.staff = plugin.getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
+        this.permissions = plugin.getServer().getPluginManager().getPlugin("NEXORA_Permissions");
     }
 
     boolean ready() {
@@ -81,17 +83,13 @@ final class RankBridge {
     }
 
     boolean hasPermission(UUID uuid, String permission) {
-        Object staffAllowed = this.call(this.staff, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
-        if (Boolean.TRUE.equals(staffAllowed)) return true;
-        Object donorAllowed = this.call(this.donate, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
-        return Boolean.TRUE.equals(donorAllowed);
+        Object allowed = this.call(this.permissions, "hasPermission", new Class[]{UUID.class, String.class}, uuid, permission);
+        return Boolean.TRUE.equals(allowed);
     }
 
     boolean hasCommand(UUID uuid, String command) {
-        Object staffAllowed = this.call(this.staff, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
-        if (Boolean.TRUE.equals(staffAllowed)) return true;
-        Object donorAllowed = this.call(this.donate, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
-        return Boolean.TRUE.equals(donorAllowed);
+        Object allowed = this.call(this.permissions, "hasCommand", new Class[]{UUID.class, String.class}, uuid, command);
+        return Boolean.TRUE.equals(allowed);
     }
 
     boolean hasKit(UUID uuid, String kit) {

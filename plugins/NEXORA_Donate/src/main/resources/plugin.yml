@@ -3,7 +3,7 @@ main: ru.nexora.donate.NEXORADonate
 version: "2.3.1"
 api: ["1.0.0"]
 author: NEXORA
-description: "Единая проверка доступа и каталог привилегий NEXORA"
+description: "Каталог и назначения донат-привилегий NEXORA"
 depend: [NEXORA_API, NEXORA_DATA]
 softdepend: [NEXORA_AdminRanks]
 commands:
@@ -20,7 +20,3 @@ commands:
   nexcoin:
     description: Управление балансом NEXCoins (админ)
     usage: "/nexcoin <give|take|set> <игрок> <количество>"
-permissions:
-  nexora.donate.manage:
-    description: Управление донат-привилегиями
-    default: op
