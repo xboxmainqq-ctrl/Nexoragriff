@@ -11,6 +11,7 @@ on:
       - "NEXORA-TEST/**"
       - "NEXORA-ECONOMY/**"
       - "plugins/NEXORA_AdminRanks/**"
+      - "plugins/NEXORA_Donate/**"
       - "plugins/NEXORA_Survival/**"
       - ".github/workflows/nexora-api-build.yml"
   pull_request:
@@ -45,6 +46,9 @@ jobs:
       - name: Build NEXORA AdminRanks
         working-directory: plugins/NEXORA_AdminRanks
         run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Build NEXORA Donate
+        working-directory: plugins/NEXORA_Donate
+        run: mvn --batch-mode --no-transfer-progress clean package
       - name: Build NEXORA ECONOMY
         working-directory: NEXORA-ECONOMY
         run: gradle --no-daemon clean build
@@ -60,4 +64,6 @@ jobs:
           name: nexora-changed-plugins
           path: |
             plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
+            plugins/NEXORA_Donate/target/NEXORA_Donate.jar
+            plugins/NEXORA_Survival/target/NEXORA_Survival.jar
           if-no-files-found: error
