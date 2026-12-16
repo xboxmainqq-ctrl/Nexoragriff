@@ -266,6 +266,18 @@ public final class NEXORARaids extends PluginBase implements Listener {
         }
     }
 
+    private void giveOrDrop(Player player, Item item, String source) {
+        if (item == null || item.isNull()) return;
+        Item[] leftovers = player.getInventory().addItem(item);
+        if (leftovers == null) return;
+        for (Item leftover : leftovers) {
+            if (leftover == null || leftover.isNull()) continue;
+            player.getLevel().dropItem(player, leftover, null, true, 40);
+            getLogger().warning("Не поместилась награда (" + source + ") игроку " + player.getName()
+                    + "; остаток выброшен рядом с ним.");
+        }
+    }
+
     private void cleanupMobs(RaidRun run) {
         for(Map.Entry<Long,Entity> e:new HashMap<>(run.mobs).entrySet()) {
             Entity mob=e.getValue();
@@ -281,8 +293,8 @@ public final class NEXORARaids extends PluginBase implements Listener {
         if(!run.player.isOnline()) return;
         if(success) {
             run.player.addExperience(run.difficulty.xp);
-            run.player.getInventory().addItem(Item.get(264,0,run.difficulty.diamonds));
-            run.player.getInventory().addItem(Item.get(266,0,run.difficulty.diamonds*3));
+            giveOrDrop(run.player, Item.get(264,0,run.difficulty.diamonds), "raid diamonds");
+            giveOrDrop(run.player, Item.get(266,0,run.difficulty.diamonds*3), "raid gold");
             run.player.sendMessage("§6✦ NEXORA §8» §aРЕЙД ПРОЙДЕН!");
             run.player.sendMessage("§7Награда: §b+"+run.difficulty.xp+" XP §8· §b"+run.difficulty.diamonds+" алм. §8· §6"+(run.difficulty.diamonds*3)+" золота");
             awardBeastXp(run.player, run.difficulty.xp / 2);

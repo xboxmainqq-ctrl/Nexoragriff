@@ -1,6 +1,6 @@
 name: NEXORA_Beasts
 main: ru.nexora.beasts.NEXORABeasts
-version: "0.1.0-SNAPSHOT"
+version: "0.1.2"
 api: ["1.0.0"]
 author: NEXORA
 description: "Creature collection, egg hatching and wild taming for NEXORA: BEASTS"

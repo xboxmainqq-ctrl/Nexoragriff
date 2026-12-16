@@ -1,6 +1,6 @@
 name: NEXORA_Dungeons
 main: ru.nexora.dungeons.NEXORADungeons
-version: "1.0.0"
+version: "1.0.1"
 api: ["1.0.0"]
 author: NEXORA
 description: Волновые подземелья с боссами и наградами

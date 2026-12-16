@@ -396,7 +396,7 @@ implements Listener {
         }
         if (success) {
             run.player.addExperience(run.difficulty.rewardXp);
-            run.player.getInventory().addItem(new Item[]{Item.get((int)266, (Integer)0, (int)run.difficulty.rewardGold)});
+            giveOrDrop(run.player, Item.get((int)266, (Integer)0, (int)run.difficulty.rewardGold), "dungeon reward");
             run.player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7a\u041f\u041e\u0414\u0417\u0415\u041c\u0415\u041b\u042c\u0415 \u041f\u0420\u041e\u0419\u0414\u0415\u041d\u041e!");
             run.player.sendMessage("\u00a77\u041d\u0430\u0433\u0440\u0430\u0434\u0430: \u00a7b+" + run.difficulty.rewardXp + " XP \u00a78\u0438 \u00a76+" + run.difficulty.rewardGold + " \u0437\u043e\u043b\u043e\u0442\u044b\u0445 \u0441\u043b\u0438\u0442\u043a\u043e\u0432\u00a77.");
         } else {
@@ -405,6 +405,18 @@ implements Listener {
         Position exit = this.readPosition("exit");
         if (exit != null) {
             run.player.teleport(exit);
+        }
+    }
+
+    private void giveOrDrop(Player player, Item item, String source) {
+        if (item == null || item.isNull()) return;
+        Item[] leftovers = player.getInventory().addItem(item);
+        if (leftovers == null) return;
+        for (Item leftover : leftovers) {
+            if (leftover == null || leftover.isNull()) continue;
+            player.getLevel().dropItem(player, leftover, null, true, 40);
+            getLogger().warning("Не поместилась награда (" + source + ") игроку " + player.getName()
+                    + "; остаток выброшен рядом с ним.");
         }
     }
 
