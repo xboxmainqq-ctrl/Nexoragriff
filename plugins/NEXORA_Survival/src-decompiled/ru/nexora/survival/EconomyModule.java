@@ -66,6 +66,35 @@ implements Listener {
         return true;
     }
 
+    boolean depositOnce(UUID id, String transactionId, long amount) {
+        if (id == null || transactionId == null
+                || !transactionId.matches("[A-Za-z0-9_-]{1,128}") || amount <= 0L) {
+            return false;
+        }
+        String transaction = "transactions." + transactionId;
+        if (this.store.cfg.exists(transaction + ".state")) {
+            return "done".equals(this.store.cfg.getString(transaction + ".state", ""))
+                    && id.toString().equals(this.store.cfg.getString(transaction + ".player", ""))
+                    && amount == this.store.cfg.getLong(transaction + ".amount", 0L);
+        }
+
+        long current = this.balance(id);
+        if (current < 0L || Long.MAX_VALUE - current < amount) {
+            return false;
+        }
+        this.store.cfg.set(transaction + ".player", id.toString());
+        this.store.cfg.set(transaction + ".amount", amount);
+        this.store.cfg.set(transaction + ".state", "done");
+        this.store.cfg.set("balances." + id, current + amount);
+        this.store.touch();
+        this.store.flush();
+        this.store.reload();
+
+        return "done".equals(this.store.cfg.getString(transaction + ".state", ""))
+                && id.toString().equals(this.store.cfg.getString(transaction + ".player", ""))
+                && amount == this.store.cfg.getLong(transaction + ".amount", 0L);
+    }
+
     private boolean transfer(UUID from, UUID to, long amount) {
         long current = this.balance(from);
         if (amount <= 0L || current < amount) {
