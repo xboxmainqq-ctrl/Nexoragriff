@@ -2328,7 +2328,7 @@ implements Listener {
         Item orb = Item.get((int)368, (Integer)0, (int)amount);
         orb.setCustomName(ORB_NAME);
         orb.setLore(new String[]{"\u00a77\u041d\u0430\u0436\u043c\u0438 \u043f\u043e \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u043f\u044b\u0442\u0430\u0442\u044c\u0441\u044f \u043f\u0440\u0438\u0440\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e.", "\u00a78NEXORA: BEASTS"});
-        target.getInventory().addItem(new Item[]{orb});
+        giveOrDrop(target, orb, "admin capture spheres");
         sender.sendMessage("\u00a7a\u0412\u044b\u0434\u0430\u043d\u043e \u043b\u043e\u0432\u0447\u0438\u0445 \u0441\u0444\u0435\u0440: " + amount + " \u0438\u0433\u0440\u043e\u043a\u0443 " + target.getName() + ".");
     }
 
@@ -2348,8 +2348,20 @@ implements Listener {
             sender.sendMessage("\u00a7c\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u0430\u044f \u0440\u0435\u0434\u043a\u043e\u0441\u0442\u044c. \u0418\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0439: " + String.join((CharSequence)", ", RARITIES));
             return;
         }
-        target.getInventory().addItem(new Item[]{this.createEgg(species, rarity)});
+        giveOrDrop(target, this.createEgg(species, rarity), "admin egg");
         sender.sendMessage("\u00a7a\u0412\u044b\u0434\u0430\u043d\u043e " + this.rarityColor(rarity) + this.rarityName(rarity) + "\u00a7a \u044f\u0439\u0446\u043e \u0438\u0433\u0440\u043e\u043a\u0443 " + target.getName() + ".");
+    }
+
+    private void giveOrDrop(Player target, Item item, String source) {
+        if (target == null || item == null || item.isNull()) return;
+        Item[] leftovers = target.getInventory().addItem(item);
+        if (leftovers == null) return;
+        for (Item leftover : leftovers) {
+            if (leftover == null || leftover.isNull()) continue;
+            target.getLevel().dropItem(target, leftover, null, true, 40);
+            getLogger().warning("Не поместился предмет (" + source + ") игроку " + target.getName()
+                    + "; остаток выброшен рядом с ним.");
+        }
     }
 
     private Item createEgg(String species, String rarity) {
@@ -2366,7 +2378,7 @@ implements Listener {
             return;
         }
         for (String rarity : RARITIES) {
-            target.getInventory().addItem(new Item[]{this.createEgg("random", rarity)});
+            giveOrDrop(target, this.createEgg("random", rarity), "admin egg showcase");
         }
         sender.sendMessage("\u00a7a\u0412\u044b\u0434\u0430\u043d \u043d\u0430\u0431\u043e\u0440 \u0438\u0437 10 \u044f\u0438\u0446 NEXORA \u0438\u0433\u0440\u043e\u043a\u0443 " + target.getName() + ".");
         target.sendMessage("\u00a76\u0422\u0435\u0431\u0435 \u0432\u044b\u0434\u0430\u043d \u043d\u0430\u0431\u043e\u0440 \u0434\u043b\u044f \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440\u0430 \u0432\u0441\u0435\u0445 10 \u0440\u0435\u0434\u043a\u043e\u0441\u0442\u0435\u0439 \u044f\u0438\u0446 NEXORA!");
