@@ -91,7 +91,27 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  private List<Listing> listings(){List<Listing> out=new ArrayList<>();for(String id:data.getSection("listings").getKeys(false)){String p="listings."+id;try{if(data.exists("pending-payouts."+id+".state")||data.getBoolean("completed-sales."+id,false))continue;Listing l=new Listing();l.id=id;l.owner=UUID.fromString(data.getString(p+".seller",""));l.seller=data.getString(p+".seller-name","Неизвестен");l.name=data.getString(p+".item-name","Предмет");l.itemId=data.getInt(p+".item-id",0);l.meta=data.getInt(p+".meta",0);l.count=data.getInt(p+".count",1);l.price=data.getLong(p+".price",0);l.created=data.getLong(p+".created",0);l.expires=data.getLong(p+".expires",0);if(l.itemId>0&&l.count>0&&l.price>0)out.add(l);}catch(Exception ignored){getLogger().warning("Пропущено повреждённое объявление "+id);}}out.sort(Comparator.comparingLong((Listing l)->l.created).reversed());return out;}
  private String path(String id){return "listings."+id;}
  private Item listingItem(Listing l){Item i=Item.get(l.itemId,l.meta,Math.min(l.count,64));return i==null||i.isNull()?MarketIcons.paper():i;}
- private void saveListing(Listing l){String p=path(l.id);data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);data.set(p+".item-name",l.name);data.set(p+".item-id",l.itemId);data.set(p+".meta",l.meta);data.set(p+".count",l.count);data.set(p+".price",l.price);data.set(p+".created",l.created);data.set(p+".expires",l.expires);data.save();}
+ private boolean saveListing(Listing l){
+  String p=path(l.id);
+  try{
+   data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);data.set(p+".item-name",l.name);
+   data.set(p+".item-id",l.itemId);data.set(p+".meta",l.meta);data.set(p+".count",l.count);
+   data.set(p+".price",l.price);data.set(p+".created",l.created);data.set(p+".expires",l.expires);
+   data.save();
+   Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+   boolean saved=check.exists(p+".seller")
+       && check.getString(p+".seller","").equals(l.owner.toString())
+       && check.getInt(p+".item-id",0)==l.itemId
+       && check.getInt(p+".count",0)==l.count
+       && check.getLong(p+".price",0L)==l.price;
+   if(saved)return true;
+   getLogger().error("Объявление "+l.id+" не прошло проверку после сохранения.");
+  }catch(RuntimeException error){
+   getLogger().error("Не удалось сохранить объявление "+l.id,error);
+  }
+  try{data.set(p,null);data.save();}catch(RuntimeException rollback){getLogger().error("Не удалось откатить объявление "+l.id,rollback);}
+  return false;
+ }
  private void deleteListing(String id){data.set(path(id),null);data.save();}
  private int countOwned(UUID owner){int n=0;for(Listing l:listings())if(l.owner.equals(owner)&&l.expires>System.currentTimeMillis())n++;return n;}
  private boolean expired(Listing l){return l.expires<=System.currentTimeMillis();}
@@ -126,8 +146,12 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(hand.hasCompoundTag()||hand.hasCustomName()||hand.hasEnchantments()){p.sendMessage(PREFIX+"§cВ первой версии нельзя выставлять переименованные, зачарованные или особые предметы.");return;}
   amount=Math.min(hand.getCount(),amount);if(amount<=0){p.sendMessage(PREFIX+"§cКоличество должно быть больше нуля.");return;}
   Listing l=new Listing();l.id=Long.toString(ids.incrementAndGet(),36);l.owner=p.getUniqueId();l.seller=p.getName();l.name=hand.getName();l.itemId=hand.getId();l.meta=hand.getDamage();l.count=amount;l.price=price;l.created=System.currentTimeMillis();l.expires=l.created+Math.max(1,getConfig().getInt("market.listing-hours",48))*3_600_000L;
+  if(!saveListing(l)){
+   p.sendMessage(PREFIX+"§cНе удалось сохранить объявление. Предмет остался у тебя в руке.");
+   return;
+  }
   if(amount==hand.getCount())p.getInventory().setItemInHand(Item.get(0,0,0));else{hand.setCount(hand.getCount()-amount);p.getInventory().setItemInHand(hand);}
-  saveListing(l);p.sendMessage(PREFIX+"§aВыставлено: §f"+l.name+" §7×"+amount+" §aза "+money(price)+".");open(p,"my",0,null);
+  p.sendMessage(PREFIX+"§aВыставлено: §f"+l.name+" §7×"+amount+" §aза "+money(price)+".");open(p,"my",0,null);
  }
  private void open(Player p,String page,int index,String selected){open(p,page,index,selected,"");}
  private void open(Player p,String page,int index,String selected,String query){
