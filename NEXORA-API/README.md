@@ -551,3 +551,8 @@ nexCoins.depositPremium(playerUuid, 25L);
 ```
 
 `NEXORA_DATA` provides this service through the `premium_currency_accounts` table. `NEXORA_Donate` uses it for `/nexcoins` and `/nexcoin`; on first startup it imports existing balances from `NEXORA_Donate/nexcoins.yml` with insert-if-absent semantics, so an existing SQLite balance is never overwritten. Keep the legacy YAML file as a backup until the server has been verified after migration.
+
+
+## Donor rank assignments
+
+`DonorRankService` stores donor privilege assignments independently from `RankService`, which is reserved for the administrative/staff hierarchy. Both use the shared immutable `PlayerRank` assignment model and support permanent or expiring assignments. The SQLite provider stores donor assignments in `donor_player_ranks`; rank definitions, display labels, command allow-lists and cosmetic settings remain owned by the donor plugin.
