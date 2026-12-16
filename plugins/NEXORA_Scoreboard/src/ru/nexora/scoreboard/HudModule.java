@@ -12,6 +12,8 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.scoreboard.scoreboard.IScoreboard;
 import cn.nukkit.scoreboard.scoreboard.Scoreboard;
 import cn.nukkit.utils.Config;
+import cn.nukkit.utils.BossBarColor;
+import cn.nukkit.utils.DummyBossBar;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ final class HudModule implements Listener {
 
     private final NEXORAScoreboard plugin;
     private final Map<UUID, IScoreboard> boards = new HashMap<>();
+    private final Map<UUID, DummyBossBar> combatBars = new HashMap<>();
     /** Title each player's board was created with; the board is rebuilt when the title changes. */
     private final Map<UUID, String> titles = new HashMap<>();
     /** Last rows sent to each player, so the moving title can rebuild the board without asking other plugins again. */
@@ -123,10 +126,11 @@ final class HudModule implements Listener {
         java.util.Collections.reverse(lines);
         lastLines.put(id, lines);
         board.setLines(lines);
-        updateActionBar(player, ping);
+        updateActionBar(player, ping, combatSeconds);
+        updateCombatBossBar(player, combatSeconds);
     }
 
-    private void updateActionBar(Player player, int ping) {
+    private void updateActionBar(Player player, int ping, int combatSeconds) {
         if (!cfg().getBoolean("actionbar.enabled", true)) {
             return;
         }
@@ -140,9 +144,43 @@ final class HudModule implements Listener {
                 .replace("{z}", String.valueOf(player.getFloorZ()))
                 .replace("{ping}", String.valueOf(ping))
                 .replace("{world}", player.getLevel().getName())
-                .replace("{level}", String.valueOf(player.getExperienceLevel()));
+                .replace("{level}", String.valueOf(player.getExperienceLevel()))
+                .replace("{combat}", combatSeconds > 0 ? "БОЙ" : "мир")
+                .replace("{combat_seconds}", String.valueOf(Math.max(0, combatSeconds)));
         plugin.getServer().broadcastActionBar(color(message), 1, 25, 2,
                 Collections.singletonList(player));
+    }
+
+    /** Shows a per-player red boss bar only while the PvP plugin reports active combat. */
+    private void updateCombatBossBar(Player player, int combatSeconds) {
+        UUID id = player.getUniqueId();
+        if (!cfg().getBoolean("combat-bossbar.enabled", true) || combatSeconds <= 0) {
+            DummyBossBar old = combatBars.remove(id);
+            if (old != null) {
+                old.destroy();
+            }
+            return;
+        }
+
+        int duration = Math.max(1, cfg().getInt("combat-bossbar.duration-seconds", 15));
+        float progress = Math.max(0f, Math.min(100f, combatSeconds * 100f / duration));
+        String title = color(cfg().getString("combat-bossbar.format", "&c⚔ В БОЮ &f• &c{seconds}с")
+                .replace("{seconds}", String.valueOf(combatSeconds)));
+
+        DummyBossBar bar = combatBars.get(id);
+        if (bar == null) {
+            bar = new DummyBossBar.Builder(player)
+                    .text(title)
+                    .length(progress)
+                    .color(BossBarColor.RED)
+                    .build();
+            combatBars.put(id, bar);
+            bar.create();
+        } else {
+            bar.setText(title);
+            bar.setLength(progress);
+            bar.updateBossEntityPosition();
+        }
     }
 
     /** An empty row. Every row of a board must be different, so each spacer ends in its own invisible colour code. */
@@ -334,6 +372,10 @@ final class HudModule implements Listener {
 
     private void hide(Player player) {
         titles.remove(player.getUniqueId());
+        DummyBossBar combatBar = combatBars.remove(player.getUniqueId());
+        if (combatBar != null) {
+            combatBar.destroy();
+        }
         lastLines.remove(player.getUniqueId());
         IScoreboard board = boards.remove(player.getUniqueId());
         if (board != null) {
@@ -348,5 +390,6 @@ final class HudModule implements Listener {
         boards.clear();
         titles.clear();
         lastLines.clear();
+        combatBars.clear();
     }
 }
