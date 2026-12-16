@@ -1,7 +1,11 @@
 name: Build NEXORA_Scoreboard
 on:
   push:
-    branches: [main, sources-and-fixes]
+    branches: [main, sources-and-fixes, feature/nexora-hud-2]
+    paths:
+      - "plugins/NEXORA_Scoreboard/**"
+      - ".github/workflows/build-nexora-scoreboard.yml"
+  pull_request:
     paths:
       - "plugins/NEXORA_Scoreboard/**"
       - ".github/workflows/build-nexora-scoreboard.yml"
@@ -30,7 +34,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Commit JAR to the branch
-        if: github.ref_type == 'branch'
+        if: github.event_name != 'pull_request' && github.ref_type == 'branch'
         run: |
           mkdir -p dist/plugins
           cp plugins/NEXORA_Scoreboard/target/NEXORA_Scoreboard.jar dist/plugins/NEXORA_Scoreboard.jar
