@@ -1,4 +1,5 @@
 name: Build integrated NEXORA PvP and Survival
+# CI for the API-based integration branch
 on:
   push:
     branches: [integration/api-permissions-pvp-20261216]
