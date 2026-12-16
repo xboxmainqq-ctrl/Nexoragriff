@@ -1,6 +1,6 @@
 name: NEXORA_Farmer
 main: ru.nexora.farmer.NexoraFarmer
-version: "1.0.0"
+version: "1.0.1"
 api: ["1.0.0"]
 author: NEXORA
 description: "Фермерские задания: сдай урожай и получи монеты и опыт"
