@@ -73,12 +73,11 @@ final class HudModule implements Listener {
         if (!cfg().getBoolean("notifications.death", true)) {
             return;
         }
-        if (event.getEntity() instanceof Player player) {
-            plugin.getServer().broadcastTitle(
-                    color(cfg().getString("notifications.death-title", "&cВы погибли")),
-                    color(cfg().getString("notifications.death-subtitle", "&7Не сдавайся!")),
-                    3, 30, 8, Collections.singletonList(player));
-        }
+        Player player = event.getEntity();
+        plugin.getServer().broadcastTitle(
+                color(cfg().getString("notifications.death-title", "&cВы погибли")),
+                color(cfg().getString("notifications.death-subtitle", "&7Не сдавайся!")),
+                3, 30, 8, Collections.singletonList(player));
     }
 
     @EventHandler
