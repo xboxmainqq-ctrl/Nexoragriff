@@ -11,7 +11,6 @@ import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerChatEvent;
-import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.handler.FormResponseHandler;
 import cn.nukkit.form.window.FormWindow;
@@ -326,9 +325,22 @@ public final class NEXORADonate extends PluginBase implements Listener {
         if (nexCoins != null) nexCoins.flush();
     }
 
+    public boolean hasCentralPermission(UUID uuid, String permission) {
+        Plugin central = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+        if (central == null || !central.isEnabled() || uuid == null) return false;
+        try {
+            Object result = central.getClass().getMethod("hasPermission", UUID.class, String.class)
+                    .invoke(central, uuid, permission);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("NEXORA_Permissions permission check failed: " + error.getMessage());
+            return false;
+        }
+    }
+
     private boolean hasUnifiedPermission(CommandSender sender, String permission) {
         if (sender.isOp()) return true;
-        if (sender instanceof Player player) return hasPermission(player.getUniqueId(), permission);
+        if (sender instanceof Player player) return hasCentralPermission(player.getUniqueId(), permission);
         return sender.hasPermission(permission);
     }
 
@@ -408,23 +420,6 @@ public final class NEXORADonate extends PluginBase implements Listener {
         sender.sendMessage("§aВыдана привилегия " + display + " §aигроку " + targetName + ".");
         if (target != null) target.sendMessage("§aТебе выдана привилегия " + display + "§a.");
         return true;
-    }
-
-    /** Enforce donor/staff command lists for every managed command, regardless of which plugin registered it. */
-    @EventHandler
-    public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
-        Player player = event.getPlayer();
-        if (player.isOp()) return;
-        String message = event.getMessage();
-        if (message == null) return;
-        String trimmed = message.trim();
-        if (trimmed.startsWith("/")) trimmed = trimmed.substring(1);
-        if (trimmed.isEmpty()) return;
-        String commandName = normalizeCommand(trimmed.split("\\s+", 2)[0]);
-        if (!getConfig().getStringList("managed-commands").contains(commandName)) return;
-        if (hasCommand(player.getUniqueId(), commandName)) return;
-        event.setCancelled(true);
-        player.sendMessage("§6✦ NEXORA §8» §cУ твоей привилегии нет доступа к команде §f/" + commandName + "§c.");
     }
 
     /** Remember UUIDs so rank management also works for players who are offline. */
@@ -781,6 +776,14 @@ public final class NEXORADonate extends PluginBase implements Listener {
     }
 
     private void refreshOnlinePlayer(UUID uuid) {
+        Plugin central = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+        if (central != null && central.isEnabled()) {
+            try {
+                central.getClass().getMethod("refreshPlayer", UUID.class).invoke(central, uuid);
+            } catch (ReflectiveOperationException | RuntimeException exception) {
+                getLogger().warning("Не удалось обновить централизованные права: " + exception.getMessage());
+            }
+        }
         Player player = getServer().getPlayer(uuid).orElse(null);
         Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (player == null || survival == null || !survival.isEnabled()) return;
@@ -816,14 +819,30 @@ public final class NEXORADonate extends PluginBase implements Listener {
         return !rank.isEmpty() && getConfig().getStringList("privileges." + rank + ".kits").contains(kit);
     }
 
-    /** Resolve an administrative rank through the existing NEXORA_AdminRanks public API. */
-    private String getStaffRankId(UUID uuid) {
-        Plugin staff = getServer().getPluginManager().getPlugin("NEXORA_AdminRanks");
-        if (staff == null || !staff.isEnabled()) return "";
+    /** Compatibility API: permission policy is owned by NEXORA_Permissions. */
+    public boolean hasPermission(UUID uuid, String permission) {
+        return hasCentralPermission(uuid, permission);
+    }
+
+    /** Compatibility API: command policy is owned by NEXORA_Permissions. */
+    public boolean hasCommand(UUID uuid, String command) {
+        Plugin central = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+        if (central == null || !central.isEnabled() || uuid == null) return false;
         try {
-            Object value = staff.getClass().getMethod("getAdminRankId", UUID.class).invoke(staff, uuid);
-            return value instanceof String ? ((String) value).toLowerCase(Locale.ROOT) : "";
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            Object result = central.getClass().getMethod("hasCommand", UUID.class, String.class)
+                    .invoke(central, uuid, command);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("NEXORA_Permissions command check failed: " + error.getMessage());
+            return false;
+        }
+    }
+
+    /** Alias for plugins that prefer an access-oriented API name. */
+    public boolean hasAccess(UUID uuid, String permission) {
+        return hasCentralPermission(uuid, permission);
+    }
+} catch (ReflectiveOperationException | RuntimeException ignored) {
             return "";
         }
     }
