@@ -113,6 +113,34 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   return false;
  }
  private void deleteListing(String id){data.set(path(id),null);data.save();}
+ private boolean deleteListingVerified(String id){
+  String listingPath=path(id);
+  try{
+   data.set(listingPath,null);data.save();
+   Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+   data=check;
+   if(!check.exists(listingPath+".seller"))return true;
+   getLogger().error("Не удалось подтвердить удаление объявления "+id+".");
+  }catch(RuntimeException error){
+   getLogger().error("Не удалось удалить объявление "+id,error);
+   try{data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);}catch(RuntimeException reload){getLogger().error("Не удалось перечитать listings.yml после ошибки удаления.",reload);}
+  }
+  return false;
+ }
+ private static boolean sameStack(Item actual,Item expected){
+  if(expected==null||expected.isNull())return actual==null||actual.isNull();
+  return actual!=null&&!actual.isNull()&&actual.getCount()==expected.getCount()&&actual.equals(expected,true,true);
+ }
+ private void giveOrDrop(Player player,Item item,String reason){
+  if(item==null||item.isNull())return;
+  Item[] leftovers=player.getInventory().addItem(item);
+  if(leftovers==null)return;
+  for(Item leftover:leftovers){
+   if(leftover==null||leftover.isNull())continue;
+   player.getLevel().dropItem(player,leftover,null,true,40);
+   getLogger().warning("Остаток предмета ("+reason+") выброшен рядом с "+player.getName()+".");
+  }
+ }
  private int countOwned(UUID owner){int n=0;for(Listing l:listings())if(l.owner.equals(owner)&&l.expires>System.currentTimeMillis())n++;return n;}
  private boolean expired(Listing l){return l.expires<=System.currentTimeMillis();}
  @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
@@ -150,7 +178,23 @@ public final class NEXORAMarket extends PluginBase implements Listener {
    p.sendMessage(PREFIX+"§cНе удалось сохранить объявление. Предмет остался у тебя в руке.");
    return;
   }
-  if(amount==hand.getCount())p.getInventory().setItemInHand(Item.get(0,0,0));else{hand.setCount(hand.getCount()-amount);p.getInventory().setItemInHand(hand);}
+  Item expected=hand.clone();
+  expected.setCount(hand.getCount()-amount);
+  if(expected.isNull())expected=Item.get(0,0,0);
+  p.getInventory().setItemInHand(expected);
+  if(!sameStack(p.getInventory().getItemInHand(),expected)){
+   if(deleteListingVerified(l.id)){
+    p.sendMessage(PREFIX+"§cИнвентарь не позволил забрать предмет. Объявление отменено, предмет остался у тебя.");
+    return;
+   }
+   // If the listing cannot be rolled back, retry removing the hand item so it cannot be sold twice.
+   p.getInventory().setItemInHand(expected);
+   if(!sameStack(p.getInventory().getItemInHand(),expected)){
+    getLogger().error("КРИТИЧНО: объявление "+l.id+" сохранено, но предмет остался в руке "+p.getName()+". Требуется ручная проверка.");
+    p.sendMessage(PREFIX+"§cСбой инвентаря. Не используй этот предмет повторно и сообщи администрации: "+l.id);
+    return;
+   }
+  }
   p.sendMessage(PREFIX+"§aВыставлено: §f"+l.name+" §7×"+amount+" §aза "+money(price)+".");open(p,"my",0,null);
  }
  private void open(Player p,String page,int index,String selected){open(p,page,index,selected,"");}
@@ -224,8 +268,18 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   for(int i=0;i<size&&left>0;i++)if(slots[i].isNull()){Item placed=stack.clone();placed.setCount(Math.min(max,left));slots[i]=placed;left-=placed.getCount();}
   return left==0;
  }
- private void cancelListing(Player p,String id){Listing l=find(id);if(l==null||!l.owner.equals(p.getUniqueId()))return;Item item=listingItem(l);if(!p.getInventory().canAddItem(item)){p.sendMessage(PREFIX+"§cОсвободи место в инвентаре, чтобы снять объявление.");return;}deleteListing(id);p.getInventory().addItem(item);p.sendMessage(PREFIX+"§aОбъявление снято, предмет возвращён.");open(p,"my",0,null);}
- private void claimListing(Player p,String id){Listing l=find(id);if(l==null||!l.owner.equals(p.getUniqueId())||!expired(l))return;Item item=listingItem(l);if(!p.getInventory().canAddItem(item)){p.sendMessage(PREFIX+"§cОсвободи место в инвентаре.");return;}deleteListing(id);p.getInventory().addItem(item);p.sendMessage(PREFIX+"§aПредмет возвращён из завершённого объявления.");open(p,"expired",0,null);}
+ private void cancelListing(Player p,String id){
+  Listing l=find(id);if(l==null||!l.owner.equals(p.getUniqueId()))return;
+  Item item=listingItem(l);if(!p.getInventory().canAddItem(item)){p.sendMessage(PREFIX+"§cОсвободи место в инвентаре, чтобы снять объявление.");return;}
+  if(!deleteListingVerified(id)){p.sendMessage(PREFIX+"§cНе удалось безопасно снять объявление. Оно сохранено, попробуй позже.");return;}
+  giveOrDrop(p,item,"cancelled listing "+id);p.sendMessage(PREFIX+"§aОбъявление снято, предмет возвращён.");open(p,"my",0,null);
+ }
+ private void claimListing(Player p,String id){
+  Listing l=find(id);if(l==null||!l.owner.equals(p.getUniqueId())||!expired(l))return;
+  Item item=listingItem(l);if(!p.getInventory().canAddItem(item)){p.sendMessage(PREFIX+"§cОсвободи место в инвентаре.");return;}
+  if(!deleteListingVerified(id)){p.sendMessage(PREFIX+"§cНе удалось безопасно вернуть предмет. Объявление сохранено, попробуй позже.");return;}
+  giveOrDrop(p,item,"expired listing "+id);p.sendMessage(PREFIX+"§aПредмет возвращён из завершённого объявления.");open(p,"expired",0,null);
+ }
  @EventHandler public void onJoin(PlayerJoinEvent e){
   getServer().getScheduler().scheduleDelayedTask(this,()->{
    Player p=e.getPlayer();if(!p.isOnline()||!data.exists("pending-payouts"))return;
