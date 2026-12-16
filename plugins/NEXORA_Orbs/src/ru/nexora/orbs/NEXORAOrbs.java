@@ -104,10 +104,12 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
     }
 
     private void restorePair(Player player, int mainSlot, Item main, Item offhand) {
-        boolean mainRestored = player.getInventory().setItem(mainSlot, main.clone())
-                && sameStack(player.getInventory().getItem(mainSlot), main);
-        boolean offhandRestored = player.getOffhandInventory().setItem(0, offhand.clone())
-                && sameStack(player.getOffhandInventory().getItem(0), offhand);
+        boolean mainRestored = sameStack(player.getInventory().getItem(mainSlot), main)
+                || (player.getInventory().setItem(mainSlot, main.clone())
+                    && sameStack(player.getInventory().getItem(mainSlot), main));
+        boolean offhandRestored = sameStack(player.getOffhandInventory().getItem(0), offhand)
+                || (player.getOffhandInventory().setItem(0, offhand.clone())
+                    && sameStack(player.getOffhandInventory().getItem(0), offhand));
         if (!mainRestored || !offhandRestored) {
             getLogger().error("Не удалось полностью откатить перенос сферы для " + player.getName()
                     + ". Проверь инвентарь игрока вручную.");
