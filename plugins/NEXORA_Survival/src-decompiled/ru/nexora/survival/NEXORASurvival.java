@@ -52,6 +52,7 @@ extends PluginBase {
     private ModerationModule moderation;
     private RankBridge rankBridge;
     private UtilityModule utilities;
+    private AdminPanelModule adminPanel;
 
     public void onEnable() {
         if (!this.getDataFolder().exists() && !this.getDataFolder().mkdirs()) {
@@ -72,6 +73,7 @@ extends PluginBase {
         this.reports = new ReportModule(this);
         this.moderation = new ModerationModule(this);
         this.utilities = new UtilityModule(this);
+        this.adminPanel = new AdminPanelModule(this);
         this.rankBridge.migrateLegacy();
         for (Listener listener : new Listener[]{this.teleports, this.social, this.gear, this.clans, this.moderation, this.utilities}) {
             this.getServer().getPluginManager().registerEvents(listener, (Plugin)this);
@@ -127,7 +129,7 @@ extends PluginBase {
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String name = command.getName().toLowerCase(Locale.ROOT);
-        return this.teleports.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
+        return this.adminPanel.handle(sender, name, args) || this.teleports.handle(sender, name, args) || this.clans.handle(sender, name, args) || this.reports.handle(sender, name, args) || this.moderation.handle(sender, name, args) || this.utilities.handle(sender, name, args) || this.shop.handle(sender, name, args) || this.gear.handle(sender, name, args);
     }
 
     /** Public bridge used by NEXORA_Menus after the player selects the shop chest button. */
