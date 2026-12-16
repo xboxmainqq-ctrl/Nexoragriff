@@ -68,22 +68,16 @@ public final class NEXORAPermissions extends PluginBase implements Listener {
     private void migrateLegacyPolicy() {
         if (getConfig().getInt("migration-version", 0) >= 1) return;
         File donateFile = new File(getServer().getDataPath() + "/plugins/NEXORA_Donate/config.yml");
+        File donateBackupFile = new File(getServer().getDataPath() + "/plugins/NEXORA_Donate/config.yml.old");
         File staffFile = new File(getServer().getDataPath() + "/plugins/NEXORA_AdminRanks/config.yml");
         Config donor = donateFile.isFile() ? new Config(donateFile, Config.YAML) : null;
+        Config donorBackup = donateBackupFile.isFile() ? new Config(donateBackupFile, Config.YAML) : null;
         Config staff = staffFile.isFile() ? new Config(staffFile, Config.YAML) : null;
 
-        if (donor != null) {
-            copyList(donor, "managed-commands", "managed-commands");
-            copyList(donor, "default-commands", "default-commands");
-            for (String rank : DONOR_RANKS) {
-                copyList(donor, "privileges." + rank + ".commands", "donor-ranks." + rank + ".commands");
-                copyList(donor, "privileges." + rank + ".permissions", "donor-ranks." + rank + ".permissions");
-            }
-            for (String rank : STAFF_RANKS) {
-                copyList(donor, "staff-ranks." + rank + ".commands", "staff-ranks." + rank + ".commands");
-                copyList(donor, "staff-ranks." + rank + ".permissions", "staff-ranks." + rank + ".permissions");
-            }
-        }
+        importDonorPolicy(donor);
+        // Older Donate versions may have been upgraded by replacing config.yml.
+        // Merge the saved backup too so custom access lists are not lost.
+        importDonorPolicy(donorBackup);
         if (staff != null) {
             for (String rank : STAFF_RANKS) {
                 copyList(staff, "staff-commands." + rank, "staff-ranks." + rank + ".commands");
@@ -93,6 +87,20 @@ public final class NEXORAPermissions extends PluginBase implements Listener {
         getConfig().set("migration-version", 1);
         saveConfig();
         getLogger().info("Старые списки доступа перенесены в NEXORA_Permissions. Исходные ранги не изменены.");
+    }
+
+    private void importDonorPolicy(Config donor) {
+        if (donor == null) return;
+        copyList(donor, "managed-commands", "managed-commands");
+        copyList(donor, "default-commands", "default-commands");
+        for (String rank : DONOR_RANKS) {
+            copyList(donor, "privileges." + rank + ".commands", "donor-ranks." + rank + ".commands");
+            copyList(donor, "privileges." + rank + ".permissions", "donor-ranks." + rank + ".permissions");
+        }
+        for (String rank : STAFF_RANKS) {
+            copyList(donor, "staff-ranks." + rank + ".commands", "staff-ranks." + rank + ".commands");
+            copyList(donor, "staff-ranks." + rank + ".permissions", "staff-ranks." + rank + ".permissions");
+        }
     }
 
     private void copyList(Config source, String from, String to) {
