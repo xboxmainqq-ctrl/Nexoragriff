@@ -50,15 +50,6 @@ extends PluginBase implements Listener {
         this.getLogger().info("NEXORA_Regions \u0432\u043a\u043b\u044e\u0447\u0451\u043d.");
     }
 
-    /** Ender chests are personal inventories and may be opened inside any protected region. */
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void allowEnderChestInRegions(PlayerInteractEvent event) {
-        cn.nukkit.block.Block block = event.getBlock();
-        if (block != null && block.getId() == 130) {
-            event.setCancelled(false);
-        }
-    }
-
     public void onDisable() {
         if (this.regions != null) {
             this.regions.flush();
@@ -89,11 +80,21 @@ extends PluginBase implements Listener {
 
     boolean inSpawnProtection(Level level, int x, int z) {
         int radius = Math.max(0, this.getConfig().getInt("spawn-protection.radius", 16));
-        if (radius == 0 || level == null) {
-            return false;
-        }
+        if (radius == 0 || level == null) return false;
         Position spawn = level.getSpawnLocation();
         return Math.abs(x - spawn.getFloorX()) <= radius && Math.abs(z - spawn.getFloorZ()) <= radius;
+    }
+
+    boolean intersectsSpawnProtection(Level level, int minX, int maxX, int minZ, int maxZ) {
+        int radius = Math.max(0, this.getConfig().getInt("spawn-protection.radius", 16));
+        if (radius == 0 || level == null) return false;
+        Position spawn = level.getSpawnLocation();
+        int spawnMinX = spawn.getFloorX() - radius;
+        int spawnMaxX = spawn.getFloorX() + radius;
+        int spawnMinZ = spawn.getFloorZ() - radius;
+        int spawnMaxZ = spawn.getFloorZ() + radius;
+        return minX <= spawnMaxX && maxX >= spawnMinX
+                && minZ <= spawnMaxZ && maxZ >= spawnMinZ;
     }
 
     int claimLimit(Player player) {
