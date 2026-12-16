@@ -4,6 +4,7 @@ import ru.nexora.api.economy.EconomyService;
 import ru.nexora.api.economy.EconomyAccount;
 import ru.nexora.api.economy.EconomyTransaction;
 import ru.nexora.api.economy.EconomyTransactionType;
+import ru.nexora.api.economy.PremiumCurrencyService;
 import ru.nexora.api.player.PlayerProfile;
 import ru.nexora.api.player.PlayerProfileService;
 import ru.nexora.api.rank.PlayerRank;
@@ -39,7 +40,7 @@ import java.util.concurrent.TimeUnit;
  * SQLite-backed provider for NEXORA profile, economy and rank services.
  * All JDBC access is serialized on one dedicated worker thread.
  */
-final class SQLiteDataStore implements PlayerProfileService, EconomyService, RankService, AutoCloseable {
+final class SQLiteDataStore implements PlayerProfileService, EconomyService, PremiumCurrencyService, RankService, AutoCloseable {
 
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "NEXORA-DATA-SQLite");
@@ -105,6 +106,11 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
                         created_at INTEGER NOT NULL,
                         counterparty_uuid TEXT,
                         description TEXT NOT NULL
+                    )
+                    """);            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS premium_currency_accounts (
+                        player_uuid TEXT PRIMARY KEY,
+                        balance INTEGER NOT NULL CHECK(balance >= 0)
                     )
                     """);
             statement.execute("""
@@ -513,6 +519,85 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
         });
     }
 
+    // Premium currency (NEXCoins), deliberately isolated from standard economy_accounts.
+
+    @Override
+    public CompletionStage<Long> getBalance(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return submit(() -> readPremiumBalance(playerId));
+    }
+
+    @Override
+    public CompletionStage<Boolean> initializeAccount(UUID playerId, long startingBalance) {
+        Objects.requireNonNull(playerId, "playerId");
+        if (startingBalance < 0L) throw new IllegalArgumentException("startingBalance cannot be negative");
+        return submit(() -> {
+            try (PreparedStatement insert = connection.prepareStatement(
+                    "INSERT OR IGNORE INTO premium_currency_accounts(player_uuid, balance) VALUES(?, ?)")) {
+                insert.setString(1, playerId.toString());
+                insert.setLong(2, startingBalance);
+                return insert.executeUpdate() > 0;
+            }
+        });
+    }
+
+    @Override
+    public CompletionStage<Long> deposit(UUID playerId, long amount) {
+        Objects.requireNonNull(playerId, "playerId");
+        validatePremiumAmount(amount);
+        return submit(() -> {
+            long current = readPremiumBalance(playerId);
+            if (amount > Long.MAX_VALUE - current) throw new IllegalArgumentException("Premium currency balance overflow");
+            long updated = current + amount;
+            writePremiumBalance(playerId, updated);
+            return updated;
+        });
+    }
+
+    @Override
+    public CompletionStage<Long> withdraw(UUID playerId, long amount) {
+        Objects.requireNonNull(playerId, "playerId");
+        validatePremiumAmount(amount);
+        return submit(() -> {
+            long current = readPremiumBalance(playerId);
+            if (current < amount) throw new IllegalStateException("Insufficient NEXCoins balance");
+            long updated = current - amount;
+            writePremiumBalance(playerId, updated);
+            return updated;
+        });
+    }
+
+    @Override
+    public CompletionStage<Long> setBalance(UUID playerId, long amount) {
+        Objects.requireNonNull(playerId, "playerId");
+        if (amount < 0L) throw new IllegalArgumentException("amount cannot be negative");
+        return submit(() -> {
+            writePremiumBalance(playerId, amount);
+            return amount;
+        });
+    }
+
+    private long readPremiumBalance(UUID playerId) throws SQLException {
+        try (PreparedStatement query = connection.prepareStatement("SELECT balance FROM premium_currency_accounts WHERE player_uuid = ?")) {
+            query.setString(1, playerId.toString());
+            try (ResultSet result = query.executeQuery()) {
+                return result.next() ? result.getLong(1) : 0L;
+            }
+        }
+    }
+
+    private void writePremiumBalance(UUID playerId, long balance) throws SQLException {
+        try (PreparedStatement update = connection.prepareStatement(
+                "INSERT INTO premium_currency_accounts(player_uuid, balance) VALUES(?, ?) ON CONFLICT(player_uuid) DO UPDATE SET balance = excluded.balance")) {
+            update.setString(1, playerId.toString());
+            update.setLong(2, balance);
+            update.executeUpdate();
+        }
+    }
+
+    private void validatePremiumAmount(long amount) {
+        if (amount <= 0L) throw new IllegalArgumentException("amount must be greater than zero");
+    }
     // Ranks and permissions
 
     @Override
