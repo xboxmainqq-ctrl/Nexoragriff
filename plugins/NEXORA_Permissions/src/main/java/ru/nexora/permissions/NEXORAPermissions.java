@@ -86,12 +86,8 @@ public final class NEXORAPermissions extends PluginBase implements Listener {
         }
         if (staff != null) {
             for (String rank : STAFF_RANKS) {
-                if (getConfig().getStringList("staff-ranks." + rank + ".commands").isEmpty()) {
-                    copyList(staff, "staff-commands." + rank, "staff-ranks." + rank + ".commands");
-                }
-                if (getConfig().getStringList("staff-ranks." + rank + ".permissions").isEmpty()) {
-                    copyList(staff, "permissions." + rank, "staff-ranks." + rank + ".permissions");
-                }
+                copyList(staff, "staff-commands." + rank, "staff-ranks." + rank + ".commands");
+                copyList(staff, "permissions." + rank, "staff-ranks." + rank + ".permissions");
             }
         }
         getConfig().set("migration-version", 1);
