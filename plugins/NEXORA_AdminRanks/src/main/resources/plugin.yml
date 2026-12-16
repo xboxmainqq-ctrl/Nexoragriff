@@ -1,9 +1,11 @@
 name: NEXORA_AdminRanks
 main: ru.nexora.adminranks.NEXORAAdminRanks
-version: "1.2.1"
+version: "2.0.0"
 api: ["1.0.0"]
+load: POSTWORLD
 author: NEXORA
-description: "Система административных рангов и прав NEXORA"
+depend: [NEXORA_API, NEXORA_DATA]
+description: "NEXORA rank management and permissions backed by NEXORA_API / SQLite"
 commands:
   adminrank:
     description: Управление административными рангами NEXORA
