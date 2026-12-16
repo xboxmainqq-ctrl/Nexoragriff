@@ -233,11 +233,19 @@ public final class NEXORADonate extends PluginBase implements Listener {
             if (i == staffRanks.length - 1) {
                 allowedCommands = List.of("*");
             } else {
+                // Cumulative ladder: every rank keeps all command access granted
+                // to every lower staff rank, then receives its own additions.
                 java.util.LinkedHashSet<String> mergedCommands = new java.util.LinkedHashSet<>(guardianStaffCommands);
-                mergedCommands.addAll(staffCommandAdditions.get(i));
+                for (int tier = 0; tier <= i; tier++) {
+                    mergedCommands.addAll(staffCommandAdditions.get(tier));
+                }
                 allowedCommands = new ArrayList<>(mergedCommands);
             }
-            List<String> allowedPermissions = List.of(staffPermissions[i]);
+            java.util.LinkedHashSet<String> mergedPermissions = new java.util.LinkedHashSet<>();
+            for (int tier = 0; tier <= i; tier++) {
+                mergedPermissions.addAll(List.of(staffPermissions[tier]));
+            }
+            List<String> allowedPermissions = new ArrayList<>(mergedPermissions);
             if (!allowedCommands.equals(getConfig().getStringList(staffPath + ".commands"))) {
                 getConfig().set(staffPath + ".commands", allowedCommands);
                 changed = true;
