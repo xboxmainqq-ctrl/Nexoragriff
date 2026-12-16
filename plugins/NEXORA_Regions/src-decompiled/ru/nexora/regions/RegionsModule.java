@@ -410,22 +410,41 @@ implements Listener {
         }
     }
 
+    /**
+     * Resolve melee and projectile attackers consistently with NEXORA_PvP.
+     * Without this, arrows and other owned projectiles bypass region PvP flags.
+     */
+    private Player resolvePlayerAttacker(Entity damager) {
+        if (damager instanceof Player player) {
+            return player;
+        }
+        if (damager == null) {
+            return null;
+        }
+        for (String methodName : new String[]{"getShooter", "getOwner"}) {
+            try {
+                Object owner = damager.getClass().getMethod(methodName).invoke(damager);
+                if (owner instanceof Player player) {
+                    return player;
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Try the next supported projectile owner accessor.
+            }
+        }
+        return null;
+    }
+
     @EventHandler
     public void onPlayerDamage(EntityDamageByEntityEvent event) {
-        Player victim;
-        Entity entity;
-        block5: {
-            block4: {
-                entity = event.getEntity();
-                if (!(entity instanceof Player)) break block4;
-                victim = (Player)entity;
-                entity = event.getDamager();
-                if (entity instanceof Player) break block5;
-            }
+        if (!(event.getEntity() instanceof Player victim)) {
             return;
         }
-        Player attacker = (Player)entity;
-        if (this.flagDeniedAt(victim.getLevel(), victim.getFloorX(), victim.getFloorZ(), "pvp") || this.flagDeniedAt(attacker.getLevel(), attacker.getFloorX(), attacker.getFloorZ(), "pvp")) {
+        Player attacker = this.resolvePlayerAttacker(event.getDamager());
+        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) {
+            return;
+        }
+        if (this.flagDeniedAt(victim.getLevel(), victim.getFloorX(), victim.getFloorZ(), "pvp")
+                || this.flagDeniedAt(attacker.getLevel(), attacker.getFloorX(), attacker.getFloorZ(), "pvp")) {
             event.setCancelled(true);
             this.warn(attacker, "\u00a7cPvP \u043e\u0442\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0444\u043b\u0430\u0433\u043e\u043c \u0440\u0435\u0433\u0438\u043e\u043d\u0430.");
         }
