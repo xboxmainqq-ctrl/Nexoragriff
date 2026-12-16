@@ -191,84 +191,46 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         int selectedZ = 0;
         int selectedY = Integer.MIN_VALUE;
 
-        // Сначала пробуем случайные точки в заданном радиусе.
-        for (int attempt = 0; attempt < 160; attempt++) {
+        // Ограниченный поиск: не генерируем сотни чанков и не сканируем весь столбец мира.
+        // Сначала несколько случайных точек, затем компактный поиск вокруг спавна.
+        int checked = 0;
+        for (int attempt = 0; attempt < 32 && selectedY == Integer.MIN_VALUE; attempt++) {
             int dx = random.nextInt(radius * 2 + 1) - radius;
             int dz = random.nextInt(radius * 2 + 1) - radius;
             if ((long) dx * dx + (long) dz * dz < (long) minDistance * minDistance) continue;
-
             int x = originX + dx;
             int z = originZ + dz;
+            checked++;
             int groundY = findSafeGround(level, x, z);
             if (groundY != Integer.MIN_VALUE) {
                 selectedX = x;
                 selectedZ = z;
                 selectedY = groundY;
-                break;
             }
         }
 
-        // Если случайные координаты не подошли, тщательно сканируем область
-        // вокруг спавна. Это не зависит от того, попала ли случайная точка в лес/воду.
-        if (selectedY == Integer.MIN_VALUE) {
-            for (int radiusAround = 16; radiusAround <= 192 && selectedY == Integer.MIN_VALUE; radiusAround += 16) {
-                for (int dx = -radiusAround; dx <= radiusAround && selectedY == Integer.MIN_VALUE; dx += 8) {
-                    for (int dz = -radiusAround; dz <= radiusAround; dz += 8) {
-                        if (Math.abs(dx) != radiusAround && Math.abs(dz) != radiusAround) continue;
-                        int x = originX + dx;
-                        int z = originZ + dz;
-                        int groundY = findSafeGround(level, x, z);
-                        if (groundY == Integer.MIN_VALUE) continue;
-                        selectedX = x;
-                        selectedZ = z;
-                        selectedY = groundY;
-                        break;
-                    }
-                }
-            }
-        }
-
-        // Последний гарантированный вариант — рядом с точкой спавна.
-        // Минимальная дистанция из конфига здесь намеренно не применяется:
-        // важнее создать событие, чем отменить его из-за ограничений поиска.
-        if (selectedY == Integer.MIN_VALUE) {
-            for (int radiusAround = 0; radiusAround <= 64 && selectedY == Integer.MIN_VALUE; radiusAround += 4) {
-                for (int dx = -radiusAround; dx <= radiusAround && selectedY == Integer.MIN_VALUE; dx += 4) {
-                    for (int dz = -radiusAround; dz <= radiusAround; dz += 4) {
-                        int x = originX + dx;
-                        int z = originZ + dz;
-                        int groundY = findSafeGround(level, x, z);
-                        if (groundY == Integer.MIN_VALUE) continue;
-                        selectedX = x;
-                        selectedZ = z;
-                        selectedY = groundY;
-                        break;
-                    }
+        // Если случайные точки не подошли, проверяем ограниченное число точек
+        // по кольцам вокруг спавна. Не используем небезопасную резервную высоту.
+        for (int radiusAround = 16; radiusAround <= 160 && selectedY == Integer.MIN_VALUE && checked < 96; radiusAround += 16) {
+            for (int dx = -radiusAround; dx <= radiusAround && selectedY == Integer.MIN_VALUE && checked < 96; dx += 16) {
+                for (int dz = -radiusAround; dz <= radiusAround && selectedY == Integer.MIN_VALUE && checked < 96; dz += 16) {
+                    if (Math.abs(dx) != radiusAround && Math.abs(dz) != radiusAround) continue;
+                    int x = originX + dx;
+                    int z = originZ + dz;
+                    checked++;
+                    int groundY = findSafeGround(level, x, z);
+                    if (groundY == Integer.MIN_VALUE) continue;
+                    selectedX = x;
+                    selectedZ = z;
+                    selectedY = groundY;
                 }
             }
         }
 
         if (selectedY == Integer.MIN_VALUE) {
-            // Безусловный резерв: точка рядом со спавном. Не отменяем ивент,
-            // если сторонний генератор/провайдер не отдаёт корректную карту высот.
-            selectedX = originX + 8;
-            selectedZ = originZ + 8;
-            try {
-                level.loadChunk(selectedX >> 4, selectedZ >> 4, true);
-            } catch (RuntimeException ignored) {
-                // Продолжаем: координаты структуры всё равно резервные и фиксированные.
-            }
-            int fallbackY;
-            try {
-                fallbackY = level.getHighestBlockAt(selectedX, selectedZ);
-            } catch (RuntimeException ignored) {
-                fallbackY = 0;
-            }
-            if (fallbackY <= 0) fallbackY = spawn.getFloorY() - 1;
-            if (fallbackY <= 0) fallbackY = 63;
-            selectedY = fallbackY;
-            getLogger().warning("Для метеорита использована резервная точка: "
-                    + selectedX + " " + (selectedY + 1) + " " + selectedZ);
+            getLogger().warning("Не найдено безопасной открытой поверхности в мире nex после проверки "
+                    + checked + " точек. Метеорит не будет размещён в пещере, воде или внутри блоков.");
+            return false;
         }
 
         eventLevel = level;
@@ -353,33 +315,28 @@ public final class NEXORAEvents extends PluginBase implements Listener {
         int chunkX = x >> 4;
         int chunkZ = z >> 4;
         try {
-            // Создаём/загружаем чанк до проверки высоты поверхности.
+            // Загружаем только проверяемый чанк; число проверок ограничено вызывающим поиском.
             if (!level.loadChunk(chunkX, chunkZ, true)) return Integer.MIN_VALUE;
 
-            int minY = level.getMinBlockY();
-            int maxY = level.getMaxBlockY();
-            int minSurfaceY = Math.max(minY + 2, getConfig().getInt("meteor.minimum-surface-y", 60));
+            int minSurfaceY = Math.max(level.getMinBlockY() + 2,
+                    getConfig().getInt("meteor.minimum-surface-y", 60));
+            int highestY = level.getHighestBlockAt(x, z);
+            int minCheckY = Math.max(minSurfaceY, highestY - 12);
 
-            // Ищем именно верхнюю поверхность колонки, начиная с верхней границы мира.
-            // Нельзя останавливаться на потолке пещеры: проверяем, что выше найденной
-            // площадки до верхней границы мира нет твёрдых блоков.
-            for (int y = maxY - 3; y >= minSurfaceY; y--) {
+            // Проверяем только верхние 12 блоков от реальной высоты поверхности.
+            // Это исключает пещерные потолки и не сканирует весь вертикальный столбец.
+            for (int y = highestY; y >= minCheckY; y--) {
                 Block ground = level.getBlock(new Vector3(x, y, z));
                 int id = ground.getId();
                 if (!ground.isSolid() || id == 8 || id == 9 || id == 10 || id == 11) continue;
 
-                boolean clearColumn = true;
-                for (int above = y + 1; above < maxY; above++) {
-                    int aboveId = level.getBlock(new Vector3(x, above, z)).getId();
-                    if (aboveId != 0) {
-                        clearColumn = false;
-                        break;
-                    }
-                }
-                if (!clearColumn) continue;
-
-                if (level.getBlock(new Vector3(x, y + 1, z)).getId() != 0) continue;
-                if (level.getBlock(new Vector3(x, y + 2, z)).getId() != 0) continue;
+                Block above = level.getBlock(new Vector3(x, y + 1, z));
+                Block head = level.getBlock(new Vector3(x, y + 2, z));
+                if (above.isSolid() || head.isSolid()) continue;
+                int aboveId = above.getId();
+                int headId = head.getId();
+                if (aboveId == 8 || aboveId == 9 || aboveId == 10 || aboveId == 11
+                        || headId == 8 || headId == 9 || headId == 10 || headId == 11) continue;
                 return y;
             }
         } catch (RuntimeException exception) {
