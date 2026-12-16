@@ -54,15 +54,10 @@ jobs:
       - name: Build NEXORA Survival
         working-directory: plugins/NEXORA_Survival
         run: mvn --batch-mode clean package
-      - name: Upload plugin JARs
+      - name: Upload changed plugin JARs
         uses: actions/upload-artifact@v4
         with:
-          name: nexora-test-bundle
+          name: nexora-changed-plugins
           path: |
-            NEXORA-API/build/libs/NEXORA_API-2.5.0.jar
-            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
-            NEXORA-TEST/build/libs/NEXORA_TEST-1.0.0.jar
-            NEXORA-ECONOMY/build/libs/NEXORA_ECONOMY-1.0.0.jar
             plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
-            plugins/NEXORA_Survival/target/NEXORA_Survival.jar
           if-no-files-found: error
