@@ -27,6 +27,8 @@ permissions:
   junior_helper:
     - nexora.staff.chat
     - nexora.staff.report
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   helper:
     - nexora.staff.chat
     - nexora.staff.report
@@ -40,9 +42,13 @@ permissions:
     - nexora.staff.mute
     - nexora.staff.unmute
     - nexora.staff.teleport
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   junior_moder:
     - nexora.staff.*
     - nexora.moderation.warn
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   moder:
     - nexora.staff.*
     - nexora.moderation.warn
@@ -53,6 +59,8 @@ permissions:
   senior_moder:
     - nexora.staff.*
     - nexora.moderation.*
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   admin:
     - nexora.staff.*
     - nexora.moderation.*
@@ -61,5 +69,7 @@ permissions:
     - nexora.admin.server
     - nexora.admin.manage
     - nexora.adminranks.manage
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   staff:
     - "*"
