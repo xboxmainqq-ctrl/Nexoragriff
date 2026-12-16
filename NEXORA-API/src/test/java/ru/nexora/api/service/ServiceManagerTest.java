@@ -78,6 +78,11 @@ class ServiceManagerTest {
         assertTrue(manager.getRegisteredTypes().isEmpty());
     }
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void registerRaw(ServiceManager manager, Class type, Object implementation) {
+        manager.register(type, implementation);
+    }
+
     @Test
     void registrationRejectsNullAndWrongImplementationTypes() {
         ServiceManager manager = new ServiceManager();
@@ -87,6 +92,6 @@ class ServiceManagerTest {
         assertThrows(IllegalArgumentException.class,
                 () -> manager.register(GreetingService.class, null));
         assertThrows(IllegalArgumentException.class,
-                () -> manager.register(GreetingService.class, new Object()));
+                () -> registerRaw(manager, GreetingService.class, new Object()));
     }
 }
