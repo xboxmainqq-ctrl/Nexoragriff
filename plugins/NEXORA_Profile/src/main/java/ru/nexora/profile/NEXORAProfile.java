@@ -5,7 +5,7 @@ import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
-import cn.nukkit.event.entity.EntityDeathEvent;
+import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.event.player.PlayerFormRespondedEvent;
@@ -58,7 +58,7 @@ public final class NEXORAProfile extends PluginBase implements Listener {
     }
 
     @EventHandler
-    public void onDeath(EntityDeathEvent event) {
+    public void onDeath(PlayerDeathEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
         Stats victimStats = get(victim.getUniqueId(), victim.getName());
         victimStats.deaths++;
