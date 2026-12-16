@@ -36,7 +36,7 @@ final class NexCoinsModule implements Listener {
                 continue;
             }
             long legacyBalance = Math.max(0L, legacyData.getLong("balances." + rawId, 0L));
-            wallet.initializeAccount(playerId, legacyBalance).thenCompose(created -> wallet.getBalance(playerId))
+            wallet.initializePremiumAccount(playerId, legacyBalance).thenCompose(created -> wallet.getPremiumBalance(playerId))
                     .whenComplete((balance, error) -> {
                         if (error != null) plugin.getLogger().error("Could not migrate NEXCoins for " + rawId, error);
                         else balanceCache.put(playerId, balance);
@@ -47,7 +47,7 @@ final class NexCoinsModule implements Listener {
     long balance(UUID uuid) { return uuid == null ? 0L : balanceCache.getOrDefault(uuid, 0L); }
 
     void refreshBalance(UUID uuid, java.util.function.LongConsumer callback) {
-        wallet.getBalance(uuid).whenComplete((amount, error) -> plugin.runMain(() -> {
+        wallet.getPremiumBalance(uuid).whenComplete((amount, error) -> plugin.runMain(() -> {
             if (error != null) {
                 plugin.getLogger().error("NEXCoins balance lookup failed.", error);
                 callback.accept(-1L);
@@ -60,7 +60,7 @@ final class NexCoinsModule implements Listener {
 
     boolean deposit(UUID uuid, long amount) {
         if (uuid == null || amount <= 0L) return false;
-        wallet.deposit(uuid, amount).whenComplete((updated, error) -> plugin.runMain(() -> {
+        wallet.depositPremium(uuid, amount).whenComplete((updated, error) -> plugin.runMain(() -> {
             if (error != null) plugin.getLogger().error("NEXCoins deposit failed.", error);
             else balanceCache.put(uuid, updated);
         }));
@@ -69,7 +69,7 @@ final class NexCoinsModule implements Listener {
 
     boolean withdraw(UUID uuid, long amount) {
         if (uuid == null || amount <= 0L) return false;
-        wallet.withdraw(uuid, amount).whenComplete((updated, error) -> plugin.runMain(() -> {
+        wallet.withdrawPremium(uuid, amount).whenComplete((updated, error) -> plugin.runMain(() -> {
             if (error != null) plugin.getLogger().error("NEXCoins withdrawal failed.", error);
             else balanceCache.put(uuid, updated);
         }));
@@ -124,9 +124,9 @@ final class NexCoinsModule implements Listener {
         }
         java.util.concurrent.CompletionStage<Long> operation;
         switch (action) {
-            case "give" -> operation = wallet.deposit(target.getUniqueId(), amount);
-            case "take" -> operation = wallet.withdraw(target.getUniqueId(), amount);
-            case "set" -> operation = wallet.setBalance(target.getUniqueId(), amount);
+            case "give" -> operation = wallet.depositPremium(target.getUniqueId(), amount);
+            case "take" -> operation = wallet.withdrawPremium(target.getUniqueId(), amount);
+            case "set" -> operation = wallet.setPremiumBalance(target.getUniqueId(), amount);
             default -> { sender.sendMessage("§e/nexcoin <give|take|set> <игрок> <количество>"); return true; }
         }
         operation.whenComplete((updated, error) -> plugin.runMain(() -> {
