@@ -16,6 +16,12 @@ dependencies {
     compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT") {
         isTransitive = false
     }
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 java {
