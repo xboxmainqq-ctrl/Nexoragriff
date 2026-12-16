@@ -633,10 +633,6 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
             player.sendMessage("§c✖ §fНет места в инвентаре для всего набора.");
             return;
         }
-        if (!room) {
-            player.sendMessage("§c✖ §fНет места в инвентаре.");
-            return;
-        }
         if (wallet.balance(player.getUniqueId()) < cost) {
             player.sendMessage("§c✖ §fНе хватает NexCoin. Нужно: §e" + cost);
             return;
