@@ -60,7 +60,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   currency=getConfig().getString("market.currency","монет");
   getServer().getPluginManager().registerEvents(this,this);
   getServer().getScheduler().scheduleDelayedTask(this,this::recoverPendingOperations,1);
-  getLogger().info("NEXORA_Market 1.2.0 включён: /ah, API 3.0 EconomyService, валюта "+currency);
+  getLogger().info("NEXORA_Market 1.2.1 включён: /ah, классическое окно сундука, API 3.0 EconomyService, валюта "+currency);
  }
  @Override public void onDisable(){
   for(Player p:getServer().getOnlinePlayers().values()){MarketSession s=sessions.get(p.getUniqueId());if(s==null)continue;s.token++;if(s.current!=null){MarketMenu m=s.current;s.current=null;closeServerWindow(p,m);}if(s.placed){s.placed=false;restore(p,s,s.x);restore(p,s,s.x+1);}removeButtons(p);}
@@ -283,7 +283,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
     getServer().getScheduler().scheduleDelayedTask(this,()->{
      if(!p.isOnline()||s.token!=token||s.current!=null)return;
      s.current=menu;
-     if(p.addWindow(menu)==-1){s.current=null;p.sendMessage(PREFIX+"§cНе удалось открыть меню. Повтори /ah.");}
+     if(p.addWindow(menu)==-1){s.current=null;restoreLater(p,s);p.sendMessage(PREFIX+"§cНе удалось открыть меню. Повтори /ah.");}
     },5);
    }
   },openDelay);
@@ -514,7 +514,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  private void choosePosition(Player p,MarketSession s){
   Level level=p.getLevel();int x=p.getPosition().getFloorX(),z=p.getPosition().getFloorZ();
   int min=level.getDimensionData().getMinHeight(),feet=p.getPosition().getFloorY();
-  int chosen=Math.max(min+1,feet-2);
+  int chosen=min;
   // Keep a full solid block above both halves, so the client never renders
   // the temporary chest model next to the player. Search downward if needed.
   for(int y=chosen;y>min;y--){
