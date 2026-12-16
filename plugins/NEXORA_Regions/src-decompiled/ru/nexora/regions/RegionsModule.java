@@ -299,25 +299,26 @@ implements Listener {
         player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb " + text);
     }
 
+    private boolean hasClaimAccess(Player player, Level level, int x, int z) {
+        if (NEXORARegions.isAdmin((CommandSender) player)) return true;
+        String claimKey = this.claimKeyAt(level, x, z);
+        if (claimKey.isEmpty()) return true;
+        String owner = this.ownerOf(claimKey);
+        if (owner.isEmpty() || owner.equals(player.getUniqueId().toString())
+                || this.isCoOwner(claimKey, player.getUniqueId())
+                || this.isTrusted(owner, player.getUniqueId())) return true;
+        this.warn(player, "\u00a7c\u042d\u0442\u0430 \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044f \u043f\u0440\u0438\u043d\u0430\u0434\u043b\u0435\u0436\u0438\u0442 \u00a7e"
+                + this.store.cfg.getString("claims." + claimKey + ".ownerName", "\u0434\u0440\u0443\u0433\u043e\u043c\u0443 \u0438\u0433\u0440\u043e\u043a\u0443") + "\u00a7c.");
+        return false;
+    }
+
     private boolean allowed(Player player, Level level, int x, int z) {
-        String owner;
-        if (NEXORARegions.isAdmin((CommandSender)player)) {
-            return true;
-        }
+        if (NEXORARegions.isAdmin((CommandSender) player)) return true;
         if (this.plugin.inSpawnProtection(level, x, z)) {
             this.warn(player, "\u00a7c\u0421\u043f\u0430\u0432\u043d \u0437\u0430\u0449\u0438\u0449\u0451\u043d \u043e\u0442 \u0441\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430.");
             return false;
         }
-        String claimKey = this.claimKeyAt(level, x, z);
-        String string = owner = claimKey.isEmpty() ? "" : this.ownerOf(claimKey);
-        if (owner.isEmpty() || owner.equals(player.getUniqueId().toString()) || this.isCoOwner(claimKey, player.getUniqueId())) {
-            return true;
-        }
-        if (this.isTrusted(owner, player.getUniqueId())) {
-            return true;
-        }
-        this.warn(player, "\u00a7c\u042d\u0442\u0430 \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044f \u043f\u0440\u0438\u043d\u0430\u0434\u043b\u0435\u0436\u0438\u0442 \u00a7e" + this.store.cfg.getString("claims." + claimKey + ".ownerName", "\u0434\u0440\u0443\u0433\u043e\u043c\u0443 \u0438\u0433\u0440\u043e\u043a\u0443") + "\u00a7c.");
-        return false;
+        return this.hasClaimAccess(player, level, x, z);
     }
 
     private String protectionDomain(Level level, int x, int z) {
@@ -479,13 +480,20 @@ implements Listener {
 
         if (action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
 
+        // Ender chests are personal inventories: do not override cancellations from other plugins.
+        if (block.getId() == 130) return;
+
         boolean inventoryBlock = block.getLevel().getBlockEntity(block)
                 instanceof cn.nukkit.inventory.InventoryHolder;
         boolean specialItem = item != null
                 && (item.getId() == BUCKET || item.getId() == FLINT_AND_STEEL);
-        if (!inventoryBlock && !specialItem) return;
+        boolean claimInteraction = !this.hasClaimAccess(player, block.getLevel(),
+                block.getFloorX(), block.getFloorZ());
 
-        if (!allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ())) {
+        // Protect doors, trapdoors, buttons, levers, signs and other non-inventory
+        // interactable blocks as well as containers and fluid/fire items.
+        if (claimInteraction || ((inventoryBlock || specialItem)
+                && !this.allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ()))) {
             event.setCancelled(true);
         }
     }
