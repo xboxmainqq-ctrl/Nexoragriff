@@ -19,6 +19,8 @@ import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
+import ru.nexora.api.NEXORAAPI;
+import ru.nexora.api.economy.PremiumCurrencyService;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,10 +34,18 @@ import java.util.UUID;
 public final class NEXORADonate extends PluginBase implements Listener {
     private Config ranks;
     private NexCoinsModule nexCoins;
+    private PremiumCurrencyService premiumCurrency;
 
     @Override
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
+        NEXORAAPI api = NEXORAAPI.getInstance();
+        premiumCurrency = api == null ? null : api.getServiceManager().get(PremiumCurrencyService.class).orElse(null);
+        if (premiumCurrency == null) {
+            getLogger().error("NEXORA_DATA PremiumCurrencyService is unavailable; disabling NEXORA_Donate.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         File configFile = new File(getDataFolder(), "config.yml");
         if (!configFile.exists()) {
             saveDefaultConfig();
@@ -55,7 +65,7 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ensureRankDefaults();
         ensureCosmeticDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
-        nexCoins = new NexCoinsModule(this);
+        nexCoins = new NexCoinsModule(this, premiumCurrency);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(nexCoins, this);
         getLogger().info("NEXORA Donate 2.3 loaded.");
@@ -661,6 +671,10 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ranks.remove("players." + uuid);
         ranks.save();
         refreshOnlinePlayer(uuid);
+    }
+
+    void runMain(Runnable task) {
+        getServer().getScheduler().scheduleTask(this, task);
     }
 
     private void refreshOnlinePlayer(UUID uuid) {
