@@ -5,6 +5,10 @@ on:
     paths:
       - "plugins/NEXORA_Scoreboard/**"
       - ".github/workflows/build-nexora-scoreboard.yml"
+  pull_request:
+    paths:
+      - "plugins/NEXORA_Scoreboard/**"
+      - ".github/workflows/build-nexora-scoreboard.yml"
   workflow_dispatch:
 permissions:
   contents: write
