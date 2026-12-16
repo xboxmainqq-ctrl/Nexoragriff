@@ -1,0 +1,23 @@
+name: NEXORA_Profile
+main: ru.nexora.profile.NEXORAProfile
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Профили, статистика и рейтинги игроков NEXORA"
+softdepend: [NEXORA_Survival, NEXORA_Donate, NEXORA_AdminRanks]
+commands:
+  profile:
+    description: "Открыть профиль игрока"
+    usage: "/profile [ник]"
+    aliases: [профиль, stats]
+    permission: nexora.profile.use
+  top:
+    description: "Рейтинг игроков NEXORA"
+    usage: "/top [kills|deaths|playtime|kd]"
+    aliases: [топ]
+    permission: nexora.profile.top
+permissions:
+  nexora.profile.use:
+    default: true
+  nexora.profile.top:
+    default: true
