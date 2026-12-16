@@ -299,25 +299,26 @@ implements Listener {
         player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb " + text);
     }
 
+    private boolean hasClaimAccess(Player player, Level level, int x, int z) {
+        if (NEXORARegions.isAdmin((CommandSender) player)) return true;
+        String claimKey = this.claimKeyAt(level, x, z);
+        if (claimKey.isEmpty()) return true;
+        String owner = this.ownerOf(claimKey);
+        if (owner.isEmpty() || owner.equals(player.getUniqueId().toString())
+                || this.isCoOwner(claimKey, player.getUniqueId())
+                || this.isTrusted(owner, player.getUniqueId())) return true;
+        this.warn(player, "\u00a7c\u042d\u0442\u0430 \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044f \u043f\u0440\u0438\u043d\u0430\u0434\u043b\u0435\u0436\u0438\u0442 \u00a7e"
+                + this.store.cfg.getString("claims." + claimKey + ".ownerName", "\u0434\u0440\u0443\u0433\u043e\u043c\u0443 \u0438\u0433\u0440\u043e\u043a\u0443") + "\u00a7c.");
+        return false;
+    }
+
     private boolean allowed(Player player, Level level, int x, int z) {
-        String owner;
-        if (NEXORARegions.isAdmin((CommandSender)player)) {
-            return true;
-        }
+        if (NEXORARegions.isAdmin((CommandSender) player)) return true;
         if (this.plugin.inSpawnProtection(level, x, z)) {
             this.warn(player, "\u00a7c\u0421\u043f\u0430\u0432\u043d \u0437\u0430\u0449\u0438\u0449\u0451\u043d \u043e\u0442 \u0441\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430.");
             return false;
         }
-        String claimKey = this.claimKeyAt(level, x, z);
-        String string = owner = claimKey.isEmpty() ? "" : this.ownerOf(claimKey);
-        if (owner.isEmpty() || owner.equals(player.getUniqueId().toString()) || this.isCoOwner(claimKey, player.getUniqueId())) {
-            return true;
-        }
-        if (this.isTrusted(owner, player.getUniqueId())) {
-            return true;
-        }
-        this.warn(player, "\u00a7c\u042d\u0442\u0430 \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044f \u043f\u0440\u0438\u043d\u0430\u0434\u043b\u0435\u0436\u0438\u0442 \u00a7e" + this.store.cfg.getString("claims." + claimKey + ".ownerName", "\u0434\u0440\u0443\u0433\u043e\u043c\u0443 \u0438\u0433\u0440\u043e\u043a\u0443") + "\u00a7c.");
-        return false;
+        return this.hasClaimAccess(player, level, x, z);
     }
 
     private String protectionDomain(Level level, int x, int z) {
@@ -409,22 +410,41 @@ implements Listener {
         }
     }
 
+    /**
+     * Resolve melee and projectile attackers consistently with NEXORA_PvP.
+     * Without this, arrows and other owned projectiles bypass region PvP flags.
+     */
+    private Player resolvePlayerAttacker(Entity damager) {
+        if (damager instanceof Player player) {
+            return player;
+        }
+        if (damager == null) {
+            return null;
+        }
+        for (String methodName : new String[]{"getShooter", "getOwner"}) {
+            try {
+                Object owner = damager.getClass().getMethod(methodName).invoke(damager);
+                if (owner instanceof Player player) {
+                    return player;
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                // Try the next supported projectile owner accessor.
+            }
+        }
+        return null;
+    }
+
     @EventHandler
     public void onPlayerDamage(EntityDamageByEntityEvent event) {
-        Player victim;
-        Entity entity;
-        block5: {
-            block4: {
-                entity = event.getEntity();
-                if (!(entity instanceof Player)) break block4;
-                victim = (Player)entity;
-                entity = event.getDamager();
-                if (entity instanceof Player) break block5;
-            }
+        if (!(event.getEntity() instanceof Player victim)) {
             return;
         }
-        Player attacker = (Player)entity;
-        if (this.flagDeniedAt(victim.getLevel(), victim.getFloorX(), victim.getFloorZ(), "pvp") || this.flagDeniedAt(attacker.getLevel(), attacker.getFloorX(), attacker.getFloorZ(), "pvp")) {
+        Player attacker = this.resolvePlayerAttacker(event.getDamager());
+        if (attacker == null || attacker.getUniqueId().equals(victim.getUniqueId())) {
+            return;
+        }
+        if (this.flagDeniedAt(victim.getLevel(), victim.getFloorX(), victim.getFloorZ(), "pvp")
+                || this.flagDeniedAt(attacker.getLevel(), attacker.getFloorX(), attacker.getFloorZ(), "pvp")) {
             event.setCancelled(true);
             this.warn(attacker, "\u00a7cPvP \u043e\u0442\u043a\u043b\u044e\u0447\u0435\u043d\u043e \u0444\u043b\u0430\u0433\u043e\u043c \u0440\u0435\u0433\u0438\u043e\u043d\u0430.");
         }
@@ -479,13 +499,13 @@ implements Listener {
 
         if (action != PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) return;
 
-        boolean inventoryBlock = block.getLevel().getBlockEntity(block)
-                instanceof cn.nukkit.inventory.InventoryHolder;
-        boolean specialItem = item != null
-                && (item.getId() == BUCKET || item.getId() == FLINT_AND_STEEL);
-        if (!inventoryBlock && !specialItem) return;
+        // Ender chests are personal inventories: do not override cancellations from other plugins.
+        if (block.getId() == 130) return;
 
-        if (!allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ())) {
+        // Apply both claim access and spawn protection to every block interaction.
+        // Checking only claim ownership here would leave doors, buttons, levers and
+        // signs usable inside the protected spawn area.
+        if (!this.allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ())) {
             event.setCancelled(true);
         }
     }
@@ -675,7 +695,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0435\u0433\u0438\u043e\u043d \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u043c \u043f\u0440\u0438\u0432\u0430\u0442\u043e\u043c.");
             return;
         }
-        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
+        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043f\u0440\u0438\u0432\u0430\u0442\u0438\u0442\u044c \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044e \u0432\u043e\u0437\u043b\u0435 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
@@ -783,7 +803,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0434\u0440\u0443\u0433\u0438\u043c \u0440\u0435\u0433\u0438\u043e\u043d\u043e\u043c.");
             return;
         }
-        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
+        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u0440\u0430\u0441\u0448\u0438\u0440\u044f\u0442\u044c \u0440\u0435\u0433\u0438\u043e\u043d \u0432 \u0437\u0430\u0449\u0438\u0449\u0451\u043d\u043d\u0443\u044e \u0437\u043e\u043d\u0443 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }

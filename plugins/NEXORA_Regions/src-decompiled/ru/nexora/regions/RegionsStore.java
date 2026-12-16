@@ -19,6 +19,9 @@ final class RegionsStore {
 
     void touch() {
         this.dirty = true;
+        // Region changes are infrequent; persist each completed mutation immediately
+        // so a process crash cannot discard claims, trust lists or flag updates.
+        this.flush();
     }
 
     void flush() {
