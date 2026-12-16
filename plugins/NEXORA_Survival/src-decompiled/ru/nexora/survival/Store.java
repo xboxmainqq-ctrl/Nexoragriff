@@ -10,11 +10,18 @@ import cn.nukkit.utils.Config;
 import java.io.File;
 
 final class Store {
-    final Config cfg;
+    private final File file;
+    Config cfg;
     private boolean dirty;
 
     Store(File file) {
+        this.file = file;
         this.cfg = new Config(file, 2);
+    }
+
+    void reload() {
+        this.cfg = new Config(this.file, 2);
+        this.dirty = false;
     }
 
     void touch() {
