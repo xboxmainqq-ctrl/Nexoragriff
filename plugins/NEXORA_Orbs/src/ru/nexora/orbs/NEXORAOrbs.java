@@ -98,11 +98,9 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
             return;
         }
 
-        if (offhandWritten && mainWritten) {
-            player.sendMessage(oldOffhand.isNull()
-                    ? getConfig().getString("messages.equipped", "")
-                    : getConfig().getString("messages.swapped", ""));
-        }
+        player.sendMessage(oldOffhand.isNull()
+                ? getConfig().getString("messages.equipped", "")
+                : getConfig().getString("messages.swapped", ""));
     }
 
     private void restorePair(Player player, int mainSlot, Item main, Item offhand) {
