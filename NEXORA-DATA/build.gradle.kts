@@ -20,6 +20,9 @@ dependencies {
 
     // Embedded into the plugin JAR so no external JDBC driver installation is needed.
     implementation("org.xerial:sqlite-jdbc:3.49.1.0")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -31,6 +34,10 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(17)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.jar {
