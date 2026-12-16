@@ -299,7 +299,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  private String purchasePath(String id){return "pending-purchases."+id;}
  private boolean savePendingPurchase(Listing l,UUID buyer){
   String p=purchasePath(l.id);
-  if(data.exists(p+".buyer"))return data.getString(p+".buyer","").equals(buyer.toString());
+  if(data.exists(p+".buyer")&&!data.getString(p+".buyer","").equals(buyer.toString()))return false;
   try{
    data.set(p+".buyer",buyer.toString());data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);
    data.set(p+".item-name",l.name);data.set(p+".item-id",l.itemId);data.set(p+".meta",l.meta);data.set(p+".count",l.count);
@@ -308,11 +308,13 @@ public final class NEXORAMarket extends PluginBase implements Listener {
    Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
    boolean saved=check.getString(p+".buyer","").equals(buyer.toString())
        &&check.getString(p+".seller","").equals(l.owner.toString())
-       &&check.getInt(p+".item-id",0)==l.itemId&&check.getInt(p+".count",0)==l.count
-       &&check.getLong(p+".price",0L)==l.price;
+       &&check.getInt(p+".item-id",0)==l.itemId&&check.getInt(p+".meta",0)==l.meta
+       &&check.getInt(p+".count",0)==l.count&&check.getLong(p+".price",0L)==l.price;
    data=check;
-   return saved;
-  }catch(RuntimeException error){getLogger().error("Не удалось зарезервировать объявление "+l.id,error);return false;}
+   if(saved)return true;
+   getLogger().error("Резерв покупки "+l.id+" не прошёл проверку после сохранения.");
+  }catch(RuntimeException error){getLogger().error("Не удалось зарезервировать объявление "+l.id,error);}
+  return false;
  }
  private Listing pendingPurchaseListing(String id){
   String p=purchasePath(id);if(!data.exists(p+".buyer"))return null;
@@ -325,15 +327,19 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  }
  private boolean savePendingDelivery(Listing l,UUID buyer){
   String p="pending-deliveries."+l.id;
-  if(data.exists(p+".buyer"))return data.getString(p+".buyer","").equals(buyer.toString());
+  if(data.exists(p+".buyer")&&!data.getString(p+".buyer","").equals(buyer.toString()))return false;
   try{
    data.set(p+".buyer",buyer.toString());data.set(p+".item-id",l.itemId);data.set(p+".meta",l.meta);
    data.set(p+".count",l.count);data.set(p+".item-name",l.name);data.set(p+".state","ready");data.save();
    Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
    boolean saved=check.getString(p+".buyer","").equals(buyer.toString())
-       &&check.getInt(p+".item-id",0)==l.itemId&&check.getInt(p+".count",0)==l.count;
-   data=check;return saved;
-  }catch(RuntimeException error){getLogger().error("Не удалось сохранить выдачу предмета "+l.id,error);return false;}
+       &&check.getInt(p+".item-id",0)==l.itemId&&check.getInt(p+".meta",0)==l.meta
+       &&check.getInt(p+".count",0)==l.count;
+   data=check;
+   if(saved)return true;
+   getLogger().error("Журнал выдачи предмета "+l.id+" не прошёл проверку после сохранения.");
+  }catch(RuntimeException error){getLogger().error("Не удалось сохранить выдачу предмета "+l.id,error);}
+  return false;
  }
  private boolean markSaleCompleted(String id){
   try{data.set("completed-sales."+id,true);data.save();
