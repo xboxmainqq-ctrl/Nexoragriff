@@ -13,7 +13,15 @@ import cn.nukkit.form.element.ElementButton;
 import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
+import cn.nukkit.scheduler.AsyncTask;
+import cn.nukkit.Server;
 import cn.nukkit.utils.Config;
+
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import java.io.File;
 import java.lang.reflect.Method;
@@ -28,12 +36,16 @@ public final class NEXORAProfile extends PluginBase implements Listener {
     private final Map<UUID, Stats> stats = new ConcurrentHashMap<>();
     private final Map<UUID, Long> sessions = new ConcurrentHashMap<>();
     private Config storage;
+    private File statsFile;
+    private final AtomicBoolean saveInProgress = new AtomicBoolean();
+    private volatile boolean shuttingDown;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
-        storage = new Config(new File(getDataFolder(), "stats.yml"), Config.YAML);
+        statsFile = new File(getDataFolder(), "stats.yml");
+        storage = new Config(statsFile, Config.YAML);
         loadStats();
         getServer().getPluginManager().registerEvents(this, this);
         for (Player player : getServer().getOnlinePlayers().values()) beginSession(player);
@@ -43,8 +55,9 @@ public final class NEXORAProfile extends PluginBase implements Listener {
 
     @Override
     public void onDisable() {
+        shuttingDown = true;
         for (Player player : getServer().getOnlinePlayers().values()) finishSession(player);
-        saveAll();
+        saveAllSync();
     }
 
     @EventHandler
@@ -154,6 +167,75 @@ public final class NEXORAProfile extends PluginBase implements Listener {
     }
 
     private void saveAll() {
+        updateSessionPlaytime();
+        if (!saveInProgress.compareAndSet(false, true)) return;
+
+        Map<UUID, StatsSnapshot> snapshot = new HashMap<>();
+        for (Map.Entry<UUID, Stats> entry : stats.entrySet()) {
+            Stats value = entry.getValue();
+            snapshot.put(entry.getKey(), new StatsSnapshot(value.name, value.kills, value.deaths, value.playtime));
+        }
+
+        File tempFile = new File(getDataFolder(), "stats.yml.tmp");
+        try {
+            getServer().getScheduler().scheduleAsyncTask(this, new AsyncTask() {
+                private volatile String failure;
+
+                @Override
+                public void onRun() {
+                    try {
+                        if (tempFile.exists() && !tempFile.delete()) {
+                            throw new IOException("Не удалось очистить временный файл статистики");
+                        }
+                        Config output = new Config(tempFile, Config.YAML);
+                        for (Map.Entry<UUID, StatsSnapshot> entry : snapshot.entrySet()) {
+                            String path = "players." + entry.getKey() + ".";
+                            StatsSnapshot value = entry.getValue();
+                            output.set(path + "name", value.name());
+                            output.set(path + "kills", value.kills());
+                            output.set(path + "deaths", value.deaths());
+                            output.set(path + "playtime", value.playtime());
+                        }
+                        output.save();
+                    } catch (Throwable error) {
+                        failure = error.toString();
+                    }
+                }
+
+                @Override
+                public void onCompletion(Server server) {
+                    try {
+                        if (failure != null) {
+                            getLogger().warning("Не удалось сохранить статистику в фоне: " + failure);
+                            tempFile.delete();
+                            return;
+                        }
+                        if (shuttingDown || !isEnabled()) {
+                            tempFile.delete();
+                            return;
+                        }
+                        try {
+                            Files.move(tempFile.toPath(), statsFile.toPath(),
+                                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                        } catch (AtomicMoveNotSupportedException ignored) {
+                            Files.move(tempFile.toPath(), statsFile.toPath(),
+                                    StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    } catch (IOException error) {
+                        getLogger().warning("Не удалось применить сохранённую статистику: " + error.getMessage());
+                        tempFile.delete();
+                    } finally {
+                        saveInProgress.set(false);
+                    }
+                }
+            });
+        } catch (RuntimeException error) {
+            saveInProgress.set(false);
+            getLogger().warning("Не удалось запустить фоновое сохранение статистики: " + error.getMessage());
+        }
+    }
+
+    private void updateSessionPlaytime() {
         long now = System.currentTimeMillis();
         for (Map.Entry<UUID, Long> entry : sessions.entrySet()) {
             long elapsed = Math.max(0, (now - entry.getValue()) / 1000L);
@@ -162,6 +244,10 @@ public final class NEXORAProfile extends PluginBase implements Listener {
                 if (value != null) value.playtime += elapsed;
             }
         }
+    }
+
+    private void saveAllSync() {
+        updateSessionPlaytime();
         for (Map.Entry<UUID, Stats> entry : stats.entrySet()) {
             Stats value = entry.getValue();
             String path = "players." + entry.getKey() + ".";
@@ -318,6 +404,8 @@ public final class NEXORAProfile extends PluginBase implements Listener {
     private String string(Object value, String fallback) {
         return value == null ? fallback : String.valueOf(value);
     }
+
+    private record StatsSnapshot(String name, long kills, long deaths, long playtime) {}
 
     private static final class Stats {
         private String name = "Unknown";
