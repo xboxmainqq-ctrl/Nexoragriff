@@ -340,17 +340,23 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             if (existing != null) mergedPermissions.addAll(existing.permissions());
             mergedPermissions.addAll(configuredPermissions);
 
+            // The staff ladder is a real parent hierarchy: each higher rank inherits
+            // every permission from the rank directly below it.
+            String parent = i == 0 ? null : RANK_TABLE[i - 1][0];
             Rank rank = new Rank(
                     id,
                     existing == null ? label : existing.displayName(),
                     existing == null || existing.prefix().isBlank() ? label : existing.prefix(),
                     existing == null ? "" : existing.suffix(),
-                    existing == null ? i * 10 : existing.weight(),
-                    existing == null ? null : existing.parentRank(),
+                    i * 10,
+                    parent,
                     mergedPermissions
             );
-            if (existing == null || !existing.permissions().equals(rank.permissions())) {
-                await(rankService.saveRank(rank), "synchronize default rank permissions");
+            if (existing == null
+                    || !existing.permissions().equals(rank.permissions())
+                    || !java.util.Objects.equals(existing.parentRank(), parent)
+                    || existing.weight() != i * 10) {
+                await(rankService.saveRank(rank), "synchronize default rank hierarchy and permissions");
             }
         }
     }
