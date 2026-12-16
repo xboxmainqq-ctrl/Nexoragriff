@@ -197,8 +197,8 @@ final class FarmerQuests {
             Method deposit = economy.getClass().getMethod("deposit", UUID.class, long.class);
             deposit.invoke(economy, player.getUniqueId(), q.coins);
         } catch (ReflectiveOperationException ex) {
-            // Return the items if the economy bridge is not compatible.
-            player.getInventory().addItem(Item.get(template.getId(), template.getDamage(), q.amount));
+            // Return the items if the economy bridge is not compatible; never discard refund overflow.
+            refundItems(player, Item.get(template.getId(), template.getDamage(), q.amount));
             player.sendMessage("§6✦ NEXORA §8» §cНе удалось начислить награду. Предметы возвращены.");
             plugin.getLogger().warning("Farmer quest economy bridge: " + ex.getMessage());
             return;
@@ -222,21 +222,74 @@ final class FarmerQuests {
     }
 
     private boolean remove(Player player, Item template, int amount) {
+        Map<Integer, Item> before = new LinkedHashMap<>();
+        Map<Integer, Item> after = new LinkedHashMap<>();
         int left = amount;
         for (int slot = 0; slot < player.getInventory().getSize() && left > 0; slot++) {
             Item stack = player.getInventory().getItem(slot);
-            if (stack == null || stack.getId() != template.getId() || stack.getDamage() != template.getDamage()) continue;
-            int take = Math.min(left, stack.getCount());
-            int remain = stack.getCount() - take;
-            if (remain <= 0) {
-                player.getInventory().setItem(slot, Item.get(Item.AIR));
-            } else {
-                stack.setCount(remain);
-                player.getInventory().setItem(slot, stack);
+            if (stack == null || stack.isNull()
+                    || stack.getId() != template.getId() || stack.getDamage() != template.getDamage()) {
+                continue;
             }
+            int take = Math.min(left, stack.getCount());
+            Item replacement = stack.clone();
+            replacement.setCount(stack.getCount() - take);
+            before.put(slot, stack.clone());
+            after.put(slot, replacement.isNull() ? Item.get(Item.AIR) : replacement);
             left -= take;
         }
-        return left == 0;
+        if (left != 0) {
+            return false;
+        }
+
+        List<Integer> applied = new ArrayList<>();
+        for (Map.Entry<Integer, Item> change : after.entrySet()) {
+            int slot = change.getKey();
+            Item expected = change.getValue();
+            if (!player.getInventory().setItem(slot, expected)) {
+                rollback(player, before, applied);
+                return false;
+            }
+            Item actual = player.getInventory().getItem(slot);
+            boolean matches = expected == null || expected.isNull()
+                    ? actual == null || actual.isNull()
+                    : actual != null && !actual.isNull()
+                        && actual.getCount() == expected.getCount()
+                        && actual.equals(expected, true, true);
+            if (!matches) {
+                rollback(player, before, applied);
+                // The current slot may have been modified by a listener before it returned.
+                if (!player.getInventory().setItem(slot, before.get(slot))) {
+                    plugin.getLogger().error("Farmer quest: не удалось восстановить слот " + slot
+                            + " игрока " + player.getName() + " после отменённого списания.");
+                }
+                return false;
+            }
+            applied.add(slot);
+        }
+        return true;
+    }
+
+    private void rollback(Player player, Map<Integer, Item> before, List<Integer> applied) {
+        for (int i = applied.size() - 1; i >= 0; i--) {
+            int slot = applied.get(i);
+            if (!player.getInventory().setItem(slot, before.get(slot))) {
+                plugin.getLogger().error("Farmer quest: не удалось откатить слот " + slot
+                        + " игрока " + player.getName() + " после ошибки списания.");
+            }
+        }
+    }
+
+    private void refundItems(Player player, Item item) {
+        if (item == null || item.isNull()) {
+            return;
+        }
+        for (Item leftover : player.getInventory().addItem(item)) {
+            if (leftover != null && !leftover.isNull()) {
+                player.getLevel().dropItem(player, leftover, null, true, 40);
+                plugin.getLogger().warning("Farmer quest: остаток возврата выброшен рядом с " + player.getName() + ".");
+            }
+        }
     }
 
     private boolean isClaimed(Player player, Quest q) {
