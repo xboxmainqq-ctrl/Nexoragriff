@@ -10,6 +10,9 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The coin shop (/shop) as a chest window. The main page shows the sections, a section shows its goods, and a
@@ -43,6 +46,7 @@ final class ShopModule {
     private final NEXORASurvival plugin;
     private final ChestService service;
     private final List<Section> sections = new ArrayList<>();
+    private final Set<UUID> pendingPurchases = ConcurrentHashMap.newKeySet();
 
     /** What a window shows: the main page (section null), a section page, or a good. */
     private static final class View {
@@ -237,7 +241,7 @@ final class ShopModule {
         List<Good> goods = section.goods();
         int pages = Math.max(1, (goods.size() + PER_PAGE - 1) / PER_PAGE);
         view.page = Math.max(0, Math.min(view.page, pages - 1));
-        long balance = plugin.economy().balance(player.getUniqueId());
+        long balance = currentBalance(player);
         int first = view.page * PER_PAGE;
         for (int i = 0; i < PER_PAGE && first + i < goods.size(); i++) {
             Good good = goods.get(first + i);
@@ -272,7 +276,7 @@ final class ShopModule {
     private void drawGood(Player player, ChestWindow window, View view) {
         Section section = view.section;
         Good good = view.good;
-        long balance = plugin.economy().balance(player.getUniqueId());
+        long balance = currentBalance(player);
         Item shown = ChestIcons.make(good.icon(), good.name(),
                 "§7" + good.description(),
                 "§7В пачке: §f" + sizeText(good),
@@ -301,8 +305,14 @@ final class ShopModule {
         window.set(53, ChestIcons.make(ChestIcons.barrier(), "§cЗакрыть"), service::close);
     }
 
+    private long currentBalance(Player player) {
+        return plugin.economy().balance(player.getUniqueId(), () -> {
+            if (player.isOnline() && service.window(player) != null) service.redraw(player);
+        });
+    }
+
     private Item balanceItem(Player player) {
-        long balance = plugin.economy().balance(player.getUniqueId());
+        long balance = currentBalance(player);
         return ChestIcons.make(ChestIcons.gold(), "§6Твой баланс: §e" + fmt(balance) + " §6" + currency(),
                 "§7Монеты можно заработать,",
                 "§7продав добычу скупщику: §e/sell");
@@ -332,34 +342,40 @@ final class ShopModule {
     // ------------------------------------------------------------------ buying
 
     private void buy(Player player, Good good, int packs) {
-        long total = (long) good.price() * packs;
-        long balance = plugin.economy().balance(player.getUniqueId());
-        if (balance < total) {
-            player.sendMessage(PREFIX + "§cНе хватает монет. Нужно §e" + fmt(total) + "§c, у тебя §e" + fmt(balance) + "§c.");
-            service.redraw(player);
+        UUID playerId = player.getUniqueId();
+        if (!pendingPurchases.add(playerId)) {
+            player.sendMessage(PREFIX + "§eПредыдущая покупка ещё обрабатывается.");
             return;
         }
+        long total = (long) good.price() * packs;
         List<Item> stacks = new ArrayList<>();
         for (int i = 0; i < packs; i++) {
-            for (Item item : good.factory().get()) {
-                stacks.addAll(split(item));
-            }
+            for (Item item : good.factory().get()) stacks.addAll(split(item));
         }
         if (!fits(player, stacks)) {
+            pendingPurchases.remove(playerId);
             player.sendMessage(PREFIX + "§cНе хватает места в инвентаре. Освободи слоты и попробуй снова.");
             return;
         }
-        if (!plugin.economy().withdraw(player.getUniqueId(), total)) {
-            player.sendMessage(PREFIX + "§cПокупка не прошла: баланс изменился. Попробуй ещё раз.");
+        player.sendMessage(PREFIX + "§7Проверяем оплату...");
+        plugin.economy().withdraw(playerId, total, success -> {
+            pendingPurchases.remove(playerId);
+            if (!success) {
+                if (player.isOnline()) {
+                    player.sendMessage(PREFIX + "§cПокупка не прошла: недостаточно средств или ошибка экономики.");
+                    service.redraw(player);
+                }
+                return;
+            }
+            if (!player.isOnline()) {
+                plugin.economy().deposit(playerId, total);
+                return;
+            }
+            for (Item stack : stacks) player.getInventory().addItem(stack);
+            player.sendMessage(PREFIX + "§aКуплено: " + good.name()
+                    + (good.single() ? "" : " §7×" + (long) good.count() * packs) + " §8за §e" + fmt(total) + " §6" + currency());
             service.redraw(player);
-            return;
-        }
-        for (Item stack : stacks) {
-            player.getInventory().addItem(stack);
-        }
-        player.sendMessage(PREFIX + "§aКуплено: " + good.name()
-                + (good.single() ? "" : " §7×" + (long) good.count() * packs) + " §8за §e" + fmt(total) + " §6" + currency());
-        service.redraw(player);
+        });
     }
 
     private static List<Item> split(Item item) {
