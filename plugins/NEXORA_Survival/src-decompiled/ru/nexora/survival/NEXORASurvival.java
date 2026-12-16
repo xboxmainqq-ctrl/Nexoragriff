@@ -174,28 +174,16 @@ extends PluginBase {
     static boolean isAdmin(CommandSender sender) {
         if (sender.isOp()) return true;
         if (sender instanceof Player player) {
-            cn.nukkit.Server server = cn.nukkit.Server.getInstance();
-            cn.nukkit.plugin.Plugin staff = server.getPluginManager().getPlugin("NEXORA_AdminRanks");
-            if (staff != null && staff.isEnabled()) {
-                try {
-                    Object rank = staff.getClass()
-                            .getMethod("getAdminRankId", java.util.UUID.class)
-                            .invoke(staff, player.getUniqueId());
-                    if (rank instanceof String value && !value.isBlank()) return true;
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // Continue with donor and native permission checks.
-                }
-            }
-            cn.nukkit.plugin.Plugin donate = server.getPluginManager().getPlugin("NEXORA_Donate");
-            if (donate != null && donate.isEnabled()) {
-                try {
-                    Object allowed = donate.getClass()
-                            .getMethod("hasPermission", java.util.UUID.class, String.class)
-                            .invoke(donate, player.getUniqueId(), "nexora.survival.admin");
-                    if (Boolean.TRUE.equals(allowed)) return true;
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // Fall back to the native permission system.
-                }
+            cn.nukkit.plugin.Plugin central = cn.nukkit.Server.getInstance()
+                    .getPluginManager().getPlugin("NEXORA_Permissions");
+            if (central == null || !central.isEnabled()) return false;
+            try {
+                Object allowed = central.getClass()
+                        .getMethod("hasPermission", java.util.UUID.class, String.class)
+                        .invoke(central, player.getUniqueId(), "nexora.survival.admin");
+                return Boolean.TRUE.equals(allowed);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                return false;
             }
         }
         return sender.hasPermission("nexora.survival.admin");
