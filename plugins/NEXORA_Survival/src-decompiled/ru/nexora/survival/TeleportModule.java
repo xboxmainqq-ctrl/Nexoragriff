@@ -43,6 +43,7 @@ implements Listener {
     private final Map<UUID, Request> requests = new HashMap<UUID, Request>();
     private final Set<UUID> pending = new HashSet<UUID>();
     private final Map<UUID, Long> lastTeleport = new HashMap<UUID, Long>();
+    private boolean warnedCombatBridge;
 
     TeleportModule(NEXORASurvival plugin) {
         this.plugin = plugin;
@@ -133,7 +134,35 @@ implements Listener {
         return new ArrayList<String>(section.getKeys(false));
     }
 
+    /**
+     * Ask NEXORA_PvP whether this player is already combat-tagged. Reflection keeps
+     * Survival optional when the PvP plugin is not installed. If the bridge exists
+     * but fails, fail closed so a broken integration cannot become a combat escape.
+     */
+    private boolean isInCombat(Player player) {
+        Plugin pvp = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_PvP");
+        if (pvp == null || !pvp.isEnabled()) {
+            return false;
+        }
+        try {
+            Object result = pvp.getClass()
+                    .getMethod("isInCombat", UUID.class)
+                    .invoke(pvp, player.getUniqueId());
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            if (!this.warnedCombatBridge) {
+                this.plugin.getLogger().warning("Не удалось проверить боевой режим через NEXORA_PvP; телепортация будет запрещена до исправления интеграции: " + ex.getMessage());
+                this.warnedCombatBridge = true;
+            }
+            return true;
+        }
+    }
+
     private void teleport(Player player, Location destination, String label) {
+        if (this.isInCombat(player)) {
+            player.sendMessage("§6✦ NEXORA §8» §cТелепортация запрещена во время боя. Подожди окончания боевого режима.");
+            return;
+        }
         int warmup;
         UUID id = player.getUniqueId();
         boolean admin = NEXORASurvival.isAdmin((CommandSender)player);
