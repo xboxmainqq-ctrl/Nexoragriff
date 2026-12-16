@@ -48,10 +48,9 @@ final class ItemCooldownModule implements Listener {
             displayName = "Золотое яблоко";
             seconds = Math.max(0, plugin.getConfig().getInt("pvp-item-cooldowns.golden-apple-seconds", 15));
         } else if (itemId == CHORUS_FRUIT_ID) {
-            // Chorus fruit teleports the player and therefore cannot be consumed in combat.
-            event.setCancelled(true);
-            player.sendTip("§c✖ §fПлод хоруса запрещён во время боя");
-            return;
+            key = "chorus_fruit";
+            displayName = "Хорус";
+            seconds = Math.max(0, plugin.getConfig().getInt("pvp-item-cooldowns.chorus-fruit-seconds", 15));
         } else {
             return;
         }
