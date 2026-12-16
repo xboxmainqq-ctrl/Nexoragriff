@@ -22,6 +22,7 @@ on:
       - "NEXORA-TEST/**"
       - "NEXORA-ECONOMY/**"
       - "plugins/NEXORA_AdminRanks/**"
+      - "plugins/NEXORA_Donate/**"
       - "plugins/NEXORA_Survival/**"
       - ".github/workflows/nexora-api-build.yml"
 
@@ -46,10 +47,10 @@ jobs:
         run: gradle --no-daemon clean build
       - name: Build NEXORA AdminRanks
         working-directory: plugins/NEXORA_AdminRanks
-        run: mvn --batch-mode --no-transfer-progress clean package
+        run: mvn --batch-mode --no-transfer-progress package
       - name: Build NEXORA Donate
         working-directory: plugins/NEXORA_Donate
-        run: mvn --batch-mode --no-transfer-progress clean package
+        run: mvn --batch-mode --no-transfer-progress package
       - name: Build NEXORA ECONOMY
         working-directory: NEXORA-ECONOMY
         run: gradle --no-daemon clean build
@@ -58,12 +59,15 @@ jobs:
         run: gradle --no-daemon clean build
       - name: Build NEXORA Survival
         working-directory: plugins/NEXORA_Survival
-        run: mvn --batch-mode clean package
+        run: mvn --batch-mode --no-transfer-progress package
       - name: Upload changed plugin JARs
         uses: actions/upload-artifact@v4
         with:
           name: nexora-changed-plugins
           path: |
+            NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
+            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
+            NEXORA-ECONOMY/build/libs/*.jar
             plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
             plugins/NEXORA_Donate/target/NEXORA_Donate.jar
             plugins/NEXORA_Survival/target/NEXORA_Survival.jar
