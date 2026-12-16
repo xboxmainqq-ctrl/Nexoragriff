@@ -368,6 +368,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
 
     private void seedDefaultRanks() {
         boolean configChanged = false;
+        LinkedHashSet<String> inheritedPermissions = new LinkedHashSet<>();
         for (int i = 0; i < RANK_TABLE.length; i++) {
             String id = RANK_TABLE[i][0];
             String label = getConfig().getString("ranks." + id + ".label", RANK_TABLE[i][1]);
@@ -375,8 +376,10 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
 
             // Preserve any permissions stored by older versions before moving policy
             // out of NEXORA_DATA and into NEXORA_Permissions.
-            LinkedHashSet<String> migratedPermissions = new LinkedHashSet<>(getConfig().getStringList("permissions." + id));
+            LinkedHashSet<String> migratedPermissions = new LinkedHashSet<>(inheritedPermissions);
+            migratedPermissions.addAll(getConfig().getStringList("permissions." + id));
             if (existing != null) migratedPermissions.addAll(existing.permissions());
+            inheritedPermissions = new LinkedHashSet<>(migratedPermissions);
             if (!migratedPermissions.equals(new LinkedHashSet<>(getConfig().getStringList("permissions." + id)))) {
                 getConfig().set("permissions." + id, new ArrayList<>(migratedPermissions));
                 configChanged = true;
