@@ -456,7 +456,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(data.exists("pending-payouts"))for(String id:new ArrayList<>(data.getSection("pending-payouts").getKeys(false)))deliverPendingPayout(id);
   if(data.exists("pending-deliveries"))for(String id:new ArrayList<>(data.getSection("pending-deliveries").getKeys(false)))deliverPendingItem(id);
  }
- @EventHandler public void onQuit(PlayerQuitEvent e){sessions.remove(e.getPlayer().getUniqueId());}
+ @EventHandler public void onQuit(PlayerQuitEvent e){UUID id=e.getPlayer().getUniqueId();sessions.remove(id);balanceCache.remove(id);balanceLoads.remove(id);}
  private void close(Player p){MarketSession s=sessions.get(p.getUniqueId());if(s==null||s.current==null)return;MarketMenu m=s.current;s.current=null;closeServerWindow(p,m);}
  void onWindowClosed(Player p,MarketMenu m){MarketSession s=sessions.get(p.getUniqueId());if(s==null)return;if(s.current==m)s.current=null;s.token++;restoreLater(p,s);getServer().getScheduler().scheduleDelayedTask(this,()->removeButtons(p),2);}
  private void closeServerWindow(Player p,MarketMenu m){int id=p.getWindowId(m);if(id>=0){MarketSession s=sessions.get(p.getUniqueId());if(s!=null){s.serverClosed.values().removeIf(t->t<System.currentTimeMillis());s.serverClosed.put(id,System.currentTimeMillis()+10000);}}p.removeWindow(m);}
