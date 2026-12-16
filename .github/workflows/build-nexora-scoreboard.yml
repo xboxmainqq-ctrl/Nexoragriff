@@ -1,7 +1,7 @@
 name: Build NEXORA_Scoreboard
 on:
   push:
-    branches: [main, sources-and-fixes]
+    branches: [main, sources-and-fixes, feature/nexora-hud-2]
     paths:
       - "plugins/NEXORA_Scoreboard/**"
       - ".github/workflows/build-nexora-scoreboard.yml"
