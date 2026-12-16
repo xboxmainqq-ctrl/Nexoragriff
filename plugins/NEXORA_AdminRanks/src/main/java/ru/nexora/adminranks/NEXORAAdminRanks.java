@@ -6,7 +6,6 @@ import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
-import cn.nukkit.event.player.PlayerCommandPreprocessEvent;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
@@ -111,19 +110,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         refreshPlayerRank(event.getPlayer());
-    }
-
-    @EventHandler
-    public void onStaffCommand(PlayerCommandPreprocessEvent event) {
-        Player player = event.getPlayer();
-        if (getAdminRankId(player.getUniqueId()).isEmpty()) return;
-        String message = event.getMessage();
-        if (message == null || !message.startsWith("/")) return;
-        String commandName = message.substring(1).trim().split("\\s+", 2)[0];
-        if (!hasCommand(player.getUniqueId(), commandName)) {
-            event.setCancelled(true);
-            player.sendMessage("§cУ твоего административного ранга нет доступа к этой команде.");
-        }
     }
 
     private static String normalize(String raw) {
@@ -290,15 +276,39 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         return kits.contains(kit);
     }
 
-    /** Synchronous compatibility facade backed by the cached RankService data. */
+    /**
+     * Ask NEXORA_Donate first: it owns the unified policy for both staff and donor ranks.
+     * RankService remains the persistence source for administrative assignments.
+     */
+    private Boolean checkUnifiedDonatePolicy(String method, UUID playerId, String value) {
+        Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
+        if (donate == null || !donate.isEnabled()) return null;
+        try {
+            Object result = donate.getClass()
+                    .getMethod(method, UUID.class, String.class)
+                    .invoke(donate, playerId, value);
+            return result instanceof Boolean allowed ? allowed : null;
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            getLogger().warning("NEXORA_Donate unified policy call failed (" + method + "): "
+                    + exception.getMessage());
+            return null;
+        }
+    }
+
+    /** Unified permission check; SQLite definitions are the fallback if Donate is unavailable. */
     public boolean hasPermission(UUID playerId, String permission) {
         if (playerId == null || permission == null || permission.isBlank()) return false;
+        Boolean unified = checkUnifiedDonatePolicy("hasPermission", playerId, permission);
+        if (unified != null) return unified;
         String rank = getAdminRankId(playerId);
         return !rank.isEmpty() && matchesPermission(effectivePermissions(rank), permission);
     }
 
+    /** Unified command check; Donate applies aliases, managed commands and donor fallback. */
     public boolean hasCommand(UUID playerId, String command) {
         if (playerId == null || command == null || command.isBlank()) return false;
+        Boolean unified = checkUnifiedDonatePolicy("hasCommand", playerId, command);
+        if (unified != null) return unified;
         String rank = getAdminRankId(playerId);
         if (rank.isEmpty()) return false;
         String normalized = command.trim().toLowerCase(Locale.ROOT);
