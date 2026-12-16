@@ -36,6 +36,3 @@ permissions:
   nexora.adminranks.manage:
     description: Управление административными рангами
     default: op
-  nexora.permissions.manage:
-    description: Перезагрузка централизованных прав
-    default: op
