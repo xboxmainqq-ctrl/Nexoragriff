@@ -32,6 +32,24 @@ public interface EconomyService extends NexoraService {
     CompletionStage<EconomyTransaction> withdraw(UUID playerId, BigDecimal amount, String description);
 
     /**
+     * Credits a positive amount exactly once for the supplied stable operation key.
+     * Repeating the same key with the same arguments returns the original ledger
+     * entry without changing the balance. Reusing a key for another operation fails.
+     */
+    CompletionStage<EconomyTransaction> depositOnce(
+            UUID playerId, String operationKey, BigDecimal amount, String description
+    );
+
+    /**
+     * Debits a positive amount exactly once for the supplied stable operation key.
+     * Repeating the same key with the same arguments returns the original ledger
+     * entry without changing the balance. Reusing a key for another operation fails.
+     */
+    CompletionStage<EconomyTransaction> withdrawOnce(
+            UUID playerId, String operationKey, BigDecimal amount, String description
+    );
+
+    /**
      * Atomically transfers funds between players. Implementations must not
      * debit the sender unless the recipient credit can also be committed.
      */
