@@ -267,6 +267,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
    form.addButton(new ElementButton("§e← Назад к рынку"));
    actions.add(q->open(q,"browse",s.index,null,s.query));
   }else{
+   cachedBalance(p);
    List<Listing> filtered=new ArrayList<>();
    String needle=s.query.toLowerCase(Locale.ROOT);
    for(Listing l:listings()){
