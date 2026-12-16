@@ -483,17 +483,10 @@ implements Listener {
         // Ender chests are personal inventories: do not override cancellations from other plugins.
         if (block.getId() == 130) return;
 
-        boolean inventoryBlock = block.getLevel().getBlockEntity(block)
-                instanceof cn.nukkit.inventory.InventoryHolder;
-        boolean specialItem = item != null
-                && (item.getId() == BUCKET || item.getId() == FLINT_AND_STEEL);
-        boolean claimInteraction = !this.hasClaimAccess(player, block.getLevel(),
-                block.getFloorX(), block.getFloorZ());
-
-        // Protect doors, trapdoors, buttons, levers, signs and other non-inventory
-        // interactable blocks as well as containers and fluid/fire items.
-        if (claimInteraction || ((inventoryBlock || specialItem)
-                && !this.allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ()))) {
+        // Apply both claim access and spawn protection to every block interaction.
+        // Checking only claim ownership here would leave doors, buttons, levers and
+        // signs usable inside the protected spawn area.
+        if (!this.allowed(player, block.getLevel(), block.getFloorX(), block.getFloorZ())) {
             event.setCancelled(true);
         }
     }
