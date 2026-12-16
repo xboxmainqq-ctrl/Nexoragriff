@@ -23,6 +23,11 @@ final class EconomyBridge {
                 .orElseThrow(() -> new IllegalStateException("EconomyService is not registered; enable NEXORA_DATA first"));
     }
 
+    /** Compatibility accessor: returns cached funds and refreshes them asynchronously. */
+    long balance(UUID playerId) {
+        return balance(playerId, null);
+    }
+
     /** Returns cached funds immediately and refreshes the cache asynchronously. */
     long balance(UUID playerId, Runnable onUpdated) {
         long now = System.currentTimeMillis();
@@ -59,7 +64,7 @@ final class EconomyBridge {
                         } catch (ArithmeticException exception) {
                             loadedAt.remove(playerId);
                             plugin.getLogger().error("Invalid balance after withdrawal for " + playerId, exception);
-                            callback.accept(false);
+                            callback.accept(true);
                         }
                     } else {
                         loadedAt.remove(playerId);
