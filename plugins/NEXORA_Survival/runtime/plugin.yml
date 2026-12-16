@@ -6,10 +6,6 @@ author: NEXORA
 description: "Survival: shop, teleport, clans, reports and chat"
 depend: [NEXORA_API, NEXORA_DATA, NEXORA_Donate, NEXORA_AdminRanks, NEXORA_ECONOMY]
 commands:
-  adminpanel:
-    description: Открыть панель управления NEXORA
-    usage: "/adminpanel"
-    aliases: [apanel]
   sethome:
     description: Save a home
     usage: "/sethome [name]"
