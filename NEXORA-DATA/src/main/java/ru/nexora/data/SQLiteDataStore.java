@@ -682,7 +682,6 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     }
 
     @Override
-    @Override
     public CompletionStage<Optional<PlayerRank>> getDonorRank(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
         return submit(() -> findDonorRank(playerId));
