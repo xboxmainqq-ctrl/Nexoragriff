@@ -318,7 +318,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             String label = getConfig().getString("ranks." + id + ".label", RANK_TABLE[i][1]);
             Set<String> configuredPermissions = new LinkedHashSet<>(
                     getConfig().getStringList("permissions." + id));
-            Rank existing = await(rankService.getRank(id), "read rank");
+            Rank existing = await(rankService.getRank(id), "read rank").orElse(null);
 
             // The YAML config remains the source of the legacy permission set.
             // Merge it into SQLite on every startup so ranks created by an older
