@@ -31,13 +31,11 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.ByteOrder;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
 
 public final class NEXORAMarket extends PluginBase implements Listener {
  private static final String PREFIX="§6✦ NEXORA §8» ";
  private final Map<UUID,MarketSession> sessions=new HashMap<>();
  private Plugin survival; private Config data; private String title,currency; private int openDelay; private boolean swapHalves;
- private final AtomicLong ids=new AtomicLong(System.currentTimeMillis());
  private static final class Listing {
   String id,seller,name; UUID owner; int itemId,meta,count; long price,created,expires;
  }
@@ -45,6 +43,13 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   saveDefaultConfig();
   survival=getServer().getPluginManager().getPlugin("NEXORA_Survival");
   if(survival==null||!survival.isEnabled()){getLogger().error("NEXORA_Market требует включённый NEXORA_Survival; рынок отключён.");getServer().getPluginManager().disablePlugin(this);return;}
+  try{
+   survival.getClass().getMethod("withdraw",UUID.class,long.class);
+   survival.getClass().getMethod("depositOnce",UUID.class,String.class,long.class);
+  }catch(ReflectiveOperationException error){
+   getLogger().error("NEXORA_Market требует NEXORA_Survival 1.2.3+ с мостом withdraw/depositOnce. Рынок отключён.",error);
+   getServer().getPluginManager().disablePlugin(this);return;
+  }
   data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
   if(!data.exists("listings")){data.set("listings",new LinkedHashMap<String,Object>());data.save();}
   title=getConfig().getString("menu.title","§l§6АУКЦИОН NEXORA");
@@ -200,7 +205,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(hand==null||hand.isNull()||hand.getId()==0){p.sendMessage(PREFIX+"§cВозьми предмет в руку.");return;}
   if(hand.hasCompoundTag()||hand.hasCustomName()||hand.hasEnchantments()){p.sendMessage(PREFIX+"§cВ первой версии нельзя выставлять переименованные, зачарованные или особые предметы.");return;}
   amount=Math.min(hand.getCount(),amount);if(amount<=0){p.sendMessage(PREFIX+"§cКоличество должно быть больше нуля.");return;}
-  Listing l=new Listing();l.id=Long.toString(ids.incrementAndGet(),36);l.owner=p.getUniqueId();l.seller=p.getName();l.name=hand.getName();l.itemId=hand.getId();l.meta=hand.getDamage();l.count=amount;l.price=price;l.created=System.currentTimeMillis();l.expires=l.created+Math.max(1,getConfig().getInt("market.listing-hours",48))*3_600_000L;
+  Listing l=new Listing();l.id=UUID.randomUUID().toString().replace("-", "");l.owner=p.getUniqueId();l.seller=p.getName();l.name=hand.getName();l.itemId=hand.getId();l.meta=hand.getDamage();l.count=amount;l.price=price;l.created=System.currentTimeMillis();l.expires=l.created+Math.max(1,getConfig().getInt("market.listing-hours",48))*3_600_000L;
   if(!saveListing(l)){
    p.sendMessage(PREFIX+"§cНе удалось сохранить объявление. Предмет остался у тебя в руке.");
    return;
