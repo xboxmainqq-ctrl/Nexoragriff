@@ -6,26 +6,25 @@ import ru.nexora.api.economy.EconomyService;
 import ru.nexora.api.player.PlayerProfileService;
 import ru.nexora.api.rank.RankService;
 import ru.nexora.api.service.ServiceManager;
+import ru.nexora.api.service.ServiceRegistration;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * SQLite persistence provider for NEXORA_API.
- */
+/** SQLite persistence provider for NEXORA_API. */
 public final class NEXORAData extends PluginBase {
-
     private SQLiteDataStore store;
     private ServiceManager serviceManager;
-    private boolean profileRegistered;
-    private boolean economyRegistered;
-    private boolean rankRegistered;
+    private ServiceRegistration<PlayerProfileService> profileRegistration;
+    private ServiceRegistration<EconomyService> economyRegistration;
+    private ServiceRegistration<RankService> rankRegistration;
 
     @Override
     public void onEnable() {
         NEXORAAPI api = NEXORAAPI.getInstance();
         if (api == null || api.getServiceManager() == null) {
             getLogger().error("NEXORA_API is not initialized. NEXORA_DATA cannot start.");
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
@@ -46,20 +45,22 @@ public final class NEXORAData extends PluginBase {
             store = new SQLiteDataStore("jdbc:sqlite:" + databaseFile.toAbsolutePath());
         } catch (Exception exception) {
             getLogger().error("Could not initialize the NEXORA_DATA SQLite database.", exception);
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
         serviceManager = api.getServiceManager();
-        profileRegistered = serviceManager.register(PlayerProfileService.class, store);
-        economyRegistered = serviceManager.register(EconomyService.class, store);
-        rankRegistered = serviceManager.register(RankService.class, store);
+        profileRegistration = serviceManager.registerScoped(PlayerProfileService.class, store).orElse(null);
+        economyRegistration = serviceManager.registerScoped(EconomyService.class, store).orElse(null);
+        rankRegistration = serviceManager.registerScoped(RankService.class, store).orElse(null);
 
-        if (!profileRegistered || !economyRegistered || !rankRegistered) {
+        if (profileRegistration == null || economyRegistration == null || rankRegistration == null) {
             unregisterOwnedServices();
             store.close();
             store = null;
             getLogger().error("A NEXORA data service is already registered. "
                     + "NEXORA_DATA stopped to avoid replacing another provider.");
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
@@ -79,23 +80,17 @@ public final class NEXORAData extends PluginBase {
     }
 
     private void unregisterOwnedServices() {
-        if (serviceManager == null || store == null) {
-            return;
+        if (profileRegistration != null) {
+            profileRegistration.close();
+            profileRegistration = null;
         }
-        if (profileRegistered
-                && serviceManager.get(PlayerProfileService.class).orElse(null) == store) {
-            serviceManager.unregister(PlayerProfileService.class);
+        if (economyRegistration != null) {
+            economyRegistration.close();
+            economyRegistration = null;
         }
-        if (economyRegistered
-                && serviceManager.get(EconomyService.class).orElse(null) == store) {
-            serviceManager.unregister(EconomyService.class);
+        if (rankRegistration != null) {
+            rankRegistration.close();
+            rankRegistration = null;
         }
-        if (rankRegistered
-                && serviceManager.get(RankService.class).orElse(null) == store) {
-            serviceManager.unregister(RankService.class);
-        }
-        profileRegistered = false;
-        economyRegistered = false;
-        rankRegistered = false;
     }
 }
