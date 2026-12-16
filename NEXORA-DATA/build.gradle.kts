@@ -22,6 +22,7 @@ dependencies {
     implementation("org.xerial:sqlite-jdbc:3.49.1.0")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation(files("../NEXORA-API/build/libs/NEXORA_API-3.0.0.jar"))
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
