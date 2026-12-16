@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - feature/nexora-api-bootstrap
-      - feature/nexora-economy-extraction
+      - feature/nexora-economy-extraction\n      - feature/nexora-api-v3
     paths:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
