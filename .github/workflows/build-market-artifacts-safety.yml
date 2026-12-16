@@ -1,0 +1,41 @@
+name: Build NEXORA Market and Artifacts
+on:
+  push:
+    branches: [fix/market-artifacts-transaction-safety-20261216]
+    paths:
+      - "plugins/NEXORA_Market/**"
+      - "plugins/NEXORA_Artifacts/**"
+      - ".github/workflows/build-market-artifacts-safety.yml"
+  pull_request:
+    paths:
+      - "plugins/NEXORA_Market/**"
+      - "plugins/NEXORA_Artifacts/**"
+      - ".github/workflows/build-market-artifacts-safety.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-market-artifacts-safety-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_Market
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Market/pom.xml clean package
+      - name: Build NEXORA_Artifacts
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Artifacts/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-Market-Artifacts-1.1.1
+          path: |
+            plugins/NEXORA_Market/target/NEXORA_Market.jar
+            plugins/NEXORA_Artifacts/target/NEXORA_Artifacts.jar
+          if-no-files-found: error
+          retention-days: 30
