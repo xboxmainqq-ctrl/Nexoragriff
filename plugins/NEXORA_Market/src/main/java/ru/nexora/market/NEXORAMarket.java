@@ -512,16 +512,31 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   return b;
  }
  private void choosePosition(Player p,MarketSession s){
-  Level level=p.getLevel();int x=p.getPosition().getFloorX(),z=p.getPosition().getFloorZ();
-  int min=level.getDimensionData().getMinHeight(),feet=p.getPosition().getFloorY();
-  int chosen=min;
-  // Keep a full solid block above both halves, so the client never renders
-  // the temporary chest model next to the player. Search downward if needed.
-  for(int y=chosen;y>min;y--){
+  Level level=p.getLevel();
+  int x=p.getPosition().getFloorX(),z=p.getPosition().getFloorZ();
+  int min=level.getDimensionData().getMinHeight();
+  int max=level.getDimensionData().getMaxHeight();
+  int feet=p.getPosition().getFloorY();
+  // Place the virtual chest immediately below a solid floor. Start near the
+  // player's feet and search DOWN; starting at minHeight would skip the loop
+  // entirely and put the container at the bottom of the world.
+  int start=Math.min(feet-2,max-2);
+  int chosen=Integer.MIN_VALUE;
+  for(int y=start;y>=min&&y+1<max;y--){
    boolean covered=level.getBlock(new Vector3(x,y+1,z)).getId()!=0
        &&level.getBlock(new Vector3(x+1,y+1,z)).getId()!=0;
    if(covered){chosen=y;break;}
   }
+  if(chosen==Integer.MIN_VALUE){
+   // Safe fallback for players standing over an uneven edge: search upward
+   // only within the loaded vertical range for a position hidden by solid blocks.
+   for(int y=Math.max(min,feet-1);y<max-1;y++){
+    boolean covered=level.getBlock(new Vector3(x,y+1,z)).getId()!=0
+        &&level.getBlock(new Vector3(x+1,y+1,z)).getId()!=0;
+    if(covered){chosen=y;break;}
+   }
+  }
+  if(chosen==Integer.MIN_VALUE)chosen=Math.max(min,Math.min(max-2,feet-2));
   s.level=level;s.x=x;s.y=chosen;s.z=z;
  }
  private void restoreLater(Player p,MarketSession s){
