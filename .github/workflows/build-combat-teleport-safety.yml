@@ -1,0 +1,45 @@
+name: NEXORA Combat Teleport Safety
+on:
+  push:
+    branches:
+      - fix/combat-teleport-lockout-20261216
+    paths:
+      - "plugins/NEXORA_PvP/**"
+      - "plugins/NEXORA_Survival/**"
+      - ".github/workflows/build-combat-teleport-safety.yml"
+  pull_request:
+    branches:
+      - audit-safe-fixes
+    paths:
+      - "plugins/NEXORA_PvP/**"
+      - "plugins/NEXORA_Survival/**"
+      - ".github/workflows/build-combat-teleport-safety.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA PvP
+        run: mvn -B -f plugins/NEXORA_PvP/pom.xml clean package
+      - name: Build NEXORA Survival
+        run: mvn -B -f plugins/NEXORA_Survival/pom.xml clean package
+      - name: Upload changed plugins only
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-Combat-Teleport-Safety
+          path: |
+            plugins/NEXORA_PvP/target/NEXORA_PvP.jar
+            plugins/NEXORA_Survival/target/NEXORA_Survival.jar
+          if-no-files-found: error
+          retention-days: 14
