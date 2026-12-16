@@ -79,7 +79,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
             if (target == null) { sender.sendMessage(PREFIX + "§cИгрок не найден."); return true; }
             Item item = createItem(args[2]);
             if (item == null) { sender.sendMessage(PREFIX + "§cНеизвестный предмет."); return true; }
-            target.getInventory().addItem(item);
+            giveOrDrop(target, item, "admin grant");
             sender.sendMessage(PREFIX + "§aВыдано игроку §f" + target.getName() + "§a: " + item.getCustomName());
             target.sendMessage(PREFIX + "§aТебе выдан предмет: " + item.getCustomName());
             return true;
@@ -247,7 +247,7 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
             String[] types = {"hoe", "can", "sickle"};
             Item item = createItem(types[slot - 10]);
             if (player.getInventory().canAddItem(item)) {
-                player.getInventory().addItem(item);
+                giveOrDrop(player, item, "menu grant");
                 player.sendMessage(PREFIX + "§aПолучен предмет: " + item.getCustomName());
             } else player.sendMessage(PREFIX + "§cОсвободи место в инвентаре.");
         }
@@ -258,6 +258,18 @@ public final class NEXORAUtilityItems extends PluginBase implements Listener {
             player.dataPacket(close);
         }
         player.removeWindow(menu);
+    }
+
+    private void giveOrDrop(Player player, Item item, String source) {
+        if (item == null || item.isNull()) return;
+        Item[] leftovers = player.getInventory().addItem(item);
+        if (leftovers == null) return;
+        for (Item leftover : leftovers) {
+            if (leftover == null || leftover.isNull()) continue;
+            player.getLevel().dropItem(player, leftover, null, true, 40);
+            getLogger().warning("Не удалось поместить предмет (" + source + ") в инвентарь "
+                    + player.getName() + "; остаток выброшен рядом с игроком.");
+        }
     }
 
     private Item createItem(String type) {
