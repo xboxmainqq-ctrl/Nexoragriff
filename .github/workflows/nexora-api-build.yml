@@ -10,6 +10,7 @@ on:
       - "NEXORA-DATA/**"
       - "NEXORA-TEST/**"
       - "NEXORA-ECONOMY/**"
+      - "plugins/NEXORA_AdminRanks/**"
       - "plugins/NEXORA_Survival/**"
       - ".github/workflows/nexora-api-build.yml"
   pull_request:
@@ -17,6 +18,9 @@ on:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
       - "NEXORA-TEST/**"
+      - "NEXORA-ECONOMY/**"
+      - "plugins/NEXORA_AdminRanks/**"
+      - "plugins/NEXORA_Survival/**"
       - ".github/workflows/nexora-api-build.yml"
 
 jobs:
@@ -38,6 +42,9 @@ jobs:
       - name: Build NEXORA DATA
         working-directory: NEXORA-DATA
         run: gradle --no-daemon clean build
+      - name: Build NEXORA AdminRanks
+        working-directory: plugins/NEXORA_AdminRanks
+        run: mvn --batch-mode --no-transfer-progress clean package
       - name: Build NEXORA ECONOMY
         working-directory: NEXORA-ECONOMY
         run: gradle --no-daemon clean build
@@ -56,5 +63,6 @@ jobs:
             NEXORA-DATA/build/libs/NEXORA_DATA-1.0.0.jar
             NEXORA-TEST/build/libs/NEXORA_TEST-1.0.0.jar
             NEXORA-ECONOMY/build/libs/NEXORA_ECONOMY-1.0.0.jar
+            plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
             plugins/NEXORA_Survival/target/NEXORA_Survival.jar
           if-no-files-found: error
