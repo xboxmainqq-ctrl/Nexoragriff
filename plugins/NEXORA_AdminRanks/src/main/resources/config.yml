@@ -35,6 +35,8 @@ permissions:
     - nexora.staff.kick
     - nexora.staff.mute
     - nexora.staff.unmute
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   senior_helper:
     - nexora.staff.chat
     - nexora.staff.report
@@ -56,6 +58,8 @@ permissions:
     - nexora.moderation.unban
     - nexora.moderation.tempban
     - nexora.moderation.invsee
+    - nexora.adminpanel.access
+    - nexora.adminpanel.chat
   senior_moder:
     - nexora.staff.*
     - nexora.moderation.*
