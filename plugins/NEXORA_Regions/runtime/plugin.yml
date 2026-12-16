@@ -1,6 +1,6 @@
 name: NEXORA_Regions
 main: ru.nexora.regions.NEXORARegions
-version: "1.0.4"
+version: "1.0.5"
 api: ["1.0.0"]
 author: NEXORA
 description: "Standalone region protection, management and flags"
