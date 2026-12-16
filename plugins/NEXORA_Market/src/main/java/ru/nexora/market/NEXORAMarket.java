@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 public final class NEXORAMarket extends PluginBase implements Listener {
  private static final String PREFIX="§6✦ NEXORA §8» ";
  private final Map<UUID,MarketSession> sessions=new HashMap<>();
- private EconomyService economy; private Config data; private String title,currency; private int openDelay; private boolean swapHalves;
+ private EconomyService economy; private Config data; private String title,currency;
  private final Set<String> purchaseLocks=new HashSet<>(),payoutLocks=new HashSet<>();
  private final Set<UUID> balanceLoads=new HashSet<>();
  private final Map<UUID,BigDecimal> balanceCache=new HashMap<>();
@@ -42,19 +42,15 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
   if(!data.exists("listings")){data.set("listings",new LinkedHashMap<String,Object>());data.save();}
   title=getConfig().getString("menu.title","§l§6АУКЦИОН NEXORA");
-  openDelay=Math.max(1,getConfig().getInt("menu.open-delay-ticks",12));
-  swapHalves=getConfig().getBoolean("menu.swap-halves",false);
   currency=getConfig().getString("market.currency","монет");
   getServer().getPluginManager().registerEvents(this,this);
   getServer().getScheduler().scheduleDelayedTask(this,this::recoverPendingOperations,1);
-  getLogger().info("NEXORA_Market 1.2.0 включён: /ah, API 3.0 EconomyService, валюта "+currency);
+  getLogger().info("NEXORA_Market 1.2.1 включён: /ah, Bedrock forms, API 3.0 EconomyService, валюта "+currency);
  }
  @Override public void onDisable(){
   sessions.clear();
   if(data!=null)data.save();
  }
- boolean swapHalves(){return swapHalves;}
- MarketSession session(Player p){return sessions.get(p.getUniqueId());}
  private void runMain(Runnable action){getServer().getScheduler().scheduleTask(this,action);}
  private BigDecimal cachedBalance(Player player){
   UUID id=player.getUniqueId();
@@ -138,7 +134,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  private String money(long n){return "§e"+n+" §6"+currency;}
  private List<Listing> listings(){List<Listing> out=new ArrayList<>();for(String id:data.getSection("listings").getKeys(false)){String p="listings."+id;try{if(data.exists("pending-payouts."+id+".state")||data.exists("pending-purchases."+id+".buyer")||data.getBoolean("completed-sales."+id,false))continue;Listing l=new Listing();l.id=id;l.owner=UUID.fromString(data.getString(p+".seller",""));l.seller=data.getString(p+".seller-name","Неизвестен");l.name=data.getString(p+".item-name","Предмет");l.itemId=data.getInt(p+".item-id",0);l.meta=data.getInt(p+".meta",0);l.count=data.getInt(p+".count",1);l.price=data.getLong(p+".price",0);l.created=data.getLong(p+".created",0);l.expires=data.getLong(p+".expires",0);if(l.itemId>0&&l.count>0&&l.price>0)out.add(l);}catch(Exception ignored){getLogger().warning("Пропущено повреждённое объявление "+id);}}out.sort(Comparator.comparingLong((Listing l)->l.created).reversed());return out;}
  private String path(String id){return "listings."+id;}
- private Item listingItem(Listing l){Item i=Item.get(l.itemId,l.meta,Math.min(l.count,64));return i==null||i.isNull()?MarketIcons.paper():i;}
+ private Item listingItem(Listing l){Item i=Item.get(l.itemId,l.meta,Math.min(l.count,64));return i==null||i.isNull()?Item.get(339,0,1):i;}
  private boolean saveListing(Listing l){
   String p=path(l.id);
   try{
