@@ -8,13 +8,15 @@ description: "Единая система прав донат- и админис
 depend: [NEXORA_API, NEXORA_DATA, NEXORA_Donate, NEXORA_AdminRanks]
 commands:
   nexorapermissions:
-    description: Управление централизованными правами NEXORA
-    usage: "/nexorapermissions reload"
-permissions:
   nexora.permissions.manage:
     description: Перезагрузка централизованных прав NEXORA
     default: op
-
+  nexora.donate.manage:
+    description: Управление донат-привилегиями
+    default: op
+  nexora.adminranks.manage:
+    description: Управление административными рангами
+    default: op
   nexora.adminpanel.access:
     description: Доступ к панели администрации
     default: false
@@ -30,9 +32,93 @@ permissions:
   nexora.admin.*:
     description: Административные права
     default: false
-  nexora.donate.manage:
-    description: Управление донат-привилегиями
-    default: op
-  nexora.adminranks.manage:
-    description: Управление административными рангами
-    default: op
+  nexora.staff.chat:
+    description: Административный чат
+    default: false
+  nexora.staff.report:
+    description: Управление жалобами
+    default: false
+  nexora.staff.kick:
+    description: Кик игроков
+    default: false
+  nexora.staff.mute:
+    description: Мут игроков
+    default: false
+  nexora.staff.unmute:
+    description: Снятие мута
+    default: false
+  nexora.staff.teleport:
+    description: Телепортация игроков
+    default: false
+  nexora.moderation.warn:
+    description: Предупреждения
+    default: false
+  nexora.moderation.ban:
+    description: Баны
+    default: false
+  nexora.moderation.unban:
+    description: Разбан
+    default: false
+  nexora.moderation.tempban:
+    description: Временный бан
+    default: false
+  nexora.moderation.invsee:
+    description: Просмотр инвентаря
+    default: false
+  nexora.admin.economy:
+    description: Управление экономикой
+    default: false
+  nexora.admin.warps:
+    description: Управление варпами
+    default: false
+  nexora.admin.server:
+    description: Управление сервером
+    default: false
+  nexora.admin.manage:
+    description: Административное управление
+    default: false
+  nexora.cases.admin:
+    description: Управление кейсами
+    default: false
+  nexora.artifacts.admin:
+    description: Управление артефактами
+    default: false
+  nexora.raids.admin:
+    description: Управление рейдами
+    default: false
+  nexora.events.admin:
+    description: Управление событиями
+    default: false
+  nexora.bloodboss.admin:
+    description: Управление BloodBoss
+    default: false
+  nexora.floatingtext.admin:
+    description: Управление плавающим текстом
+    default: false
+  nexora.pluginmanager.admin:
+    description: Управление плагинами
+    default: false
+  nexora.prefix.manage:
+    description: Управление префиксами
+    default: false
+  nexora.worldgen.create:
+    description: Управление генерацией мира
+    default: false
+  nexora.regions.admin:
+    description: Управление регионами
+    default: false
+  nexora.quests.admin:
+    description: Управление заданиями
+    default: false
+  nexora.beasts.admin:
+    description: Управление существами
+    default: false
+  nexora.survival.admin:
+    description: Административные команды Survival
+    default: false
+  nexora.customenchantments.admin:
+    description: Управление зачарованиями
+    default: false
+  nexora.survival.fly:
+    description: Полёт в Survival
+    default: false
