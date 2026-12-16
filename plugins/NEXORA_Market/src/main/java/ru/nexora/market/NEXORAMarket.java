@@ -132,6 +132,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
    .whenComplete((transaction,error)->runMain(()->{
     payoutLocks.remove(id);
     if(error!=null){getLogger().error("Не удалось зачислить выплату "+id+"; она останется в очереди.",error);return;}
+    balanceCache.remove(owner);
     data.set("completed-sales."+id,true);data.set(p,null);data.save();
     data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
     Player seller=getServer().getPlayer(owner).orElse(null);
@@ -387,6 +388,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
      }
      purchaseLocks.remove(id);return;
     }
+    balanceCache.remove(buyerId);
     boolean completed=data.getBoolean("completed-sales."+id,false);
     if(!savePendingPayout(l)||(!completed&&!savePendingDelivery(l,buyerId))){
      getLogger().error("Покупка "+id+" оплачена, но журнал завершения не сохранён. Она будет восстановлена автоматически.");
