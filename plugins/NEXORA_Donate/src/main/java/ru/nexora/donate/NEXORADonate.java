@@ -218,13 +218,13 @@ public final class NEXORADonate extends PluginBase implements Listener {
             List.of("*")
         );
         String[][] staffPermissions = {
-            {"nexora.survival.fly"},
-            {"nexora.survival.fly"},
-            {"nexora.survival.fly"},
-            {"nexora.survival.fly"},
-            {"nexora.survival.fly"},
-            {"nexora.survival.fly"},
-            {"nexora.admin", "nexora.adminranks.manage", "nexora.donate.manage", "nexora.cases.admin", "nexora.artifacts.admin", "nexora.raids.admin", "nexora.events.admin", "nexora.bloodboss.admin", "nexora.floatingtext.admin", "nexora.pluginmanager.admin", "nexora.prefix.manage", "nexora.worldgen.create", "nexora.regions.admin", "nexora.quests.admin", "nexora.beasts.admin", "nexora.survival.admin", "nexora.customenchantments.admin", "nexora.survival.fly"},
+            {"nexora.survival.fly", "nexora.adminpanel.access", "nexora.adminpanel.chat"},
+            {"nexora.survival.fly", "nexora.adminpanel.access", "nexora.adminpanel.chat"},
+            {"nexora.survival.fly", "nexora.adminpanel.access", "nexora.adminpanel.chat"},
+            {"nexora.survival.fly", "nexora.adminpanel.access", "nexora.adminpanel.chat"},
+            {"nexora.survival.fly", "nexora.adminpanel.access", "nexora.adminpanel.chat"},
+            {"nexora.survival.fly", "nexora.adminpanel.access", "nexora.adminpanel.chat"},
+            {"nexora.adminpanel.access", "nexora.adminpanel.chat", "nexora.admin", "nexora.adminranks.manage", "nexora.donate.manage", "nexora.cases.admin", "nexora.artifacts.admin", "nexora.raids.admin", "nexora.events.admin", "nexora.bloodboss.admin", "nexora.floatingtext.admin", "nexora.pluginmanager.admin", "nexora.prefix.manage", "nexora.worldgen.create", "nexora.regions.admin", "nexora.quests.admin", "nexora.beasts.admin", "nexora.survival.admin", "nexora.customenchantments.admin", "nexora.survival.fly"},
             {"*"}
         };
         for (int i = 0; i < staffRanks.length; i++) {
