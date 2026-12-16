@@ -336,7 +336,7 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     // Economy
 
     @Override
-    public CompletionStage<BigDecimal> getPremiumBalance(UUID playerId) {
+    public CompletionStage<BigDecimal> getBalance(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
         return submit(() -> readBalance(playerId));
     }
