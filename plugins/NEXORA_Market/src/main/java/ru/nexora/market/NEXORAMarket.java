@@ -1,38 +1,25 @@
 package ru.nexora.market;
 
 import cn.nukkit.Player;
-import cn.nukkit.block.BlockID;
-import cn.nukkit.blockentity.BlockEntity;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
-import cn.nukkit.event.inventory.InventoryClickEvent;
-import cn.nukkit.event.inventory.InventoryTransactionEvent;
-import cn.nukkit.event.player.PlayerDropItemEvent;
+import cn.nukkit.event.player.PlayerFormRespondedEvent;
 import cn.nukkit.event.player.PlayerJoinEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
-import cn.nukkit.event.server.DataPacketReceiveEvent;
-import cn.nukkit.inventory.transaction.action.InventoryAction;
-import cn.nukkit.inventory.transaction.action.SlotChangeAction;
+import cn.nukkit.form.element.ElementButton;
+import cn.nukkit.form.response.FormResponseSimple;
+import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.item.Item;
-import cn.nukkit.level.GlobalBlockPalette;
-import cn.nukkit.level.Level;
-import cn.nukkit.math.Vector3;
-import cn.nukkit.network.protocol.BlockEntityDataPacket;
-import cn.nukkit.network.protocol.ContainerClosePacket;
-import cn.nukkit.network.protocol.InventoryTransactionPacket;
-import cn.nukkit.network.protocol.UpdateBlockPacket;
-import cn.nukkit.network.protocol.types.NetworkInventoryAction;
 import ru.nexora.api.NEXORAAPI;
 import ru.nexora.api.economy.EconomyService;
 import java.math.BigDecimal;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
 import java.io.File;
-import java.io.IOException;
-import java.nio.ByteOrder;
 import java.util.*;
+import java.util.function.Consumer;
 
 public final class NEXORAMarket extends PluginBase implements Listener {
  private static final String PREFIX="§6✦ NEXORA §8» ";
@@ -63,8 +50,8 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   getLogger().info("NEXORA_Market 1.2.0 включён: /ah, API 3.0 EconomyService, валюта "+currency);
  }
  @Override public void onDisable(){
-  for(Player p:getServer().getOnlinePlayers().values()){MarketSession s=sessions.get(p.getUniqueId());if(s==null)continue;s.token++;if(s.current!=null){MarketMenu m=s.current;s.current=null;closeServerWindow(p,m);}if(s.placed){s.placed=false;restore(p,s,s.x);restore(p,s,s.x+1);}removeButtons(p);}
-  sessions.clear();if(data!=null)data.save();
+  sessions.clear();
+  if(data!=null)data.save();
  }
  boolean swapHalves(){return swapHalves;}
  MarketSession session(Player p){return sessions.get(p.getUniqueId());}
@@ -77,9 +64,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
     balanceLoads.remove(id);
     if(error!=null){getLogger().error("Не удалось прочитать баланс игрока "+player.getName(),error);return;}
     balanceCache.put(id,value);
-    Player online=getServer().getPlayer(id).orElse(null);
-    MarketSession session=sessions.get(id);
-    if(online!=null&&session!=null&&session.current!=null)draw(online,session.current);
+    // The next menu opening will display the freshly loaded balance.
    }));
   }
   return cached==null?BigDecimal.ZERO:cached;
@@ -262,39 +247,108 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  }
  private void open(Player p,String page,int index,String selected){open(p,page,index,selected,"");}
  private void open(Player p,String page,int index,String selected,String query){
-  if(!p.isOnline())return;MarketSession s=sessions.computeIfAbsent(p.getUniqueId(),k->new MarketSession());
-  if(s.current!=null){MarketMenu old=s.current;s.current=null;closeServerWindow(p,old);}
-  int token=++s.token;try{showChests(p,s);}catch(IOException|RuntimeException e){restoreLater(p,s);getLogger().error("Не удалось показать аукцион",e);p.sendMessage(PREFIX+"§cНе удалось открыть аукцион.");return;}
-  MarketMenu menu=new MarketMenu(this,title);menu.page=page;menu.index=Math.max(0,index);menu.selectedId=selected;menu.query=query==null?"":query.trim();
-  getServer().getScheduler().scheduleDelayedTask(this,()->{if(!p.isOnline()||s.token!=token)return;s.current=menu;if(p.addWindow(menu)==-1){s.current=null;restoreLater(p,s);p.sendMessage(PREFIX+"§cНе удалось открыть меню.");}},openDelay);
+  if(!p.isOnline())return;
+  MarketSession s=sessions.computeIfAbsent(p.getUniqueId(),k->new MarketSession());
+  s.page=page;s.index=Math.max(0,index);s.selectedId=selected;s.query=query==null?"":query.trim();
+  renderForm(p,s);
  }
- void draw(Player p,MarketMenu m){m.reset();if("detail".equals(m.page))drawDetail(p,m);else drawList(p,m);m.fill();m.sendContents(p);}
- private void drawList(Player p,MarketMenu m){
-  List<Listing> all=listings();List<Listing> filtered=new ArrayList<>();
-  String needle=m.query.toLowerCase(Locale.ROOT);
-  for(Listing l:all){boolean match=switch(m.page){case "my"->l.owner.equals(p.getUniqueId())&&!expired(l);case "expired"->l.owner.equals(p.getUniqueId())&&expired(l);default->!expired(l);};
-   if(match&&!needle.isEmpty())match=l.name.toLowerCase(Locale.ROOT).contains(needle)||l.seller.toLowerCase(Locale.ROOT).contains(needle);
-   if(match)filtered.add(l);}
-  final int pageSize=35;int pages=Math.max(1,(filtered.size()+pageSize-1)/pageSize);m.index=Math.min(m.index,pages-1);
-  m.set(4,MarketIcons.make(MarketIcons.gold(),"§6Баланс: §e"+cachedBalance(p).stripTrailingZeros().toPlainString()+" §6"+currency,"§7Объявлений: §f"+filtered.size(),needle.isEmpty()?"§7/ah search <название>":"§7Поиск: §f"+m.query),null);
-  for(int i=0;i<pageSize&&m.index*pageSize+i<filtered.size();i++){Listing l=filtered.get(m.index*pageSize+i);Item icon=listingItem(l);String label=("my".equals(m.page)||"expired".equals(m.page))?"§e"+l.name:"§f"+l.name;
-   int slot=productSlot(i);
-   m.set(slot,MarketIcons.make(icon,label,"§7Количество: §f"+l.count,"§7Продавец: §f"+l.seller,"§7Цена: "+money(l.price),expired(l)?"§cСрок истёк":"§a▶ Нажми для просмотра"),q->{if("my".equals(m.page)){cancelListing(q,l.id);}else if("expired".equals(m.page)){claimListing(q,l.id);}else open(q,"detail",m.index,l.id);});}
-  m.set(45,MarketIcons.make(MarketIcons.arrow(),"§e← На рынок"),q->open(q,"browse",0,null));
-  m.set(46,MarketIcons.make(MarketIcons.paper(),"§bМои предметы","§7Твои активные объявления","§7Нажми, чтобы снять товар"),q->open(q,"my",0,null));
-  if(m.index>0){int prev=m.index-1;m.set(47,MarketIcons.make(MarketIcons.paper(),"§7◀ Предыдущая"),q->open(q,m.page,prev,null,m.query));}
-  m.set(49,MarketIcons.make(MarketIcons.emerald(),"§aАукцион NEXORA","§7/ah sell <цена> [кол-во]","§7/ah search <название> — поиск","§7/ah expired — возвраты"),null);
-  if(m.index<pages-1){int next=m.index+1;m.set(51,MarketIcons.make(MarketIcons.paper(),"§7Следующая ▶"),q->open(q,m.page,next,null,m.query));}
-  m.set(53,MarketIcons.make(MarketIcons.barrier(),"§cЗакрыть"),q->close(q));
+ private void renderForm(Player p,MarketSession s){
+  if(!p.isOnline())return;
+  FormWindowSimple form;
+  List<Consumer<Player>> actions=new ArrayList<>();
+  if("detail".equals(s.page)){
+   Listing l=find(s.selectedId);
+   if(l==null||expired(l)){p.sendMessage(PREFIX+"§cОбъявление уже недоступно.");open(p,"browse",s.index,null,s.query);return;}
+   String content="§f"+l.name+"\n§7Количество: §f"+l.count+"\n§7Продавец: §f"+l.seller+"\n§7Цена: "+money(l.price);
+   form=new FormWindowSimple(title,content);
+   if(!l.owner.equals(p.getUniqueId())){
+    form.addButton(new ElementButton("§aКупить за "+l.price+" "+currency));
+    actions.add(q->buy(q,l.id));
+   }else{
+    form.addButton(new ElementButton("§eЭто твоё объявление"));
+    actions.add(q->q.sendMessage(PREFIX+"§7Собственный товар купить нельзя."));
+   }
+   form.addButton(new ElementButton("§e← Назад к рынку"));
+   actions.add(q->open(q,"browse",s.index,null,s.query));
+  }else{
+   List<Listing> filtered=new ArrayList<>();
+   String needle=s.query.toLowerCase(Locale.ROOT);
+   for(Listing l:listings()){
+    boolean match=switch(s.page){
+     case "my" -> l.owner.equals(p.getUniqueId())&&!expired(l);
+     case "expired" -> l.owner.equals(p.getUniqueId())&&expired(l);
+     default -> !expired(l);
+    };
+    if(match&&!needle.isEmpty())match=l.name.toLowerCase(Locale.ROOT).contains(needle)||l.seller.toLowerCase(Locale.ROOT).contains(needle);
+    if(match)filtered.add(l);
+   }
+   final int pageSize=18;
+   int pages=Math.max(1,(filtered.size()+pageSize-1)/pageSize);
+   s.index=Math.min(s.index,pages-1);
+   String balance=balanceCache.containsKey(p.getUniqueId())
+      ?balanceCache.get(p.getUniqueId()).stripTrailingZeros().toPlainString()+" "+currency
+      :"загружается…";
+   String section=switch(s.page){case "my"->"Мои объявления";case "expired"->"Завершённые объявления";default->"Все предложения";};
+   String content="§7"+section+"\n§7Баланс: §e"+balance+"\n§7Объявлений: §f"+filtered.size()
+      +(needle.isEmpty()?"":"\n§7Поиск: §f"+s.query)
+      +"\n§8Нажми на товар, чтобы открыть действие.";
+   form=new FormWindowSimple(title,content);
+   int from=s.index*pageSize,to=Math.min(filtered.size(),from+pageSize);
+   for(int i=from;i<to;i++){
+    Listing l=filtered.get(i);
+    String label="§f"+l.name+" §7×"+l.count+"\n§e"+l.price+" "+currency+" §8| §7"+l.seller;
+    if("my".equals(s.page))label+="\n§cНажми, чтобы снять объявление";
+    else if("expired".equals(s.page))label+="\n§eНажми, чтобы вернуть предмет";
+    form.addButton(new ElementButton(label));
+    if("my".equals(s.page))actions.add(q->cancelListing(q,l.id));
+    else if("expired".equals(s.page))actions.add(q->claimListing(q,l.id));
+    else actions.add(q->open(q,"detail",s.index,l.id,s.query));
+   }
+   if(filtered.isEmpty()){
+    form.addButton(new ElementButton("§7Объявлений пока нет"));
+    actions.add(q->{});
+   }
+   if(s.index>0){
+    form.addButton(new ElementButton("§e← Предыдущая страница"));
+    int previous=s.index-1;
+    actions.add(q->open(q,s.page,previous,null,s.query));
+   }
+   if(s.index<pages-1){
+    form.addButton(new ElementButton("§eСледующая страница →"));
+    int next=s.index+1;
+    actions.add(q->open(q,s.page,next,null,s.query));
+   }
+   if("browse".equals(s.page)){
+    form.addButton(new ElementButton("§bМои предметы"));
+    actions.add(q->open(q,"my",0,null));
+    form.addButton(new ElementButton("§6Истёкшие объявления"));
+    actions.add(q->open(q,"expired",0,null));
+   }else{
+    form.addButton(new ElementButton("§e← На рынок"));
+    actions.add(q->open(q,"browse",0,null));
+    if("my".equals(s.page)){
+     form.addButton(new ElementButton("§6Истёкшие объявления"));
+     actions.add(q->open(q,"expired",0,null));
+    }else{
+     form.addButton(new ElementButton("§bМои предметы"));
+     actions.add(q->open(q,"my",0,null));
+    }
+   }
+  }
+  s.formActions=actions;
+  s.formId=p.showFormWindow(form);
  }
- private int productSlot(int index){if(index<8)return 16-index;index-=8;int row=2+index/9;int col=8-index%9;return row*9+col;}
- private void drawDetail(Player p,MarketMenu m){
-  Listing l=find(m.selectedId);if(l==null||expired(l)){m.set(22,MarketIcons.make(MarketIcons.barrier(),"§cОбъявление недоступно"),null);m.set(45,MarketIcons.make(MarketIcons.arrow(),"§e← К рынку"),q->open(q,"browse",m.index,null));return;}
-  Item item=listingItem(l);m.set(22,MarketIcons.make(item,"§f"+l.name,"§7Количество: §f"+l.count,"§7Продавец: §f"+l.seller,"§7Цена: "+money(l.price)),null);
-  if(l.owner.equals(p.getUniqueId()))m.set(31,MarketIcons.make(MarketIcons.paper(),"§eЭто твоё объявление","§7Покупать собственный товар нельзя."),null);
-  else m.set(31,MarketIcons.make(MarketIcons.emerald(),"§aКупить за "+l.price,"§7С баланса спишется "+money(l.price)),q->buy(q,l.id));
-  m.set(45,MarketIcons.make(MarketIcons.arrow(),"§e← Назад"),q->open(q,"browse",m.index,null));
-  m.set(53,MarketIcons.make(MarketIcons.barrier(),"§cЗакрыть"),q->close(q));
+ @EventHandler public void onFormResponded(PlayerFormRespondedEvent event){
+  Player p=event.getPlayer();
+  MarketSession s=sessions.get(p.getUniqueId());
+  if(s==null||s.formId!=event.getFormID())return;
+  s.formId=-1;
+  if(!(event.getResponse() instanceof FormResponseSimple response)){s.formActions=List.of();return;}
+  int button=response.getClickedButtonId();
+  List<Consumer<Player>> actions=s.formActions;
+  s.formActions=List.of();
+  if(button<0||button>=actions.size())return;
+  actions.get(button).accept(p);
  }
  private Listing find(String id){if(id==null)return null;for(Listing l:listings())if(l.id.equals(id))return l;return null;}
  private String purchasePath(String id){return "pending-purchases."+id;}
@@ -459,24 +513,8 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(data.exists("pending-deliveries"))for(String id:new ArrayList<>(data.getSection("pending-deliveries").getKeys(false)))deliverPendingItem(id);
  }
  @EventHandler public void onQuit(PlayerQuitEvent e){UUID id=e.getPlayer().getUniqueId();sessions.remove(id);balanceCache.remove(id);balanceLoads.remove(id);}
- private void close(Player p){MarketSession s=sessions.get(p.getUniqueId());if(s==null||s.current==null)return;MarketMenu m=s.current;s.current=null;closeServerWindow(p,m);}
- void onWindowClosed(Player p,MarketMenu m){MarketSession s=sessions.get(p.getUniqueId());if(s==null)return;if(s.current==m)s.current=null;s.token++;restoreLater(p,s);getServer().getScheduler().scheduleDelayedTask(this,()->removeButtons(p),2);}
- private void closeServerWindow(Player p,MarketMenu m){int id=p.getWindowId(m);if(id>=0){MarketSession s=sessions.get(p.getUniqueId());if(s!=null){s.serverClosed.values().removeIf(t->t<System.currentTimeMillis());s.serverClosed.put(id,System.currentTimeMillis()+10000);}}p.removeWindow(m);}
- private void showChests(Player p,MarketSession s)throws IOException{if(!s.placed)choosePosition(p,s);p.dataPacket(chestBlock(p,s.x,s.y,s.z));p.dataPacket(chestBlock(p,s.x+1,s.y,s.z));p.dataPacket(chestData(s.x,s.y,s.z,s.x+1,true));p.dataPacket(chestData(s.x+1,s.y,s.z,s.x,false));s.placed=true;}
- private UpdateBlockPacket chestBlock(Player p,int x,int y,int z){UpdateBlockPacket b=new UpdateBlockPacket();b.blockRuntimeId=GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,BlockID.CHEST,0);b.flags=UpdateBlockPacket.FLAG_ALL_PRIORITY;b.x=x;b.y=y;b.z=z;return b;}
- private BlockEntityDataPacket chestData(int x,int y,int z,int pairX,boolean lead)throws IOException{BlockEntityDataPacket b=new BlockEntityDataPacket();b.x=x;b.y=y;b.z=z;b.namedTag=cn.nukkit.nbt.NBTIO.write(new cn.nukkit.nbt.tag.CompoundTag().putString("id",BlockEntity.CHEST).putInt("x",x).putInt("y",y).putInt("z",z).putString("CustomName",title).putInt("pairx",pairX).putInt("pairz",z).putBoolean("pairlead",lead),ByteOrder.LITTLE_ENDIAN,true);return b;}
- private void choosePosition(Player p,MarketSession s){Level level=p.getLevel();int x=p.getPosition().getFloorX(),y=p.getPosition().getFloorY(),z=p.getPosition().getFloorZ();int min=level.getDimensionData().getMinHeight(),max=level.getDimensionData().getMaxHeight();int chosen=Math.max(min,Math.min(max-1,y+2));for(int dy=2;dy<=4;dy++){int yy=y+dy;if(yy>=min&&yy<max&&level.getBlock(new Vector3(x,yy,z)).getId()==0&&level.getBlock(new Vector3(x+1,yy,z)).getId()==0){chosen=yy;break;}}s.level=level;s.x=x;s.y=chosen;s.z=z;}
- private void restoreLater(Player p,MarketSession s){int token=s.token;getServer().getScheduler().scheduleDelayedTask(this,()->{if(s.token!=token||s.current!=null||!s.placed)return;s.placed=false;if(!p.isOnline())return;restore(p,s,s.x);restore(p,s,s.x+1);},3);}
- private void restore(Player p,MarketSession s,int x){Level level=s.level!=null?s.level:p.getLevel();UpdateBlockPacket b=new UpdateBlockPacket();b.blockRuntimeId=GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,level.getBlock(new Vector3(x,s.y,s.z)).getFullId());b.flags=UpdateBlockPacket.FLAG_ALL_PRIORITY;b.x=x;b.y=s.y;b.z=s.z;p.dataPacket(b);}
- @EventHandler public void onPacket(DataPacketReceiveEvent e){
-  if(e.getPacket() instanceof ContainerClosePacket c){MarketSession s=sessions.get(e.getPlayer().getUniqueId());if(s!=null&&!s.serverClosed.isEmpty()){s.serverClosed.values().removeIf(t->t<System.currentTimeMillis());Integer key=s.serverClosed.containsKey(c.windowId)?c.windowId:(c.windowId==-1&&!s.serverClosed.isEmpty()?s.serverClosed.keySet().iterator().next():null);if(key!=null){s.serverClosed.remove(key);e.setCancelled();}}return;}
-  if(!(e.getPacket() instanceof InventoryTransactionPacket packet)||(packet.transactionType!=InventoryTransactionPacket.TYPE_NORMAL&&packet.transactionType!=InventoryTransactionPacket.TYPE_MISMATCH))return;
-  Player p=e.getPlayer();MarketSession s=sessions.get(p.getUniqueId());if(s==null||s.current==null)return;int wid=p.getWindowId(s.current);if(wid<0)return;
-  for(NetworkInventoryAction a:packet.actions)if(a!=null&&a.sourceType==NetworkInventoryAction.SOURCE_CONTAINER&&a.windowId==wid&&a.inventorySlot>=0&&a.inventorySlot<MarketMenu.SIZE){e.setCancelled();click(p,s.current,a.inventorySlot);return;}
+ @EventHandler public void onQuit(PlayerQuitEvent e){
+  UUID id=e.getPlayer().getUniqueId();
+  sessions.remove(id);balanceCache.remove(id);balanceLoads.remove(id);
  }
- @EventHandler public void onTransaction(InventoryTransactionEvent e){for(InventoryAction a:e.getTransaction().getActionList())if(a instanceof SlotChangeAction s&&s.getInventory() instanceof MarketMenu m){e.setCancelled();Player p=e.getTransaction().getSource();if(p!=null)click(p,m,s.getSlot());return;}}
- @EventHandler public void onInventoryClick(InventoryClickEvent e){if(e.getInventory() instanceof MarketMenu m){e.setCancelled();click(e.getPlayer(),m,e.getSlot());}}
- private void click(Player p,MarketMenu m,int slot){MarketSession s=sessions.get(p.getUniqueId());if(s==null||s.current!=m)return;MarketButton b=m.buttonAt(slot);if(b==null||b.click()==null)return;long now=System.currentTimeMillis();if(now-s.lastClick<250)return;s.lastClick=now;getServer().getScheduler().scheduleDelayedTask(this,()->{if(p.isOnline()&&s.current==m)b.click().run(p);},1);}
- @EventHandler public void onDrop(PlayerDropItemEvent e){if(MarketIcons.marked(e.getItem()))e.setCancelled();}
- private void removeButtons(Player p){if(!p.isOnline())return;for(Map.Entry<Integer,Item> e:p.getInventory().getContents().entrySet())if(MarketIcons.marked(e.getValue()))p.getInventory().clear(e.getKey());if(MarketIcons.marked(p.getCursorInventory().getItem(0)))p.getCursorInventory().clear(0);}
 }
