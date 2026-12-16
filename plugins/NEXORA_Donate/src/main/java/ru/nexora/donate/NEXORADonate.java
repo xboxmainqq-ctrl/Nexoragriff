@@ -779,6 +779,14 @@ public final class NEXORADonate extends PluginBase implements Listener {
     }
 
     private void refreshOnlinePlayer(UUID uuid) {
+        Plugin central = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+        if (central != null && central.isEnabled()) {
+            try {
+                central.getClass().getMethod("refreshPlayer", UUID.class).invoke(central, uuid);
+            } catch (ReflectiveOperationException exception) {
+                getLogger().warning("Не удалось обновить централизованные права: " + exception.getMessage());
+            }
+        }
         Player player = getServer().getPlayer(uuid).orElse(null);
         Plugin survival = getServer().getPluginManager().getPlugin("NEXORA_Survival");
         if (player == null || survival == null || !survival.isEnabled()) return;
