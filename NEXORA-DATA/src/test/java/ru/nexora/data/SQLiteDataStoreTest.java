@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 
@@ -61,30 +63,37 @@ final class SQLiteDataStoreTest {
 
     @Test
     void existingEconomyDatabaseGetsOperationKeyColumn() throws Exception {
-        String url = "jdbc:sqlite::memory:";
-        try (Connection connection = DriverManager.getConnection(url);
-             Statement statement = connection.createStatement()) {
-            statement.execute("""
-                    CREATE TABLE economy_transactions (
-                        transaction_id TEXT PRIMARY KEY,
-                        player_uuid TEXT NOT NULL,
-                        type TEXT NOT NULL,
-                        amount TEXT NOT NULL,
-                        balance_after TEXT NOT NULL,
-                        created_at INTEGER NOT NULL,
-                        counterparty_uuid TEXT,
-                        description TEXT NOT NULL
-                    )
-                    """);
-        }
+        Path database = Files.createTempFile("nexora-data-migration", ".db");
+        String url = "jdbc:sqlite:" + database.toAbsolutePath();
+        try {
+            try (Connection connection = DriverManager.getConnection(url);
+                 Statement statement = connection.createStatement()) {
+                statement.execute("""
+                        CREATE TABLE economy_transactions (
+                            transaction_id TEXT PRIMARY KEY,
+                            player_uuid TEXT NOT NULL,
+                            type TEXT NOT NULL,
+                            amount TEXT NOT NULL,
+                            balance_after TEXT NOT NULL,
+                            created_at INTEGER NOT NULL,
+                            counterparty_uuid TEXT,
+                            description TEXT NOT NULL
+                        )
+                        """);
+            }
 
-        try (SQLiteDataStore store = new SQLiteDataStore(url)) {
-            UUID player = UUID.randomUUID();
-            store.initializeAccount(player, new BigDecimal("5")).toCompletableFuture().get();
-            assertEquals(new BigDecimal("5"), store.getBalance(player).toCompletableFuture().get());
-            store.depositOnce(player, "migration-check", BigDecimal.ONE, "migration")
-                    .toCompletableFuture().get();
-            assertEquals(new BigDecimal("6"), store.getBalance(player).toCompletableFuture().get());
+            try (SQLiteDataStore store = new SQLiteDataStore(url)) {
+                UUID player = UUID.randomUUID();
+                store.initializeAccount(player, new BigDecimal("5")).toCompletableFuture().get();
+                assertEquals(new BigDecimal("5"), store.getBalance(player).toCompletableFuture().get());
+                store.depositOnce(player, "migration-check", BigDecimal.ONE, "migration")
+                        .toCompletableFuture().get();
+                assertEquals(new BigDecimal("6"), store.getBalance(player).toCompletableFuture().get());
+            }
+        } finally {
+            Files.deleteIfExists(database);
+            Files.deleteIfExists(Path.of(database + "-wal"));
+            Files.deleteIfExists(Path.of(database + "-shm"));
         }
     }
 }
