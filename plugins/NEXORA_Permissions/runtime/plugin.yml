@@ -1,0 +1,41 @@
+name: NEXORA_Permissions
+main: ru.nexora.permissions.NEXORAPermissions
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+load: POSTWORLD
+description: "Единая система прав донат- и административных привилегий NEXORA"
+depend: [NEXORA_API, NEXORA_DATA, NEXORA_Donate, NEXORA_AdminRanks]
+commands:
+  nexorapermissions:
+    description: Управление централизованными правами NEXORA
+    usage: "/nexorapermissions reload"
+permissions:
+  nexora.permissions.manage:
+    description: Перезагрузка централизованных прав NEXORA
+    default: op
+
+  nexora.adminpanel.access:
+    description: Доступ к панели администрации
+    default: false
+  nexora.adminpanel.chat:
+    description: Административный чат
+    default: false
+  nexora.staff.*:
+    description: Базовые права персонала
+    default: false
+  nexora.moderation.*:
+    description: Права модерации
+    default: false
+  nexora.admin.*:
+    description: Административные права
+    default: false
+  nexora.donate.manage:
+    description: Управление донат-привилегиями
+    default: op
+  nexora.adminranks.manage:
+    description: Управление административными рангами
+    default: op
+  nexora.permissions.manage:
+    description: Перезагрузка централизованных прав
+    default: op
