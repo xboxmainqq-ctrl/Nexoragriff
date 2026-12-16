@@ -115,6 +115,10 @@ implements Listener {
     }
 
     void sendToSpawn(Player player) {
+        if (this.isInCombat(player)) {
+            player.sendMessage("§6✦ NEXORA §8» §cНельзя телепортироваться на спавн во время боя.");
+            return;
+        }
         Location spawn = this.spawnLocation();
         if (spawn != null) {
             player.teleport(spawn);
@@ -190,6 +194,12 @@ implements Listener {
         player.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a77\u0422\u0435\u043b\u0435\u043f\u043e\u0440\u0442 \u0447\u0435\u0440\u0435\u0437 \u00a7e" + warmup + " \u00a77\u0441\u0435\u043a. \u041d\u0435 \u0434\u0432\u0438\u0433\u0430\u0439\u0441\u044f.");
         this.plugin.getServer().getScheduler().scheduleDelayedTask((Plugin)this.plugin, () -> {
             if (!this.pending.remove(id) || !player.isOnline()) {
+                return;
+            }
+            // The player may have started combat by attacking someone during the warmup.
+            // Recheck at execution time; damage-only cancellation covers defenders, not attackers.
+            if (this.isInCombat(player)) {
+                player.sendMessage("§6✦ NEXORA §8» §cТелепорт отменён: ты вступил в бой.");
                 return;
             }
             double moved = Math.abs(player.getX() - sx) + Math.abs(player.getY() - sy) + Math.abs(player.getZ() - sz);
