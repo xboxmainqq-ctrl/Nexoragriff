@@ -30,6 +30,13 @@ final class PearlModule implements Listener {
             return;
         }
 
+        // Ender pearls are a direct teleport route and must not bypass combat-tag.
+        if (this.plugin.isInCombat(player.getUniqueId())) {
+            event.setCancelled(true);
+            player.sendTip("§c✖ §fЭндер-жемчуг запрещён во время боя");
+            return;
+        }
+
         int cooldownSeconds = Math.max(0, this.plugin.getConfig().getInt("ender-pearl.cooldown-seconds", 15));
         if (cooldownSeconds == 0) {
             return;
