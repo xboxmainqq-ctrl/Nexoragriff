@@ -4,7 +4,8 @@ version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Игроковый аукцион NEXORA с меню-сундуком на 54 слота"
-depend: ["NEXORA_Survival"]
+load: POSTWORLD
+depend: ["NEXORA_API", "NEXORA_DATA"]
 commands:
   ah:
     description: Открыть аукцион NEXORA
