@@ -1,0 +1,60 @@
+# Единый источник прав. Назначения рангов по-прежнему хранятся в Donate/AdminRanks.
+# При первом запуске списки автоматически импортируются из старых config.yml.
+migration-version: 0
+managed-commands: []
+default-commands: []
+permission-nodes:
+  - nexora.adminpanel.access
+  - nexora.adminpanel.chat
+  - nexora.staff.chat
+  - nexora.staff.report
+  - nexora.staff.kick
+  - nexora.staff.mute
+  - nexora.staff.unmute
+  - nexora.staff.teleport
+  - nexora.moderation.warn
+  - nexora.moderation.ban
+  - nexora.moderation.unban
+  - nexora.moderation.tempban
+  - nexora.moderation.invsee
+  - nexora.admin.economy
+  - nexora.admin.warps
+  - nexora.admin.server
+  - nexora.admin.manage
+  - nexora.adminranks.manage
+  - nexora.donate.manage
+  - nexora.permissions.manage
+  - nexora.cases.admin
+  - nexora.artifacts.admin
+  - nexora.raids.admin
+  - nexora.events.admin
+  - nexora.bloodboss.admin
+  - nexora.floatingtext.admin
+  - nexora.pluginmanager.admin
+  - nexora.prefix.manage
+  - nexora.worldgen.create
+  - nexora.regions.admin
+  - nexora.quests.admin
+  - nexora.beasts.admin
+  - nexora.survival.admin
+  - nexora.customenchantments.admin
+  - nexora.survival.fly
+staff-ranks:
+  junior_helper: {commands: [], permissions: []}
+  helper: {commands: [], permissions: []}
+  senior_helper: {commands: [], permissions: []}
+  junior_moder: {commands: [], permissions: []}
+  moder: {commands: [], permissions: []}
+  senior_moder: {commands: [], permissions: []}
+  admin: {commands: [], permissions: [nexora.permissions.manage]}
+  staff: {commands: ["*"], permissions: ["*"]}
+donor-ranks:
+  vip: {commands: [], permissions: []}
+  premium: {commands: [], permissions: []}
+  creative: {commands: [], permissions: []}
+  king: {commands: [], permissions: []}
+  phoenix: {commands: [], permissions: []}
+  griefer: {commands: [], permissions: []}
+  magister: {commands: [], permissions: []}
+  creator: {commands: [], permissions: []}
+  guardians: {commands: [], permissions: []}
