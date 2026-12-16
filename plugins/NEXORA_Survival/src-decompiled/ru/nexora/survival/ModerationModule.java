@@ -70,12 +70,42 @@ implements Listener {
         return true;
     }
 
-    private boolean requireAdmin(CommandSender sender) {
-        if (NEXORASurvival.isAdmin(sender)) {
-            return true;
-        }
-        sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0423 \u0442\u0435\u0431\u044f \u043d\u0435\u0442 \u043f\u0440\u0430\u0432 \u043d\u0430 \u044d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435.");
+    private boolean requireAdmin(CommandSender sender, String command, String permission) {
+        // Console remains able to administer the server. Players must have the
+        // exact command grant or its matching permission node on their staff rank.
+        if (!(sender instanceof Player player) || sender.isOp()) return true;
+        RankBridge ranks = plugin.rankBridge();
+        boolean allowed = ranks != null && (
+                ranks.hasCommand(player.getUniqueId(), command)
+                || ranks.hasPermission(player.getUniqueId(), permission));
+        if (allowed) return true;
+        sender.sendMessage(NEXORASurvival.PREFIX + "§cУ тебя нет прав на /" + command + ".");
         return false;
+    }
+
+    private boolean mayManageTarget(CommandSender sender, Player target) {
+        if (!(sender instanceof Player actor)) return true;
+        if (sender.isOp()) return true;
+        if (target.isOp()) return false;
+        RankBridge ranks = plugin.rankBridge();
+        if (ranks == null) return false;
+        int actorLevel = staffLevel(ranks.rankId(actor.getUniqueId()));
+        int targetLevel = staffLevel(ranks.rankId(target.getUniqueId()));
+        return targetLevel < 0 || actorLevel > targetLevel;
+    }
+
+    private int staffLevel(String rank) {
+        return switch (rank == null ? "" : rank.toLowerCase(Locale.ROOT)) {
+            case "junior_helper" -> 0;
+            case "helper" -> 1;
+            case "senior_helper" -> 2;
+            case "junior_moder" -> 3;
+            case "moder" -> 4;
+            case "senior_moder" -> 5;
+            case "admin" -> 6;
+            case "staff" -> 7;
+            default -> -1;
+        };
     }
 
     private String reason(String[] args, int from) {
@@ -90,7 +120,7 @@ implements Listener {
     }
 
     private void kick(CommandSender sender, String[] args) {
-        if (!this.requireAdmin(sender)) {
+        if (!this.requireAdmin(sender, "kick", "nexora.staff.kick")) {
             return;
         }
         if (args.length < 2) {
@@ -102,7 +132,7 @@ implements Listener {
             sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u0418\u0433\u0440\u043e\u043a \u0434\u043e\u043b\u0436\u0435\u043d \u0431\u044b\u0442\u044c \u0432 \u0441\u0435\u0442\u0438.");
             return;
         }
-        if (target.isOp() && !sender.isOp()) {
+        if (!this.mayManageTarget(sender, target)) {
             sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043a\u0438\u043a\u043d\u0443\u0442\u044c \u043e\u043f\u0435\u0440\u0430\u0442\u043e\u0440\u0430.");
             return;
         }
@@ -112,7 +142,7 @@ implements Listener {
     }
 
     private void punish(CommandSender sender, String[] args, boolean ban) {
-        if (!this.requireAdmin(sender)) {
+        if (!this.requireAdmin(sender, ban ? "ban" : "mute", ban ? "nexora.moderation.ban" : "nexora.staff.mute")) {
             return;
         }
         if (args.length < 2) {
@@ -126,7 +156,7 @@ implements Listener {
             return;
         }
         Player online = this.plugin.getServer().getPlayerExact(name);
-        if (online != null && online.isOp() && !sender.isOp()) {
+        if (online != null && !this.mayManageTarget(sender, online)) {
             sender.sendMessage("\u00a76\u2726 NEXORA \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043d\u0430\u043a\u0430\u0437\u0430\u0442\u044c \u043e\u043f\u0435\u0440\u0430\u0442\u043e\u0440\u0430.");
             return;
         }
@@ -169,7 +199,7 @@ implements Listener {
 
     private void pardon(CommandSender sender, String[] args, boolean ban) {
         String key;
-        if (!this.requireAdmin(sender)) {
+        if (!this.requireAdmin(sender, ban ? "unban" : "unmute", ban ? "nexora.moderation.unban" : "nexora.staff.unmute")) {
             return;
         }
         if (args.length < 1) {
