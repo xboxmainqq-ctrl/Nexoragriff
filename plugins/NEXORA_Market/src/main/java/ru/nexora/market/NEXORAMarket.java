@@ -70,8 +70,35 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  private String payoutPath(String id){return "pending-payouts."+id;}
  private boolean savePendingPayout(Listing l){
   String p=payoutPath(l.id);
-  try{data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);data.set(p+".amount",l.price);data.set(p+".state","ready");data.save();return true;}
-  catch(RuntimeException e){getLogger().error("Не удалось сохранить выплату "+l.id,e);return false;}
+  try{
+   data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);
+   data.set(p+".amount",l.price);data.set(p+".state","ready");data.save();
+   Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+   boolean saved=check.getString(p+".state","").equals("ready")
+       &&check.getString(p+".seller","").equals(l.owner.toString())
+       &&check.getLong(p+".amount",0L)==l.price;
+   data=check;
+   if(saved)return true;
+   getLogger().error("Выплата "+l.id+" не прошла проверку после сохранения.");
+   if(check.exists(p+".state")){
+    check.set(p,null);check.save();
+    Config cleaned=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+    data=cleaned;
+    if(cleaned.exists(p+".state"))getLogger().error("КРИТИЧНО: не удалось откатить неподтверждённую выплату "+l.id+".");
+   }
+   return false;
+  }catch(RuntimeException e){
+   getLogger().error("Не удалось сохранить выплату "+l.id,e);
+   try{
+    data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+    if(data.exists(p+".state")){
+     data.set(p,null);data.save();
+     data=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
+     if(data.exists(p+".state"))getLogger().error("КРИТИЧНО: не удалось очистить частичную выплату "+l.id+".");
+    }
+   }catch(RuntimeException rollback){getLogger().error("Не удалось откатить выплату "+l.id,rollback);}
+   return false;
+  }
  }
  private boolean deliverPendingPayout(String id){
   String p=payoutPath(id);if(!data.exists(p+".state")||!data.getString(p+".state","").equals("ready"))return false;
