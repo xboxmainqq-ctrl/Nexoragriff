@@ -1,0 +1,38 @@
+name: Build NEXORA AdminRanks
+on:
+  push:
+    branches: [main, sources-and-fixes, 'fix/adminranks-main-permissions-2026']
+    paths:
+      - "plugins/NEXORA_AdminRanks/pom.xml"
+      - "plugins/NEXORA_AdminRanks/src/**"
+      - ".github/workflows/build-nexora-adminranks.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_AdminRanks/**"
+      - ".github/workflows/build-nexora-adminranks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-adminranks-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_AdminRanks
+        working-directory: plugins/NEXORA_AdminRanks
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_AdminRanks
+          path: plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
+          if-no-files-found: error
+          retention-days: 90
