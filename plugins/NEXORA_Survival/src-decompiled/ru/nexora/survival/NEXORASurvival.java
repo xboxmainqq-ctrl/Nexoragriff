@@ -86,7 +86,7 @@ extends PluginBase {
     }
 
     private void claimCommands() {
-        for (String name : new String[]{"fly", "god", "v", "vanish"}) {
+        for (String name : new String[]{"fly", "god", "v", "vanish", "adminpanel", "kick", "mute", "unmute", "ban", "unban", "report", "reports"}) {
             Object found = this.getCommand(name);
             if (!(found instanceof Command)) continue;
             Command ours = (Command) found;
