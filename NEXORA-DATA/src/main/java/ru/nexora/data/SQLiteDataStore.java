@@ -336,7 +336,7 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     // Economy
 
     @Override
-    public CompletionStage<BigDecimal> getBalance(UUID playerId) {
+    public CompletionStage<BigDecimal> getPremiumBalance(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
         return submit(() -> readBalance(playerId));
     }
@@ -522,13 +522,13 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     // Premium currency (NEXCoins), deliberately isolated from standard economy_accounts.
 
     @Override
-    public CompletionStage<Long> getBalance(UUID playerId) {
+    public CompletionStage<Long> getPremiumBalance(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
         return submit(() -> readPremiumBalance(playerId));
     }
 
     @Override
-    public CompletionStage<Boolean> initializeAccount(UUID playerId, long startingBalance) {
+    public CompletionStage<Boolean> initializePremiumAccount(UUID playerId, long startingBalance) {
         Objects.requireNonNull(playerId, "playerId");
         if (startingBalance < 0L) throw new IllegalArgumentException("startingBalance cannot be negative");
         return submit(() -> {
@@ -542,7 +542,7 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     }
 
     @Override
-    public CompletionStage<Long> deposit(UUID playerId, long amount) {
+    public CompletionStage<Long> depositPremium(UUID playerId, long amount) {
         Objects.requireNonNull(playerId, "playerId");
         validatePremiumAmount(amount);
         return submit(() -> {
@@ -555,7 +555,7 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     }
 
     @Override
-    public CompletionStage<Long> withdraw(UUID playerId, long amount) {
+    public CompletionStage<Long> withdrawPremium(UUID playerId, long amount) {
         Objects.requireNonNull(playerId, "playerId");
         validatePremiumAmount(amount);
         return submit(() -> {
@@ -568,7 +568,7 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
     }
 
     @Override
-    public CompletionStage<Long> setBalance(UUID playerId, long amount) {
+    public CompletionStage<Long> setPremiumBalance(UUID playerId, long amount) {
         Objects.requireNonNull(playerId, "playerId");
         if (amount < 0L) throw new IllegalArgumentException("amount cannot be negative");
         return submit(() -> {
