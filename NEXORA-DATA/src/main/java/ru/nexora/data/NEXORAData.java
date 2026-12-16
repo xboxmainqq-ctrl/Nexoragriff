@@ -6,6 +6,7 @@ import ru.nexora.api.economy.EconomyService;
 import ru.nexora.api.economy.PremiumCurrencyService;
 import ru.nexora.api.player.PlayerProfileService;
 import ru.nexora.api.rank.RankService;
+import ru.nexora.api.rank.DonorRankService;
 import ru.nexora.api.service.ServiceManager;
 import ru.nexora.api.service.ServiceRegistration;
 
@@ -20,6 +21,7 @@ public final class NEXORAData extends PluginBase {
     private ServiceRegistration<EconomyService> economyRegistration;
     private ServiceRegistration<PremiumCurrencyService> premiumCurrencyRegistration;
     private ServiceRegistration<RankService> rankRegistration;
+    private ServiceRegistration<DonorRankService> donorRankRegistration;
 
     @Override
     public void onEnable() {
@@ -56,8 +58,9 @@ public final class NEXORAData extends PluginBase {
         economyRegistration = serviceManager.registerScoped(EconomyService.class, store).orElse(null);
         premiumCurrencyRegistration = serviceManager.registerScoped(PremiumCurrencyService.class, store).orElse(null);
         rankRegistration = serviceManager.registerScoped(RankService.class, store).orElse(null);
+        donorRankRegistration = serviceManager.registerScoped(DonorRankService.class, store).orElse(null);
 
-        if (profileRegistration == null || economyRegistration == null || premiumCurrencyRegistration == null || rankRegistration == null) {
+        if (profileRegistration == null || economyRegistration == null || premiumCurrencyRegistration == null || rankRegistration == null || donorRankRegistration == null) {
             unregisterOwnedServices();
             store.close();
             store = null;
@@ -69,7 +72,7 @@ public final class NEXORAData extends PluginBase {
 
         getLogger().info("NEXORA_DATA v1.0.0 enabled. SQLite database: "
                 + getDataFolder().toPath().resolve("data.db").toAbsolutePath());
-        getLogger().info("Registered services: PlayerProfileService, EconomyService, PremiumCurrencyService, RankService.");
+        getLogger().info("Registered services: PlayerProfileService, EconomyService, PremiumCurrencyService, RankService, DonorRankService.");
     }
 
     @Override
@@ -98,6 +101,10 @@ public final class NEXORAData extends PluginBase {
         if (rankRegistration != null) {
             rankRegistration.close();
             rankRegistration = null;
+        }
+        if (donorRankRegistration != null) {
+            donorRankRegistration.close();
+            donorRankRegistration = null;
         }
     }
 }
