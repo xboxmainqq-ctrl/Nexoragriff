@@ -1,0 +1,35 @@
+name: NEXORA Seller Transaction Safety
+on:
+  push:
+    branches:
+      - fix/seller-inventory-sale-transaction-20261216
+    paths:
+      - "plugins/NEXORA_Seller/**"
+      - ".github/workflows/build-nexora-seller-transaction-safety.yml"
+  pull_request:
+    branches:
+      - audit-safe-fixes
+    paths:
+      - "plugins/NEXORA_Seller/**"
+      - ".github/workflows/build-nexora-seller-transaction-safety.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA Seller
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Seller/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-Seller-2.1.1
+          path: plugins/NEXORA_Seller/target/NEXORA_Seller.jar
+          if-no-files-found: error
+          retention-days: 14
