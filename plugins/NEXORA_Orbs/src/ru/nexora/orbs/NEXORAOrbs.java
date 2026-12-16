@@ -84,14 +84,14 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
 
         // Both inventory writes are checked. If another plugin cancels either one,
         // restore the original pair instead of duplicating or losing the sphere.
-        boolean offhandWritten = player.getOffhandInventory().setItem(0, nextOffhand);
+        player.getOffhandInventory().setItem(0, nextOffhand);
         if (!sameStack(player.getOffhandInventory().getItem(0), nextOffhand)) {
             restorePair(player, slot, oldMain, oldOffhand);
             player.sendMessage(getConfig().getString("messages.failed", "§cНе удалось переместить сферу. Попробуй ещё раз."));
             return;
         }
 
-        boolean mainWritten = player.getInventory().setItem(slot, nextMain);
+        player.getInventory().setItem(slot, nextMain);
         if (!sameStack(player.getInventory().getItem(slot), nextMain)) {
             restorePair(player, slot, oldMain, oldOffhand);
             player.sendMessage(getConfig().getString("messages.failed", "§cНе удалось переместить сферу. Попробуй ещё раз."));
