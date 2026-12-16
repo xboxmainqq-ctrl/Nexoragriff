@@ -1,6 +1,6 @@
 name: NEXORA_Survival
 main: ru.nexora.survival.NEXORASurvival
-version: "1.1.0"
+version: "1.2.4"
 api: ["1.0.0"]
 author: NEXORA
 description: "Survival: shop, teleport, clans, reports and chat"
