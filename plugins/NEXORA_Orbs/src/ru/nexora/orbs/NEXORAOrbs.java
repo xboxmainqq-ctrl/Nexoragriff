@@ -77,14 +77,50 @@ public final class NEXORAOrbs extends PluginBase implements Listener {
 
         Item offhand = player.getOffhandInventory().getItem(0);
         int slot = player.getInventory().getHeldItemIndex();
-        player.getOffhandInventory().setItem(0, inHand.clone());
-        if (offhand == null || offhand.isNull()) {
-            player.getInventory().clear(slot);
-            player.sendMessage(getConfig().getString("messages.equipped", ""));
-        } else {
-            player.getInventory().setItem(slot, offhand.clone());
-            player.sendMessage(getConfig().getString("messages.swapped", ""));
+        Item oldMain = inHand.clone();
+        Item oldOffhand = offhand == null || offhand.isNull() ? Item.get(Item.AIR) : offhand.clone();
+        Item nextMain = oldOffhand.clone();
+        Item nextOffhand = oldMain.clone();
+
+        // Both inventory writes are checked. If another plugin cancels either one,
+        // restore the original pair instead of duplicating or losing the sphere.
+        player.getOffhandInventory().setItem(0, nextOffhand);
+        if (!sameStack(player.getOffhandInventory().getItem(0), nextOffhand)) {
+            restorePair(player, slot, oldMain, oldOffhand);
+            player.sendMessage(getConfig().getString("messages.failed", "§cНе удалось переместить сферу. Попробуй ещё раз."));
+            return;
         }
+
+        player.getInventory().setItem(slot, nextMain);
+        if (!sameStack(player.getInventory().getItem(slot), nextMain)) {
+            restorePair(player, slot, oldMain, oldOffhand);
+            player.sendMessage(getConfig().getString("messages.failed", "§cНе удалось переместить сферу. Попробуй ещё раз."));
+            return;
+        }
+
+        player.sendMessage(oldOffhand.isNull()
+                ? getConfig().getString("messages.equipped", "")
+                : getConfig().getString("messages.swapped", ""));
+    }
+
+    private void restorePair(Player player, int mainSlot, Item main, Item offhand) {
+        boolean mainRestored = sameStack(player.getInventory().getItem(mainSlot), main)
+                || (player.getInventory().setItem(mainSlot, main.clone())
+                    && sameStack(player.getInventory().getItem(mainSlot), main));
+        boolean offhandRestored = sameStack(player.getOffhandInventory().getItem(0), offhand)
+                || (player.getOffhandInventory().setItem(0, offhand.clone())
+                    && sameStack(player.getOffhandInventory().getItem(0), offhand));
+        if (!mainRestored || !offhandRestored) {
+            getLogger().error("Не удалось полностью откатить перенос сферы для " + player.getName()
+                    + ". Проверь инвентарь игрока вручную.");
+        }
+    }
+
+    private static boolean sameStack(Item actual, Item expected) {
+        if (expected == null || expected.isNull()) return actual == null || actual.isNull();
+        return actual != null && !actual.isNull()
+                && actual.getCount() == expected.getCount()
+                && actual.equals(expected, true, true);
     }
 
     @EventHandler

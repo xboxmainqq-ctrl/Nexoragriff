@@ -1,6 +1,6 @@
 name: NEXORA_UtilityItems
 main: ru.nexora.utilityitems.NEXORAUtilityItems
-version: "1.0.0"
+version: "1.0.1"
 api: ["1.0.0"]
 softdepend: ["NEXORA_Regions"]
 author: NEXORA
