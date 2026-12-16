@@ -14,6 +14,15 @@ import cn.nukkit.event.server.DataPacketReceiveEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
 import cn.nukkit.item.Item;
+import cn.nukkit.block.BlockID;
+import cn.nukkit.blockentity.BlockEntity;
+import cn.nukkit.level.GlobalBlockPalette;
+import cn.nukkit.level.Level;
+import cn.nukkit.math.Vector3;
+import cn.nukkit.network.protocol.BlockEntityDataPacket;
+import cn.nukkit.network.protocol.UpdateBlockPacket;
+import java.io.IOException;
+import java.nio.ByteOrder;
 import cn.nukkit.network.protocol.ContainerClosePacket;
 import cn.nukkit.network.protocol.InventoryTransactionPacket;
 import cn.nukkit.network.protocol.types.NetworkInventoryAction;
@@ -54,7 +63,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   getLogger().info("NEXORA_Market 1.2.0 включён: /ah, API 3.0 EconomyService, валюта "+currency);
  }
  @Override public void onDisable(){
-  for(Player p:getServer().getOnlinePlayers().values()){MarketSession s=sessions.get(p.getUniqueId());if(s==null)continue;s.token++;if(s.current!=null){MarketMenu m=s.current;s.current=null;closeServerWindow(p,m);}removeButtons(p);}
+  for(Player p:getServer().getOnlinePlayers().values()){MarketSession s=sessions.get(p.getUniqueId());if(s==null)continue;s.token++;if(s.current!=null){MarketMenu m=s.current;s.current=null;closeServerWindow(p,m);}if(s.placed){s.placed=false;restore(p,s,s.x);restore(p,s,s.x+1);}removeButtons(p);}
   sessions.clear();if(data!=null)data.save();
  }
  boolean swapHalves(){return swapHalves;}
@@ -256,10 +265,14 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(!p.isOnline())return;
   MarketSession s=sessions.computeIfAbsent(p.getUniqueId(),k->new MarketSession());
   if(s.current!=null){MarketMenu old=s.current;s.current=null;closeServerWindow(p,old);}
-  // Keep the familiar 54-slot double-chest UI. ContainerOpenPacket is enough;
-  // never create temporary chest blocks in the player's world.
-  s.x=p.getPosition().getFloorX();s.y=p.getPosition().getFloorY();s.z=p.getPosition().getFloorZ();
+  // The client needs a real chest block at the container position. Send a
+  // player-only virtual double chest buried under solid ground, never beside
+  // the player in open air; the real world is not modified.
   int token=++s.token;
+  try{showChests(p,s);}catch(IOException|RuntimeException error){
+   getLogger().error("Не удалось подготовить скрытый контейнер аукциона",error);
+   p.sendMessage(PREFIX+"§cНе удалось открыть аукцион.");return;
+  }
   MarketMenu menu=new MarketMenu(this,title);menu.page=page;menu.index=Math.max(0,index);menu.selectedId=selected;menu.query=query==null?"":query.trim();
   getServer().getScheduler().scheduleDelayedTask(this,()->{
    if(!p.isOnline()||s.token!=token)return;
@@ -470,7 +483,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  void onWindowClosed(Player p,MarketMenu m){
   MarketSession s=sessions.get(p.getUniqueId());if(s==null)return;
   if(s.current==m)s.current=null;
-  s.token++;
+  s.token++;restoreLater(p,s);
   getServer().getScheduler().scheduleDelayedTask(this,()->removeButtons(p),2);
  }
  private void closeServerWindow(Player p,MarketMenu m){
@@ -480,6 +493,48 @@ public final class NEXORAMarket extends PluginBase implements Listener {
    if(s!=null){s.serverClosed.values().removeIf(t->t<System.currentTimeMillis());s.serverClosed.put(id,System.currentTimeMillis()+10000);}
   }
   p.removeWindow(m);
+ }
+ private void showChests(Player p,MarketSession s)throws IOException{
+  if(!s.placed)choosePosition(p,s);
+  p.dataPacket(chestBlock(p,s.x,s.y,s.z));p.dataPacket(chestBlock(p,s.x+1,s.y,s.z));
+  p.dataPacket(chestData(s.x,s.y,s.z,s.x+1,true));p.dataPacket(chestData(s.x+1,s.y,s.z,s.x,false));
+  s.placed=true;
+ }
+ private UpdateBlockPacket chestBlock(Player p,int x,int y,int z){
+  UpdateBlockPacket b=new UpdateBlockPacket();b.blockRuntimeId=GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,BlockID.CHEST,0);
+  b.flags=UpdateBlockPacket.FLAG_ALL_PRIORITY;b.x=x;b.y=y;b.z=z;return b;
+ }
+ private BlockEntityDataPacket chestData(int x,int y,int z,int pairX,boolean lead)throws IOException{
+  BlockEntityDataPacket b=new BlockEntityDataPacket();b.x=x;b.y=y;b.z=z;
+  b.namedTag=cn.nukkit.nbt.NBTIO.write(new cn.nukkit.nbt.tag.CompoundTag()
+   .putString("id",BlockEntity.CHEST).putInt("x",x).putInt("y",y).putInt("z",z)
+   .putString("CustomName",title).putInt("pairx",pairX).putInt("pairz",z).putBoolean("pairlead",lead),ByteOrder.LITTLE_ENDIAN,true);
+  return b;
+ }
+ private void choosePosition(Player p,MarketSession s){
+  Level level=p.getLevel();int x=p.getPosition().getFloorX(),z=p.getPosition().getFloorZ();
+  int min=level.getDimensionData().getMinHeight(),feet=p.getPosition().getFloorY();
+  int chosen=Math.max(min+1,feet-2);
+  // Keep a full solid block above both halves, so the client never renders
+  // the temporary chest model next to the player. Search downward if needed.
+  for(int y=chosen;y>min;y--){
+   boolean covered=level.getBlock(new Vector3(x,y+1,z)).getId()!=0
+       &&level.getBlock(new Vector3(x+1,y+1,z)).getId()!=0;
+   if(covered){chosen=y;break;}
+  }
+  s.level=level;s.x=x;s.y=chosen;s.z=z;
+ }
+ private void restoreLater(Player p,MarketSession s){
+  int token=s.token;
+  getServer().getScheduler().scheduleDelayedTask(this,()->{
+   if(s.token!=token||s.current!=null||!s.placed)return;
+   s.placed=false;if(!p.isOnline())return;restore(p,s,s.x);restore(p,s,s.x+1);
+  },3);
+ }
+ private void restore(Player p,MarketSession s,int x){
+  Level level=s.level!=null?s.level:p.getLevel();UpdateBlockPacket b=new UpdateBlockPacket();
+  b.blockRuntimeId=GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,level.getBlock(new Vector3(x,s.y,s.z)).getFullId());
+  b.flags=UpdateBlockPacket.FLAG_ALL_PRIORITY;b.x=x;b.y=s.y;b.z=s.z;p.dataPacket(b);
  }
  @EventHandler public void onPacket(DataPacketReceiveEvent e){
   if(e.getPacket() instanceof ContainerClosePacket c){MarketSession s=sessions.get(e.getPlayer().getUniqueId());if(s!=null&&!s.serverClosed.isEmpty()){s.serverClosed.values().removeIf(t->t<System.currentTimeMillis());Integer key=s.serverClosed.containsKey(c.windowId)?c.windowId:(c.windowId==-1&&!s.serverClosed.isEmpty()?s.serverClosed.keySet().iterator().next():null);if(key!=null){s.serverClosed.remove(key);e.setCancelled();}}return;}
