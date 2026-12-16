@@ -75,7 +75,7 @@ title-colors: ["&b", "&3", "&9", "&5", "&d", "&d"]
 # --- HUD 2.0: action bar ---
 actionbar:
   enabled: true
-  # Placeholders: {health}, {max_health}, {x}, {y}, {z}, {ping}, {world}, {level}
+  # Placeholders: {health}, {max_health}, {x}, {y}, {z}, {ping}, {world}, {level}, {combat}, {combat_seconds}
   format: "&c❤ &f{health}/{max_health}  &b⌖ &f{x} {y} {z}  &e⌁ &f{ping}ms"
 
 # --- HUD 2.0: personal notifications ---
@@ -86,3 +86,11 @@ notifications:
   death: true
   death-title: "&cВы погибли"
   death-subtitle: "&7Не сдавайся!"
+
+
+# --- Combat HUD ---
+# BossBar is visible only while NEXORA_PvP reports an active combat timer.
+combat-bossbar:
+  enabled: true
+  duration-seconds: 15
+  format: "&c⚔ В БОЮ &f• &c{seconds}с"
