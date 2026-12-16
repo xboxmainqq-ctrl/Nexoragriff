@@ -76,6 +76,15 @@ final class CombatModule implements Listener {
         }
     }
 
+    /** Remove stale kill-credit references when an attacker dies, quits, or leaves combat. */
+    private void clearLastDamagerReferences(UUID attackerId) {
+        for (Map.Entry<UUID, UUID> entry : this.lastDamager.entrySet().toArray(new Map.Entry[0])) {
+            if (attackerId.equals(entry.getValue())) {
+                this.lastDamager.remove(entry.getKey());
+            }
+        }
+    }
+
     /**
      * Resolve direct melee hits and projectile hits to the player who caused them.
      * Reflection keeps compatibility with Nukkit-MOT projectile subclasses that expose
@@ -105,6 +114,7 @@ final class CombatModule implements Listener {
         UUID victimId = victim.getUniqueId();
         UUID attackerId = this.lastDamager.remove(victimId);
         this.increment(victimId, "deaths");
+        this.clearLastDamagerReferences(victimId);
         if (attackerId != null && !attackerId.equals(victimId)) {
             this.increment(attackerId, "kills");
             Player attacker = this.plugin.getServer().getPlayer(attackerId).orElse(null);
@@ -146,6 +156,7 @@ final class CombatModule implements Listener {
         }
         this.taggedUntil.remove(id);
         this.lastDamager.remove(id);
+        this.clearLastDamagerReferences(id);
         this.hideCombatBar(id);
     }
 
@@ -189,6 +200,7 @@ final class CombatModule implements Listener {
             if (remaining <= 0L) {
                 this.taggedUntil.remove(id);
                 this.lastDamager.remove(id);
+                this.clearLastDamagerReferences(id);
                 UUID opponentId = this.combatOpponent.remove(id);
                 if (opponentId != null && id.equals(this.combatOpponent.get(opponentId))) {
                     this.combatOpponent.remove(opponentId);
