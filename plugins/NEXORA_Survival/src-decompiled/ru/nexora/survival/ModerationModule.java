@@ -84,8 +84,9 @@ implements Listener {
     }
 
     private boolean mayManageTarget(CommandSender sender, Player target) {
+        if (!(sender instanceof Player actor)) return true;
         if (sender.isOp()) return true;
-        if (target.isOp() || !(sender instanceof Player actor)) return false;
+        if (target.isOp()) return false;
         RankBridge ranks = plugin.rankBridge();
         if (ranks == null) return false;
         int actorLevel = staffLevel(ranks.rankId(actor.getUniqueId()));
