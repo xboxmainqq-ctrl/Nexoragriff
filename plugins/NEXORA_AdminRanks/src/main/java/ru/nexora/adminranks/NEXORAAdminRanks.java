@@ -316,10 +316,28 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
         for (int i = 0; i < RANK_TABLE.length; i++) {
             String id = RANK_TABLE[i][0];
             String label = getConfig().getString("ranks." + id + ".label", RANK_TABLE[i][1]);
-            Rank rank = new Rank(id, label, label, "", i * 10, null,
-                    new LinkedHashSet<>(getConfig().getStringList("permissions." + id)));
-            if (await(rankService.getRank(id), "read rank").isEmpty()) {
-                await(rankService.saveRank(rank), "create default rank");
+            Set<String> configuredPermissions = new LinkedHashSet<>(
+                    getConfig().getStringList("permissions." + id));
+            Rank existing = await(rankService.getRank(id), "read rank");
+
+            // The YAML config remains the source of the legacy permission set.
+            // Merge it into SQLite on every startup so ranks created by an older
+            // API version cannot silently keep an empty permission list.
+            LinkedHashSet<String> mergedPermissions = new LinkedHashSet<>();
+            if (existing != null) mergedPermissions.addAll(existing.permissions());
+            mergedPermissions.addAll(configuredPermissions);
+
+            Rank rank = new Rank(
+                    id,
+                    existing == null ? label : existing.displayName(),
+                    existing == null || existing.prefix().isBlank() ? label : existing.prefix(),
+                    existing == null ? "" : existing.suffix(),
+                    existing == null ? i * 10 : existing.weight(),
+                    existing == null ? null : existing.parentRank(),
+                    mergedPermissions
+            );
+            if (existing == null || !existing.permissions().equals(rank.permissions())) {
+                await(rankService.saveRank(rank), "synchronize default rank permissions");
             }
         }
     }
