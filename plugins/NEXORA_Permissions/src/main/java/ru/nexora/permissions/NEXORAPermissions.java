@@ -101,7 +101,10 @@ public final class NEXORAPermissions extends PluginBase implements Listener {
 
     private void copyList(Config source, String from, String to) {
         List<String> values = source.getStringList(from);
-        if (!values.isEmpty() && getConfig().getStringList(to).isEmpty()) getConfig().set(to, new ArrayList<>(values));
+        if (values.isEmpty()) return;
+        LinkedHashSet<String> merged = new LinkedHashSet<>(getConfig().getStringList(to));
+        merged.addAll(values);
+        getConfig().set(to, new ArrayList<>(merged));
     }
 
     public boolean hasPermission(UUID uuid, String permission) {
