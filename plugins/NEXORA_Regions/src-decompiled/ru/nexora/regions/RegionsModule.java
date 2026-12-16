@@ -683,7 +683,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0435\u0433\u0438\u043e\u043d \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0443\u0436\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u043c \u043f\u0440\u0438\u0432\u0430\u0442\u043e\u043c.");
             return;
         }
-        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
+        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u043f\u0440\u0438\u0432\u0430\u0442\u0438\u0442\u044c \u0442\u0435\u0440\u0440\u0438\u0442\u043e\u0440\u0438\u044e \u0432\u043e\u0437\u043b\u0435 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
@@ -791,7 +791,7 @@ implements Listener {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0441\u0435\u043a\u0430\u0435\u0442\u0441\u044f \u0441 \u0434\u0440\u0443\u0433\u0438\u043c \u0440\u0435\u0433\u0438\u043e\u043d\u043e\u043c.");
             return;
         }
-        if (this.plugin.inSpawnProtection(level, minX, minZ) || this.plugin.inSpawnProtection(level, maxX, maxZ) || this.plugin.inSpawnProtection(level, (minX + maxX) / 2, (minZ + maxZ) / 2)) {
+        if (this.plugin.intersectsSpawnProtection(level, minX, maxX, minZ, maxZ)) {
             player.sendMessage("\u00a76\u2726 NEXORA \u0420\u0435\u0433\u0438\u043e\u043d\u044b \u00a78\u00bb \u00a7c\u041d\u0435\u043b\u044c\u0437\u044f \u0440\u0430\u0441\u0448\u0438\u0440\u044f\u0442\u044c \u0440\u0435\u0433\u0438\u043e\u043d \u0432 \u0437\u0430\u0449\u0438\u0449\u0451\u043d\u043d\u0443\u044e \u0437\u043e\u043d\u0443 \u0441\u043f\u0430\u0432\u043d\u0430.");
             return;
         }
