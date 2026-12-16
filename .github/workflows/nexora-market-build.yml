@@ -1,7 +1,15 @@
-name: Build NEXORA_Market
+name: Build NEXORA API 3 Market stack
 on:
   push:
     paths:
+      - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
+      - "plugins/NEXORA_Market/**"
+      - ".github/workflows/nexora-market-build.yml"
+  pull_request:
+    paths:
+      - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
       - "plugins/NEXORA_Market/**"
       - ".github/workflows/nexora-market-build.yml"
   workflow_dispatch:
@@ -17,10 +25,26 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build plugin
-        run: mvn -B -f plugins/NEXORA_Market/pom.xml clean package
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build NEXORA API 3.0
+        run: gradle --no-daemon -p NEXORA-API clean build
+      - name: Build NEXORA DATA 1.0.1 and run economy tests
+        run: gradle --no-daemon -p NEXORA-DATA clean build
+      - name: Install API for Market compilation
+        run: >
+          mvn --batch-mode --no-transfer-progress install:install-file
+          -Dfile=NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
+          -DgroupId=ru.nexora
+          -DartifactId=NEXORA_API
+          -Dversion=3.0.0
+          -Dpackaging=jar
+      - name: Build NEXORA_Market 1.2.0
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Market/pom.xml clean package
       - uses: actions/upload-artifact@v4
         with:
-          name: NEXORA_Market
-          path: plugins/NEXORA_Market/target/NEXORA_Market.jar
+          name: NEXORA-API3-Market-1.2.0
+          path: |
+            NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
+            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.1.jar
+            plugins/NEXORA_Market/target/NEXORA_Market.jar
           if-no-files-found: error

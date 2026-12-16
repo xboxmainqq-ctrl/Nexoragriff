@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "ru.nexora"
-version = "1.0.0"
+version = "1.0.1"
 
 repositories {
     mavenCentral()
@@ -20,6 +20,10 @@ dependencies {
 
     // Embedded into the plugin JAR so no external JDBC driver installation is needed.
     implementation("org.xerial:sqlite-jdbc:3.49.1.0")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation(files("../NEXORA-API/build/libs/NEXORA_API-3.0.0.jar"))
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -31,6 +35,10 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release.set(17)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.jar {
