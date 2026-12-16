@@ -465,7 +465,15 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  private void showChests(Player p,MarketSession s)throws IOException{if(!s.placed)choosePosition(p,s);p.dataPacket(chestBlock(p,s.x,s.y,s.z));p.dataPacket(chestBlock(p,s.x+1,s.y,s.z));p.dataPacket(chestData(s.x,s.y,s.z,s.x+1,true));p.dataPacket(chestData(s.x+1,s.y,s.z,s.x,false));s.placed=true;}
  private UpdateBlockPacket chestBlock(Player p,int x,int y,int z){UpdateBlockPacket b=new UpdateBlockPacket();b.blockRuntimeId=GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,BlockID.CHEST,0);b.flags=UpdateBlockPacket.FLAG_ALL_PRIORITY;b.x=x;b.y=y;b.z=z;return b;}
  private BlockEntityDataPacket chestData(int x,int y,int z,int pairX,boolean lead)throws IOException{BlockEntityDataPacket b=new BlockEntityDataPacket();b.x=x;b.y=y;b.z=z;b.namedTag=cn.nukkit.nbt.NBTIO.write(new cn.nukkit.nbt.tag.CompoundTag().putString("id",BlockEntity.CHEST).putInt("x",x).putInt("y",y).putInt("z",z).putString("CustomName",title).putInt("pairx",pairX).putInt("pairz",z).putBoolean("pairlead",lead),ByteOrder.LITTLE_ENDIAN,true);return b;}
- private void choosePosition(Player p,MarketSession s){Level level=p.getLevel();int x=p.getPosition().getFloorX(),y=p.getPosition().getFloorY(),z=p.getPosition().getFloorZ();int min=level.getDimensionData().getMinHeight(),max=level.getDimensionData().getMaxHeight();int chosen=Math.max(min,Math.min(max-1,y+2));for(int dy=2;dy<=4;dy++){int yy=y+dy;if(yy>=min&&yy<max&&level.getBlock(new Vector3(x,yy,z)).getId()==0&&level.getBlock(new Vector3(x+1,yy,z)).getId()==0){chosen=yy;break;}}s.level=level;s.x=x;s.y=chosen;s.z=z;}
+ private void choosePosition(Player p,MarketSession s){
+   Level level=p.getLevel();
+   int x=p.getPosition().getFloorX(),z=p.getPosition().getFloorZ();
+   int min=level.getDimensionData().getMinHeight(),max=level.getDimensionData().getMaxHeight();
+   // Keep the original double-chest inventory, but send its client-side blocks
+   // below the dimension floor so no chest appears next to the player.
+   int hiddenY=Math.max(min,Math.min(max-1,min+1));
+   s.level=level;s.x=x;s.y=hiddenY;s.z=z;
+  }
  private void restoreLater(Player p,MarketSession s){int token=s.token;getServer().getScheduler().scheduleDelayedTask(this,()->{if(s.token!=token||s.current!=null||!s.placed)return;s.placed=false;if(!p.isOnline())return;restore(p,s,s.x);restore(p,s,s.x+1);},3);}
  private void restore(Player p,MarketSession s,int x){Level level=s.level!=null?s.level:p.getLevel();UpdateBlockPacket b=new UpdateBlockPacket();b.blockRuntimeId=GlobalBlockPalette.getOrCreateRuntimeId(p.protocol,level.getBlock(new Vector3(x,s.y,s.z)).getFullId());b.flags=UpdateBlockPacket.FLAG_ALL_PRIORITY;b.x=x;b.y=s.y;b.z=s.z;p.dataPacket(b);}
  @EventHandler public void onPacket(DataPacketReceiveEvent e){
