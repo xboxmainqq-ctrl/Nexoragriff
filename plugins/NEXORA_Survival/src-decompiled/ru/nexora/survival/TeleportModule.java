@@ -142,6 +142,7 @@ implements Listener {
      * Ask NEXORA_PvP whether this player is already combat-tagged. If the optional
      * bridge is installed but broken, fail closed to prevent a combat escape.
      */
+    // This guard is checked both before scheduling and immediately before teleport execution.
     private boolean isInCombat(Player player) {
         Plugin pvp = this.plugin.getServer().getPluginManager().getPlugin("NEXORA_PvP");
         if (pvp == null || !pvp.isEnabled()) return false;
