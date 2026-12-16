@@ -38,11 +38,11 @@ jobs:
           -DartifactId=NEXORA_API
           -Dversion=3.0.0
           -Dpackaging=jar
-      - name: Build NEXORA_Market 1.2.0
+      - name: Build NEXORA_Market 1.2.1
         run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Market/pom.xml clean package
       - uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-API3-Market-1.2.0
+          name: NEXORA-API3-Market-1.2.1
           path: |
             NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
             NEXORA-DATA/build/libs/NEXORA_DATA-1.0.1.jar
