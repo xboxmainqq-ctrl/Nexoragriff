@@ -144,7 +144,7 @@ final class NexCoinsModule implements Listener {
 
     private boolean isManager(CommandSender sender) {
         if (sender.isOp()) return true;
-        if (sender instanceof Player player) return plugin.hasPermission(player.getUniqueId(), "nexora.donate.manage");
+        if (sender instanceof Player player) return plugin.hasCentralPermission(player.getUniqueId(), "nexora.donate.manage");
         return sender.hasPermission("nexora.donate.manage");
     }
 }
