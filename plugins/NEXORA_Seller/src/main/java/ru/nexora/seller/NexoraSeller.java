@@ -368,7 +368,7 @@ public final class NexoraSeller extends PluginBase implements Listener {
             }
             Item current = player.getInventory().getItem(slot);
             if (current != null && !current.isNull()) {
-                restoreItem(player, slot, entry.getValue());
+                restoreItem(player, slot, entry.getValue(), Item.get(Item.AIR));
                 restoreSelectedSlots(player, selected, removed);
                 return false;
             }
@@ -384,13 +384,21 @@ public final class NexoraSeller extends PluginBase implements Listener {
     private void restoreSelectedSlots(Player player, Map<Integer, Item> selected, List<Integer> slots) {
         for (int i = slots.size() - 1; i >= 0; i--) {
             int slot = slots.get(i);
-            restoreItem(player, slot, selected.get(slot));
+            restoreItem(player, slot, selected.get(slot), Item.get(Item.AIR));
         }
     }
 
     private void restoreItem(Player player, int slot, Item item) {
+        restoreItem(player, slot, item, Item.get(Item.AIR));
+    }
+
+    private void restoreItem(Player player, int slot, Item item, Item expectedCurrent) {
         if (item == null || item.isNull()) return;
         Item current = player.getInventory().getItem(slot);
+        if (sameStack(current, item)) return;
+        if (sameStack(current, expectedCurrent)
+                && player.getInventory().setItem(slot, item.clone())
+                && sameStack(player.getInventory().getItem(slot), item)) return;
         if (current == null || current.isNull()) {
             if (player.getInventory().setItem(slot, item.clone())
                     && sameStack(player.getInventory().getItem(slot), item)) return;
@@ -436,12 +444,12 @@ public final class NexoraSeller extends PluginBase implements Listener {
         replacement.setCount(hand.getCount() - count);
         Item expected = replacement.isNull() ? Item.get(Item.AIR) : replacement;
         if (!player.getInventory().setItem(slot, expected) || !sameStack(player.getInventory().getItem(slot), expected)) {
-            restoreItem(player, slot, original);
+            restoreItem(player, slot, original, expected);
             player.sendMessage(PREFIX + "§cНе удалось безопасно забрать предмет. Продажа отменена.");
             return;
         }
         if (!deposit(player, total)) {
-            restoreItem(player, slot, original);
+            restoreItem(player, slot, original, expected);
             return;
         }
         player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + count + " §aза " + money(total));
