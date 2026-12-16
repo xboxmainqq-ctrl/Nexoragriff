@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "ru.nexora"
-version = "2.5.0"
+version = "3.0.0"
 
 repositories {
     mavenCentral()
@@ -16,6 +16,13 @@ dependencies {
     compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT") {
         isTransitive = false
     }
+
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 java {

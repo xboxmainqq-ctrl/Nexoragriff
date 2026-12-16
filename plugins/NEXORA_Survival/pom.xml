@@ -14,9 +14,9 @@
     <dependency>
       <groupId>ru.nexora</groupId>
       <artifactId>NEXORA_API</artifactId>
-      <version>2.5.0</version>
+      <version>3.0.0</version>
       <scope>system</scope>
-      <systemPath>${project.basedir}/../../NEXORA-API/build/libs/NEXORA_API-2.5.0.jar</systemPath>
+      <systemPath>${project.basedir}/../../NEXORA-API/build/libs/NEXORA_API-3.0.0.jar</systemPath>
     </dependency>
     <dependency>
       <groupId>com.nukkit-mot</groupId>

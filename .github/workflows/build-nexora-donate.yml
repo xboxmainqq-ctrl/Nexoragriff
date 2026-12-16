@@ -21,6 +21,10 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build NEXORA API dependency
+        working-directory: NEXORA-API
+        run: gradle --no-daemon clean build
       - name: Build NEXORA_Donate
         working-directory: plugins/NEXORA_Donate
         run: mvn --batch-mode --no-transfer-progress clean package

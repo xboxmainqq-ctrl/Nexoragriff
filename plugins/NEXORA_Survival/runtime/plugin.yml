@@ -4,7 +4,7 @@ version: "1.1.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Survival: shop, teleport, clans, reports and chat"
-depend: [NEXORA_Donate, NEXORA_AdminRanks, NEXORA_ECONOMY]
+depend: [NEXORA_API, NEXORA_DATA, NEXORA_Donate, NEXORA_AdminRanks, NEXORA_ECONOMY]
 commands:
   adminpanel:
     description: Открыть панель управления NEXORA

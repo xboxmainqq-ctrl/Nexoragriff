@@ -4,9 +4,11 @@ import ru.nexora.api.economy.EconomyService;
 import ru.nexora.api.economy.EconomyAccount;
 import ru.nexora.api.economy.EconomyTransaction;
 import ru.nexora.api.economy.EconomyTransactionType;
+import ru.nexora.api.economy.PremiumCurrencyService;
 import ru.nexora.api.player.PlayerProfile;
 import ru.nexora.api.player.PlayerProfileService;
 import ru.nexora.api.rank.PlayerRank;
+import ru.nexora.api.rank.DonorRankService;
 import ru.nexora.api.rank.Rank;
 import ru.nexora.api.rank.RankService;
 
@@ -39,7 +41,7 @@ import java.util.concurrent.TimeUnit;
  * SQLite-backed provider for NEXORA profile, economy and rank services.
  * All JDBC access is serialized on one dedicated worker thread.
  */
-final class SQLiteDataStore implements PlayerProfileService, EconomyService, RankService, AutoCloseable {
+final class SQLiteDataStore implements PlayerProfileService, EconomyService, PremiumCurrencyService, RankService, DonorRankService, AutoCloseable {
 
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "NEXORA-DATA-SQLite");
@@ -106,10 +108,24 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
                         counterparty_uuid TEXT,
                         description TEXT NOT NULL
                     )
+                    """);            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS premium_currency_accounts (
+                        player_uuid TEXT PRIMARY KEY,
+                        balance INTEGER NOT NULL CHECK(balance >= 0)
+                    )
                     """);
             statement.execute("""
                     CREATE INDEX IF NOT EXISTS idx_economy_history
                     ON economy_transactions(player_uuid, created_at DESC)
+                    """);
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS donor_player_ranks (
+                        player_uuid TEXT PRIMARY KEY,
+                        rank_name TEXT NOT NULL,
+                        assigned_at INTEGER NOT NULL,
+                        expires_at INTEGER,
+                        assigned_by TEXT
+                    )
                     """);
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS rank_definitions (
@@ -513,6 +529,85 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
         });
     }
 
+    // Premium currency (NEXCoins), deliberately isolated from standard economy_accounts.
+
+    @Override
+    public CompletionStage<Long> getPremiumBalance(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return submit(() -> readPremiumBalance(playerId));
+    }
+
+    @Override
+    public CompletionStage<Boolean> initializePremiumAccount(UUID playerId, long startingBalance) {
+        Objects.requireNonNull(playerId, "playerId");
+        if (startingBalance < 0L) throw new IllegalArgumentException("startingBalance cannot be negative");
+        return submit(() -> {
+            try (PreparedStatement insert = connection.prepareStatement(
+                    "INSERT OR IGNORE INTO premium_currency_accounts(player_uuid, balance) VALUES(?, ?)")) {
+                insert.setString(1, playerId.toString());
+                insert.setLong(2, startingBalance);
+                return insert.executeUpdate() > 0;
+            }
+        });
+    }
+
+    @Override
+    public CompletionStage<Long> depositPremium(UUID playerId, long amount) {
+        Objects.requireNonNull(playerId, "playerId");
+        validatePremiumAmount(amount);
+        return submit(() -> {
+            long current = readPremiumBalance(playerId);
+            if (amount > Long.MAX_VALUE - current) throw new IllegalArgumentException("Premium currency balance overflow");
+            long updated = current + amount;
+            writePremiumBalance(playerId, updated);
+            return updated;
+        });
+    }
+
+    @Override
+    public CompletionStage<Long> withdrawPremium(UUID playerId, long amount) {
+        Objects.requireNonNull(playerId, "playerId");
+        validatePremiumAmount(amount);
+        return submit(() -> {
+            long current = readPremiumBalance(playerId);
+            if (current < amount) throw new IllegalStateException("Insufficient NEXCoins balance");
+            long updated = current - amount;
+            writePremiumBalance(playerId, updated);
+            return updated;
+        });
+    }
+
+    @Override
+    public CompletionStage<Long> setPremiumBalance(UUID playerId, long amount) {
+        Objects.requireNonNull(playerId, "playerId");
+        if (amount < 0L) throw new IllegalArgumentException("amount cannot be negative");
+        return submit(() -> {
+            writePremiumBalance(playerId, amount);
+            return amount;
+        });
+    }
+
+    private long readPremiumBalance(UUID playerId) throws SQLException {
+        try (PreparedStatement query = connection.prepareStatement("SELECT balance FROM premium_currency_accounts WHERE player_uuid = ?")) {
+            query.setString(1, playerId.toString());
+            try (ResultSet result = query.executeQuery()) {
+                return result.next() ? result.getLong(1) : 0L;
+            }
+        }
+    }
+
+    private void writePremiumBalance(UUID playerId, long balance) throws SQLException {
+        try (PreparedStatement update = connection.prepareStatement(
+                "INSERT INTO premium_currency_accounts(player_uuid, balance) VALUES(?, ?) ON CONFLICT(player_uuid) DO UPDATE SET balance = excluded.balance")) {
+            update.setString(1, playerId.toString());
+            update.setLong(2, balance);
+            update.executeUpdate();
+        }
+    }
+
+    private void validatePremiumAmount(long amount) {
+        if (amount <= 0L) throw new IllegalArgumentException("amount must be greater than zero");
+    }
     // Ranks and permissions
 
     @Override
@@ -587,6 +682,78 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Ran
     }
 
     @Override
+    public CompletionStage<Optional<PlayerRank>> getDonorRank(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return submit(() -> findDonorRank(playerId));
+    }
+
+    @Override
+    public CompletionStage<PlayerRank> setDonorRank(UUID playerId, String rankName, UUID assignedBy, Instant expiresAt) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(rankName, "rankName");
+        String normalized = normalizeRankName(rankName);
+        if (expiresAt != null && !expiresAt.isAfter(Instant.now())) {
+            throw new IllegalArgumentException("expiresAt must be in the future");
+        }
+        return submit(() -> {
+            Instant assignedAt = Instant.now();
+            try (PreparedStatement update = connection.prepareStatement("""
+                    INSERT INTO donor_player_ranks(player_uuid, rank_name, assigned_at, expires_at, assigned_by)
+                    VALUES(?, ?, ?, ?, ?)
+                    ON CONFLICT(player_uuid) DO UPDATE SET
+                        rank_name = excluded.rank_name,
+                        assigned_at = excluded.assigned_at,
+                        expires_at = excluded.expires_at,
+                        assigned_by = excluded.assigned_by
+                    """)) {
+                update.setString(1, playerId.toString());
+                update.setString(2, normalized);
+                update.setLong(3, assignedAt.toEpochMilli());
+                if (expiresAt == null) update.setNull(4, java.sql.Types.BIGINT);
+                else update.setLong(4, expiresAt.toEpochMilli());
+                update.setString(5, assignedBy == null ? null : assignedBy.toString());
+                update.executeUpdate();
+            }
+            return new PlayerRank(playerId, normalized, assignedAt, expiresAt, assignedBy);
+        });
+    }
+
+    @Override
+    public CompletionStage<Boolean> removeDonorRank(UUID playerId) {
+        Objects.requireNonNull(playerId, "playerId");
+        return submit(() -> {
+            try (PreparedStatement delete = connection.prepareStatement(
+                    "DELETE FROM donor_player_ranks WHERE player_uuid = ?")) {
+                delete.setString(1, playerId.toString());
+                return delete.executeUpdate() > 0;
+            }
+        });
+    }
+
+    private Optional<PlayerRank> findDonorRank(UUID playerId) throws SQLException {
+        try (PreparedStatement query = connection.prepareStatement("""
+                SELECT * FROM donor_player_ranks
+                WHERE player_uuid = ?
+                  AND (expires_at IS NULL OR expires_at > ?)
+                """)) {
+            query.setString(1, playerId.toString());
+            query.setLong(2, Instant.now().toEpochMilli());
+            try (ResultSet result = query.executeQuery()) {
+                if (!result.next()) return Optional.empty();
+                String assignedBy = result.getString("assigned_by");
+                long expiresAtMillis = result.getLong("expires_at");
+                Instant expiresAt = result.wasNull() ? null : Instant.ofEpochMilli(expiresAtMillis);
+                return Optional.of(new PlayerRank(
+                        UUID.fromString(result.getString("player_uuid")),
+                        result.getString("rank_name"),
+                        Instant.ofEpochMilli(result.getLong("assigned_at")),
+                        expiresAt,
+                        assignedBy == null ? null : UUID.fromString(assignedBy)
+                ));
+            }
+        }
+    }
+
     public CompletionStage<Optional<PlayerRank>> getPlayerRank(UUID playerId) {
         Objects.requireNonNull(playerId, "playerId");
         return submit(() -> findPlayerRank(playerId));

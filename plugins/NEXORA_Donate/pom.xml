@@ -3,6 +3,6 @@
   <groupId>ru.nexora</groupId><artifactId>nexora-donate</artifactId><version>2.3.1</version>
   <properties><maven.compiler.release>21</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
   <repositories><repository><id>lanink</id><url>https://repo.lanink.cn/repository/maven-public/</url></repository></repositories>
-  <dependencies><dependency><groupId>com.nukkit-mot</groupId><artifactId>nukkit-mot</artifactId><version>1.26.60-R1</version><scope>provided</scope></dependency></dependencies>
+  <dependencies><dependency><groupId>ru.nexora</groupId><artifactId>NEXORA_API</artifactId><version>3.0.0</version><scope>system</scope><systemPath>${project.basedir}/../../NEXORA-API/build/libs/NEXORA_API-3.0.0.jar</systemPath></dependency><dependency><groupId>com.nukkit-mot</groupId><artifactId>nukkit-mot</artifactId><version>1.26.60-R1</version><scope>provided</scope></dependency></dependencies>
   <build><finalName>NEXORA_Donate</finalName><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version></plugin></plugins></build>
 </project>
