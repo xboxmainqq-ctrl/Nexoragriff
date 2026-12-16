@@ -299,7 +299,10 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     public boolean hasPermission(UUID playerId, String permission) {
         if (playerId == null || permission == null || permission.isBlank()) return false;
         Boolean unified = checkUnifiedDonatePolicy("hasPermission", playerId, permission);
-        if (unified != null) return unified;
+        if (Boolean.TRUE.equals(unified)) return true;
+        // Keep permissions configured on the administrative rank itself as well.
+        // Donate contributes donor/staff policy; SQLite contributes rank-specific
+        // permissions and wildcard inheritance configured in NEXORA_AdminRanks.
         String rank = getAdminRankId(playerId);
         return !rank.isEmpty() && matchesPermission(effectivePermissions(rank), permission);
     }
