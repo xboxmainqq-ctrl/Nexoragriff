@@ -15,7 +15,6 @@ import ru.nexora.api.rank.Rank;
 import ru.nexora.api.rank.RankService;
 
 import java.io.File;
-import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,7 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
@@ -59,7 +57,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
 
     private final Map<UUID, PlayerRank> assignments = new LinkedHashMap<>();
     private final Map<String, Rank> definitions = new LinkedHashMap<>();
-    private final Map<UUID, Object> attachments = new LinkedHashMap<>();
     private RankService rankService;
     private Config legacyRanks;
 
@@ -67,7 +64,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
         saveDefaultConfig();
-        ensureAccessDefaults();
 
         NEXORAAPI api = NEXORAAPI.getInstance();
         if (api == null || api.getServiceManager() == null) {
@@ -103,7 +99,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
 
     @Override
     public void onDisable() {
-        for (Player player : getServer().getOnlinePlayers().values()) removeAttachment(player);
         assignments.clear();
         definitions.clear();
     }
@@ -118,61 +113,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
      * saveDefaultConfig() does not replace existing files, so new panel and helper
      * permissions must be merged into the installed config without deleting custom entries.
      */
-    private void ensureAccessDefaults() {
-        if (getConfig().getInt("access-schema-version", 0) >= 1) return;
-
-        Map<String, List<String>> permissionDefaults = Map.of(
-            "junior_helper", List.of("nexora.staff.chat", "nexora.staff.report",
-                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
-            "helper", List.of("nexora.staff.chat", "nexora.staff.report", "nexora.staff.kick",
-                "nexora.staff.mute", "nexora.staff.unmute", "nexora.adminpanel.access",
-                "nexora.adminpanel.chat"),
-            "senior_helper", List.of("nexora.staff.chat", "nexora.staff.report", "nexora.staff.kick",
-                "nexora.staff.mute", "nexora.staff.unmute", "nexora.staff.teleport",
-                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
-            "junior_moder", List.of("nexora.staff.*", "nexora.moderation.warn",
-                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
-            "moder", List.of("nexora.staff.*", "nexora.moderation.warn", "nexora.moderation.ban",
-                "nexora.moderation.unban", "nexora.moderation.tempban", "nexora.moderation.invsee",
-                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
-            "senior_moder", List.of("nexora.staff.*", "nexora.moderation.*",
-                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
-            "admin", List.of("nexora.staff.*", "nexora.moderation.*", "nexora.admin.economy",
-                "nexora.admin.warps", "nexora.admin.server", "nexora.admin.manage",
-                "nexora.adminranks.manage", "nexora.adminpanel.access", "nexora.adminpanel.chat"),
-            "staff", List.of("*")
-        );
-
-        Map<String, List<String>> commandDefaults = Map.of(
-            "junior_helper", List.of("adminpanel", "adminchat", "reports"),
-            "helper", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute"),
-            "senior_helper", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "tp", "tphere"),
-            "junior_moder", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "warn", "tp", "tphere"),
-            "moder", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "warn",
-                "ban", "unban", "tempban", "tp", "tphere", "invsee"),
-            "senior_moder", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "warn",
-                "ban", "unban", "tempban", "ipban", "tp", "tphere", "invsee"),
-            "admin", List.of("adminpanel", "adminchat")
-        );
-
-        mergeConfigListDefaults("permissions", permissionDefaults);
-        mergeConfigListDefaults("staff-commands", commandDefaults);
-        getConfig().set("access-schema-version", 1);
-        saveConfig();
-        getLogger().info("Administrative rank access defaults migrated into config.yml.");
-    }
-
-    private void mergeConfigListDefaults(String section, Map<String, List<String>> defaults) {
-        for (Map.Entry<String, List<String>> entry : defaults.entrySet()) {
-            String path = section + "." + entry.getKey();
-            List<String> merged = new ArrayList<>(getConfig().getStringList(path));
-            for (String value : entry.getValue()) {
-                if (!merged.contains(value)) merged.add(value);
-            }
-            getConfig().set(path, merged);
-        }
-    }
-
     private static String normalize(String raw) {
         String id = raw == null ? "" : raw.toLowerCase(Locale.ROOT).trim().replace('-', '_');
         return ALIASES.getOrDefault(id, id);
@@ -183,8 +123,19 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     }
 
     private boolean hasUnifiedPermission(CommandSender sender, String permission) {
-        if (sender.isOp() || sender.hasPermission(permission)) return true;
-        return sender instanceof Player player && hasPermission(player.getUniqueId(), permission);
+        if (sender.isOp()) return true;
+        if (sender instanceof Player player) {
+            Plugin permissions = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+            if (permissions == null || !permissions.isEnabled()) return false;
+            try {
+                Object result = permissions.getClass().getMethod("hasPermission", UUID.class, String.class)
+                        .invoke(permissions, player.getUniqueId(), permission);
+                return Boolean.TRUE.equals(result);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                return false;
+            }
+        }
+        return sender.hasPermission(permission);
     }
 
     @Override
@@ -207,7 +158,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             reloadConfig();
             try {
                 loadRankDefinitions();
-                for (Player player : getServer().getOnlinePlayers().values()) applyRankPermissions(player);
+                for (Player player : getServer().getOnlinePlayers().values()) refreshPermissions(player.getUniqueId());
                 sender.sendMessage("§aНастройки NEXORA_AdminRanks перезагружены.");
             } catch (Exception exception) {
                 sender.sendMessage("§cНе удалось обновить ранги: " + exception.getMessage());
@@ -341,68 +292,17 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
      * Ask NEXORA_Donate first: it owns the unified policy for both staff and donor ranks.
      * RankService remains the persistence source for administrative assignments.
      */
-    private Boolean checkUnifiedDonatePolicy(String method, UUID playerId, String value) {
-        Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
-        if (donate == null || !donate.isEnabled()) return null;
-        try {
-            Object result = donate.getClass()
-                    .getMethod(method, UUID.class, String.class)
-                    .invoke(donate, playerId, value);
-            return result instanceof Boolean allowed ? allowed : null;
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            getLogger().warning("NEXORA_Donate unified policy call failed (" + method + "): "
-                    + exception.getMessage());
-            return null;
-        }
-    }
-
     /** Unified permission check; SQLite definitions are the fallback if Donate is unavailable. */
-    public boolean hasPermission(UUID playerId, String permission) {
-        if (playerId == null || permission == null || permission.isBlank()) return false;
-        Boolean unified = checkUnifiedDonatePolicy("hasPermission", playerId, permission);
-        if (Boolean.TRUE.equals(unified)) return true;
-        // Keep permissions configured on the administrative rank itself as well.
-        // Donate contributes donor/staff policy; SQLite contributes rank-specific
-        // permissions and wildcard inheritance configured in NEXORA_AdminRanks.
-        String rank = getAdminRankId(playerId);
-        return !rank.isEmpty() && matchesPermission(effectivePermissions(rank), permission);
-    }
-
     /** Unified command check; Donate applies aliases, managed commands and donor fallback. */
-    public boolean hasCommand(UUID playerId, String command) {
-        if (playerId == null || command == null || command.isBlank()) return false;
-        Boolean unified = checkUnifiedDonatePolicy("hasCommand", playerId, command);
-        // Donate grants commands from its unified staff/donor policy first.
-        // If it does not grant this command, keep the AdminRanks allow-list as
-        // a second configurable source instead of making Donate's false final.
-        if (Boolean.TRUE.equals(unified)) return true;
-        String rank = getAdminRankId(playerId);
-        if (rank.isEmpty()) return false;
-        String normalized = command.trim().toLowerCase(Locale.ROOT);
-        if (normalized.startsWith("/")) normalized = normalized.substring(1);
-        int space = normalized.indexOf(' ');
-        if (space >= 0) normalized = normalized.substring(0, space);
-        for (String value : getConfig().getStringList("staff-commands." + rank)) {
-            String candidate = value.toLowerCase(Locale.ROOT).trim();
-            if (candidate.equals("*") || candidate.equals(normalized)) return true;
-        }
-        return false;
-    }
-
     private void seedDefaultRanks() {
         for (int i = 0; i < RANK_TABLE.length; i++) {
             String id = RANK_TABLE[i][0];
             String label = getConfig().getString("ranks." + id + ".label", RANK_TABLE[i][1]);
-            Set<String> configuredPermissions = new LinkedHashSet<>(
-                    getConfig().getStringList("permissions." + id));
             Rank existing = await(rankService.getRank(id), "read rank").orElse(null);
 
-            // The YAML config remains the source of the legacy permission set.
-            // Merge it into SQLite on every startup so ranks created by an older
-            // API version cannot silently keep an empty permission list.
+            // Permission policy is owned exclusively by NEXORA_Permissions.
+            // Clear legacy permission nodes from the rank database.
             LinkedHashSet<String> mergedPermissions = new LinkedHashSet<>();
-            if (existing != null) mergedPermissions.addAll(existing.permissions());
-            mergedPermissions.addAll(configuredPermissions);
 
             // The staff ladder is a real parent hierarchy: each higher rank inherits
             // every permission from the rank directly below it.
@@ -420,7 +320,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
                     || !existing.permissions().equals(rank.permissions())
                     || !java.util.Objects.equals(existing.parentRank(), parent)
                     || existing.weight() != i * 10) {
-                await(rankService.saveRank(rank), "synchronize default rank hierarchy and permissions");
+                await(rankService.saveRank(rank), "synchronize default rank hierarchy");
             }
         }
     }
@@ -475,7 +375,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
                     }
                     if (assignment.isPresent()) assignments.put(id, assignment.get());
                     else assignments.remove(id);
-                    applyRankPermissions(player);
+                    refreshPermissions(id);
                     refreshRankDisplay(player);
                 }));
     }
@@ -483,8 +383,18 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     private void refreshOnlinePlayer(UUID id) {
         Player player = getServer().getPlayer(id).orElse(null);
         if (player == null) return;
-        applyRankPermissions(player);
+        refreshPermissions(id);
         refreshRankDisplay(player);
+    }
+
+    private void refreshPermissions(UUID id) {
+        Plugin permissions = getServer().getPluginManager().getPlugin("NEXORA_Permissions");
+        if (permissions == null || !permissions.isEnabled()) return;
+        try {
+            permissions.getClass().getMethod("refreshPlayer", UUID.class).invoke(permissions, id);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            getLogger().warning("Не удалось обновить права игрока: " + error.getMessage());
+        }
     }
 
     private void refreshRankDisplay(Player player) {
@@ -494,63 +404,6 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
             survival.getClass().getMethod("refreshRankDisplay", Player.class).invoke(survival, player);
         } catch (ReflectiveOperationException ex) {
             getLogger().warning("Could not refresh rank display: " + ex.getMessage());
-        }
-    }
-
-    private void applyRankPermissions(Player player) {
-        removeAttachment(player);
-        String rank = getAdminRankId(player.getUniqueId());
-        if (rank.isEmpty()) return;
-        try {
-            Method add = player.getClass().getMethod("addAttachment", Plugin.class);
-            Object attachment = add.invoke(player, this);
-            Method set = attachment.getClass().getMethod("setPermission", String.class, boolean.class);
-            for (String node : effectivePermissions(rank)) {
-                if (!node.equals("*")) set.invoke(attachment, node, true);
-            }
-            attachments.put(player.getUniqueId(), attachment);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
-            getLogger().warning("Could not apply permissions for " + player.getName() + ": " + ex.getMessage());
-        }
-    }
-
-    private Set<String> effectivePermissions(String rankName) {
-        LinkedHashSet<String> result = new LinkedHashSet<>();
-        LinkedHashSet<String> visited = new LinkedHashSet<>();
-        String current = normalize(rankName);
-        while (current != null && visited.add(current)) {
-            Rank rank = definitions.get(current);
-            if (rank == null) break;
-            for (String permission : rank.permissions()) result.add(permission.toLowerCase(Locale.ROOT));
-            current = rank.parentRank() == null ? null : normalize(rank.parentRank());
-        }
-        return result;
-    }
-
-    private boolean matchesPermission(Set<String> permissions, String requested) {
-        String wanted = requested.toLowerCase(Locale.ROOT);
-        if (permissions.contains("*") || permissions.contains(wanted)) return true;
-        String[] parts = wanted.split("\\.");
-        StringBuilder prefix = new StringBuilder();
-        for (int i = 0; i < parts.length - 1; i++) {
-            if (i > 0) prefix.append('.');
-            prefix.append(parts[i]);
-            if (permissions.contains(prefix + ".*")) return true;
-        }
-        return false;
-    }
-
-    private void removeAttachment(Player player) {
-        Object attachment = attachments.remove(player.getUniqueId());
-        if (attachment == null) return;
-        try {
-            for (Method method : player.getClass().getMethods()) {
-                if (method.getName().equals("removeAttachment") && method.getParameterCount() == 1) {
-                    method.invoke(player, attachment);
-                    break;
-                }
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
         }
     }
 
