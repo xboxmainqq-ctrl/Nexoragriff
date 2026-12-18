@@ -55,13 +55,13 @@ icons:
   online: "&a●"
   world: "&3⌂"
 
-refresh-ticks: 20
+refresh-ticks: 40
 
 # --- Title ---
 # rgb   - plain letters whose colours run through the rainbow like an RGB strip (default, no pack needed).
 # glyph - the NEXORA wordmark from the resource pack NEXORA_Scoreboard (custom letters).
 # text  - plain letters with a fixed gradient (title-colors).
-title-mode: "rgb"
+title-mode: "text"
 title-name: "NEXORA"
 # RGB: how often the colours shift, in ticks (20 = 1 second; minimum 5) and the colours in order.
 rgb-ticks: 10
@@ -72,25 +72,4 @@ mode-name: "Гриф"
 no-clan-text: "нет"
 title-colors: ["&b", "&3", "&9", "&5", "&d", "&d"]
 
-# --- HUD 2.0: action bar ---
-actionbar:
-  enabled: true
-  # Placeholders: {health}, {max_health}, {x}, {y}, {z}, {ping}, {world}, {level}, {combat}, {combat_seconds}
-  format: "&c❤ &f{health}/{max_health}  &b⌖ &f{x} {y} {z}  &e⌁ &f{ping}ms"
-
-# --- HUD 2.0: personal notifications ---
-notifications:
-  join: true
-  join-title: "&bДобро пожаловать"
-  join-subtitle: "&fна сервер &bNEXORA"
-  death: true
-  death-title: "&cВы погибли"
-  death-subtitle: "&7Не сдавайся!"
-
-
-# --- Combat HUD ---
-# BossBar is visible only while NEXORA_PvP reports an active combat timer.
-combat-bossbar:
-  enabled: true
-  duration-seconds: 15
-  format: "&c⚔ В БОЮ &f• &c{seconds}с"
+# Дополнительные HUD-элементы отключены: отображается только боковой скорборд.

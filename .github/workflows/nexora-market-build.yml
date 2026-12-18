@@ -5,12 +5,16 @@ on:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
       - "plugins/NEXORA_Market/**"
+      - "plugins/NEXORA_Scoreboard/**"
+      - "plugins/NEXORA_Diagnostics/**"
       - ".github/workflows/nexora-market-build.yml"
   pull_request:
     paths:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
       - "plugins/NEXORA_Market/**"
+      - "plugins/NEXORA_Scoreboard/**"
+      - "plugins/NEXORA_Diagnostics/**"
       - ".github/workflows/nexora-market-build.yml"
   workflow_dispatch:
 permissions:
@@ -40,11 +44,12 @@ jobs:
           -Dpackaging=jar
       - name: Build NEXORA_Market 1.3.0
         run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Market/pom.xml clean package
+      - name: Build NEXORA_Scoreboard 2.1.0
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Scoreboard/pom.xml clean package
+      - name: Build NEXORA_Diagnostics 1.0.0
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Diagnostics/pom.xml clean package
       - uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-API3-Market-1.3.0
-          path: |
-            NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
-            NEXORA-DATA/build/libs/NEXORA_DATA-1.0.1.jar
-            plugins/NEXORA_Market/target/NEXORA_Market.jar
+          name: NEXORA-Diagnostics-1.0.0
+          path: plugins/NEXORA_Diagnostics/target/NEXORA_Diagnostics.jar
           if-no-files-found: error
