@@ -97,7 +97,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   String p=payoutPath(l.id);
   try{
    data.set(p+".seller",l.owner.toString());data.set(p+".seller-name",l.seller);
-   data.set(p+".amount",l.price);data.set(p+".state","ready");data.save();
+   data.set(p+".amount",l.price);data.set(p+".item-name",l.name);data.set(p+".item-count",l.count);data.set(p+".state","ready");data.save();
    Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);
    boolean saved=check.getString(p+".state","").equals("ready")
        &&check.getString(p+".seller","").equals(l.owner.toString())
@@ -131,7 +131,8 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   UUID owner;long amount=data.getLong(p+".amount",0L);
   try{owner=UUID.fromString(data.getString(p+".seller",""));}catch(IllegalArgumentException e){payoutLocks.remove(id);getLogger().error("Повреждена выплата "+id);return;}
   if(amount<=0){payoutLocks.remove(id);getLogger().error("Некорректная сумма выплаты "+id);return;}
-  economy.depositOnce(owner,"nexora-market:payout:"+id,BigDecimal.valueOf(amount),"NEXORA Market sale "+l.name+" x"+l.count+" ("+id+"))
+  String itemName=data.getString(p+".item-name","предмет");int itemCount=Math.max(1,data.getInt(p+".item-count",1));
+  economy.depositOnce(owner,"nexora-market:payout:"+id,BigDecimal.valueOf(amount),"NEXORA Market sale "+itemName+" x"+itemCount+" ("+id+"))
    .whenComplete((transaction,error)->runMain(()->{
     payoutLocks.remove(id);
     if(error!=null){getLogger().error("Не удалось зачислить выплату "+id+"; она останется в очереди.",error);return;}
