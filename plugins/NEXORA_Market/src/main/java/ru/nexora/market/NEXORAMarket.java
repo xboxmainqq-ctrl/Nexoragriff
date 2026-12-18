@@ -16,6 +16,7 @@ import cn.nukkit.event.server.DataPacketReceiveEvent;
 import cn.nukkit.inventory.transaction.action.InventoryAction;
 import cn.nukkit.inventory.transaction.action.SlotChangeAction;
 import cn.nukkit.item.Item;
+import cn.nukkit.nbt.tag.CompoundTag;
 import cn.nukkit.level.GlobalBlockPalette;
 import cn.nukkit.level.Level;
 import cn.nukkit.math.Vector3;
@@ -36,6 +37,7 @@ import java.util.*;
 
 public final class NEXORAMarket extends PluginBase implements Listener {
  private static final String PREFIX="§6✦ NEXORA §8» ";
+ private static final String DELIVERY_MARKER="nexora_market_delivery";
  private final Map<UUID,MarketSession> sessions=new HashMap<>();
  private EconomyService economy; private Config data; private String title,currency; private int openDelay; private boolean swapHalves;
  private final Set<String> purchaseLocks=new HashSet<>(),payoutLocks=new HashSet<>();
@@ -358,15 +360,50 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   try{data.set(p,null);data.save();Config check=new Config(new File(getDataFolder(),"listings.yml"),Config.YAML);data=check;return !check.exists(p+".buyer");}
   catch(RuntimeException error){getLogger().error("Не удалось очистить выдачу предмета "+id,error);return false;}
  }
+ private int countMarkedDelivery(Player buyer,String id){
+  int total=0;
+  for(Item stack:buyer.getInventory().getContents().values()){
+   if(stack==null||stack.isNull())continue;
+   CompoundTag tag=stack.getNamedTag();
+   if(tag!=null&&id.equals(tag.getString(DELIVERY_MARKER)))total+=stack.getCount();
+  }
+  return total;
+ }
+ private void clearDeliveryMarkers(Player buyer,String id){
+  for(Item stack:buyer.getInventory().getContents().values()){
+   if(stack==null||stack.isNull())continue;
+   CompoundTag tag=stack.getNamedTag();
+   if(tag!=null&&id.equals(tag.getString(DELIVERY_MARKER))){
+    tag.remove(DELIVERY_MARKER);
+    stack.setNamedTag(tag);
+   }
+  }
+ }
  private void deliverPendingItem(String id){
   String p="pending-deliveries."+id;if(!data.exists(p+".buyer"))return;
   UUID buyerId;try{buyerId=UUID.fromString(data.getString(p+".buyer",""));}catch(IllegalArgumentException error){getLogger().error("Повреждён получатель предмета "+id);return;}
   Player buyer=getServer().getPlayer(buyerId).orElse(null);if(buyer==null)return;
   int itemId=data.getInt(p+".item-id",0),meta=data.getInt(p+".meta",0),count=data.getInt(p+".count",0);
   Item item=Item.get(itemId,meta,count);if(item==null||item.isNull()||count<=0){getLogger().error("Повреждён предмет покупки "+id);return;}
-  // Remove the durable claim before delivery: a crash can never duplicate the item.
+  int delivered=countMarkedDelivery(buyer,id);
+  if(delivered<count){
+   Item remainder=item.clone();remainder.setCount(count-delivered);
+   CompoundTag tag=remainder.getOrCreateNamedTag().putString(DELIVERY_MARKER,id);
+   remainder.setNamedTag(tag);
+   buyer.getInventory().addItem(remainder);
+   delivered=countMarkedDelivery(buyer,id);
+  }
+  // Persist the marked inventory before deleting the durable delivery record.
+  // If the server stops between these writes, recovery recognizes the marker and
+  // only finishes cleanup instead of issuing the item a second time.
+  try{buyer.save(false);}catch(RuntimeException error){getLogger().error("Не удалось сохранить инвентарь при выдаче покупки "+id,error);return;}
+  if(delivered<count){
+   buyer.sendMessage(PREFIX+"§eОсвободи место в инвентаре: предмет покупки "+id+" будет выдан автоматически.");
+   return;
+  }
   if(!deletePendingDelivery(id))return;
-  giveOrDrop(buyer,item,"market purchase "+id);
+  clearDeliveryMarkers(buyer,id);
+  try{buyer.save(false);}catch(RuntimeException error){getLogger().error("Не удалось сохранить очистку маркера выдачи "+id,error);}
  }
  private void processPendingPurchase(String id,Player buyer){
   if(!purchaseLocks.add(id))return;
