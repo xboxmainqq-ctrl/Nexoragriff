@@ -12,6 +12,7 @@ on:
       - "NEXORA-API/**"
       - "NEXORA-DATA/**"
       - "plugins/NEXORA_Market/**"
+      - "plugins/NEXORA_Scoreboard/**"
       - ".github/workflows/nexora-market-build.yml"
   workflow_dispatch:
 permissions:
