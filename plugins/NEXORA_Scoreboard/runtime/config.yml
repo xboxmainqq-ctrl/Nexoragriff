@@ -55,7 +55,7 @@ icons:
   online: "&a●"
   world: "&3⌂"
 
-refresh-ticks: 20
+refresh-ticks: 40
 
 # --- Title ---
 # rgb   - plain letters whose colours run through the rainbow like an RGB strip (default, no pack needed).
