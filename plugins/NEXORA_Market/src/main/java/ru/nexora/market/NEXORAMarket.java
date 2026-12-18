@@ -132,7 +132,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   try{owner=UUID.fromString(data.getString(p+".seller",""));}catch(IllegalArgumentException e){payoutLocks.remove(id);getLogger().error("Повреждена выплата "+id);return;}
   if(amount<=0){payoutLocks.remove(id);getLogger().error("Некорректная сумма выплаты "+id);return;}
   String itemName=data.getString(p+".item-name","предмет");int itemCount=Math.max(1,data.getInt(p+".item-count",1));
-  economy.depositOnce(owner,"nexora-market:payout:"+id,BigDecimal.valueOf(amount),"NEXORA Market sale "+itemName+" x"+itemCount+" ("+id+"))
+  economy.depositOnce(owner,"nexora-market:payout:"+id,BigDecimal.valueOf(amount),"NEXORA Market sale "+itemName+" x"+itemCount+" ("+id+")")
    .whenComplete((transaction,error)->runMain(()->{
     payoutLocks.remove(id);
     if(error!=null){getLogger().error("Не удалось зачислить выплату "+id+"; она останется в очереди.",error);return;}
@@ -229,7 +229,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   }
  }
  private void help(Player p){p.sendMessage(PREFIX+"§e/ah §7— открыть рынок");p.sendMessage("§e/ah sell <цена> [количество] §7— выставить предмет из руки");p.sendMessage("§eКнопка «Мои предметы» в меню §7— управление объявлениями");
-  p.sendMessage("§e/ah search <название> §7— поиск товара");p.sendMessage("§e/ah expired §7— забрать завершённые объявления");p.sendMessage("§e/ah claim §7— получить ожидающие выплаты продавцу");}
+  p.sendMessage("§e/ah search <название> §7— поиск товара");p.sendMessage("§e/ah expired §7— забрать завершённые объявления");p.sendMessage("§e/ah claim §7— получить ожидающие выплаты продавцу");p.sendMessage("§e/ah history [страница] §7— история покупок и продаж");}
  private void sell(Player p,String[] args){
   if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah sell <цена> [количество]");return;}
   long price;int amount;
