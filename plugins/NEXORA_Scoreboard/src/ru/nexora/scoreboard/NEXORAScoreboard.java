@@ -15,14 +15,10 @@ public final class NEXORAScoreboard extends PluginBase {
         getServer().getPluginManager().registerEvents((Listener) hud, (Plugin) this);
         int refreshTicks = Math.max(20, getConfig().getInt("refresh-ticks", 20));
         getServer().getScheduler().scheduleRepeatingTask((Plugin) this, hud::refreshAll, refreshTicks);
-        if ("rgb".equalsIgnoreCase(getConfig().getString("title-mode", "rgb"))) {
-            int rgbTicks = Math.max(5, getConfig().getInt("rgb-ticks", 10));
-            getServer().getScheduler().scheduleRepeatingTask((Plugin) this, hud::animateTitles, rgbTicks);
-        }
         for (Player player : getServer().getOnlinePlayers().values()) {
             hud.show(player);
         }
-        getLogger().info("NEXORA_Scoreboard включён: обычный HUD и отдельный PvP-режим.");
+        getLogger().info("NEXORA_Scoreboard включён: только боковой скорборд.");
     }
 
     @Override
