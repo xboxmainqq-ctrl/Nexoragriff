@@ -27,6 +27,8 @@ import cn.nukkit.network.protocol.types.NetworkInventoryAction;
 import ru.nexora.api.NEXORAAPI;
 import ru.nexora.api.economy.EconomyService;
 import java.math.BigDecimal;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
 import java.io.File;
@@ -36,6 +38,7 @@ import java.util.*;
 
 public final class NEXORAMarket extends PluginBase implements Listener {
  private static final String PREFIX="§6✦ NEXORA §8» ";
+ private static final DateTimeFormatter HISTORY_DATE=DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
  private final Map<UUID,MarketSession> sessions=new HashMap<>();
  private EconomyService economy; private Config data; private String title,currency; private int openDelay; private boolean swapHalves;
  private final Set<String> purchaseLocks=new HashSet<>(),payoutLocks=new HashSet<>();
@@ -128,7 +131,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   UUID owner;long amount=data.getLong(p+".amount",0L);
   try{owner=UUID.fromString(data.getString(p+".seller",""));}catch(IllegalArgumentException e){payoutLocks.remove(id);getLogger().error("Повреждена выплата "+id);return;}
   if(amount<=0){payoutLocks.remove(id);getLogger().error("Некорректная сумма выплаты "+id);return;}
-  economy.depositOnce(owner,"nexora-market:payout:"+id,BigDecimal.valueOf(amount),"NEXORA Market sale "+id)
+  economy.depositOnce(owner,"nexora-market:payout:"+id,BigDecimal.valueOf(amount),"NEXORA Market sale "+l.name+" x"+l.count+" ("+id+"))
    .whenComplete((transaction,error)->runMain(()->{
     payoutLocks.remove(id);
     if(error!=null){getLogger().error("Не удалось зачислить выплату "+id+"; она останется в очереди.",error);return;}
@@ -219,6 +222,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
    case "search" -> {if(args.length<2){p.sendMessage(PREFIX+"§cИспользование: /ah search <название>");return true;}open(p,"browse",0,null,String.join(" ",Arrays.copyOfRange(args,1,args.length)));return true;}
    case "expired" -> {open(p,"expired",0,null);return true;}
    case "claim" -> {claimPayouts(p);open(p,"expired",0,null);return true;}
+   case "history" -> {showHistory(p,args);return true;}
    case "help" -> {help(p);return true;}
    default -> {help(p);return true;}
   }
@@ -374,7 +378,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(l==null){purchaseLocks.remove(id);getLogger().error("Не удалось прочитать ожидающую покупку "+id);return;}
   UUID buyerId;try{buyerId=UUID.fromString(data.getString(purchasePath(id)+".buyer",""));}catch(IllegalArgumentException error){purchaseLocks.remove(id);return;}
   if(buyer!=null&&!buyer.getUniqueId().equals(buyerId)){purchaseLocks.remove(id);return;}
-  economy.withdrawOnce(buyerId,"nexora-market:purchase:"+id,BigDecimal.valueOf(l.price),"NEXORA Market purchase "+id)
+  economy.withdrawOnce(buyerId,"nexora-market:purchase:"+id,BigDecimal.valueOf(l.price),"NEXORA Market purchase "+l.name+" x"+l.count+" ("+id+"))
    .whenComplete((transaction,error)->runMain(()->{
     if(error!=null){
      if(isInsufficientFunds(error)){
@@ -411,6 +415,39 @@ public final class NEXORAMarket extends PluginBase implements Listener {
     if(seller!=null)seller.sendMessage(PREFIX+"§aТвой товар купили! Выплата: "+money(l.price)+".");
     purchaseLocks.remove(id);
    }));
+ }
+ private void showHistory(Player player,String[] args){
+  int page=1;
+  if(args.length>1){
+   try{page=Integer.parseInt(args[1]);}catch(NumberFormatException error){player.sendMessage(PREFIX+"§cСтраница должна быть числом.");return;}
+   if(page<1){player.sendMessage(PREFIX+"§cНомер страницы должен быть больше нуля.");return;}
+  }
+  final int requestedPage=page;
+  player.sendMessage(PREFIX+"§7Загружаю историю рынка...");
+  economy.getHistory(player.getUniqueId(),500).whenComplete((transactions,error)->runMain(()->{
+   if(!player.isOnline())return;
+   if(error!=null){getLogger().error("Не удалось загрузить историю рынка игрока "+player.getName(),error);player.sendMessage(PREFIX+"§cНе удалось загрузить историю. Попробуй позже.");return;}
+   List<ru.nexora.api.economy.EconomyTransaction> marketTransactions=new ArrayList<>();
+   if(transactions!=null)for(ru.nexora.api.economy.EconomyTransaction transaction:transactions){
+    String description=transaction.description();
+    if(description.startsWith("NEXORA Market purchase ")||description.startsWith("NEXORA Market sale "))marketTransactions.add(transaction);
+   }
+   int perPage=8,totalPages=Math.max(1,(marketTransactions.size()+perPage-1)/perPage);
+   if(requestedPage>totalPages){player.sendMessage(PREFIX+"§cТакой страницы нет. Всего страниц: "+totalPages+".");return;}
+   player.sendMessage(PREFIX+"§6История рынка §7("+requestedPage+"/"+totalPages+") §8— последние 500 операций экономики");
+   if(marketTransactions.isEmpty()){player.sendMessage(PREFIX+"§7Покупок и продаж пока нет.");return;}
+   int from=(requestedPage-1)*perPage,to=Math.min(from+perPage,marketTransactions.size());
+   for(int i=from;i<to;i++){
+    ru.nexora.api.economy.EconomyTransaction transaction=marketTransactions.get(i);
+    String description=transaction.description();
+    boolean purchase=description.startsWith("NEXORA Market purchase ");
+    String details=description.substring(purchase?"NEXORA Market purchase ".length():"NEXORA Market sale ".length());
+    if(details.length()>48)details=details.substring(0,45)+"...";
+    String action=purchase?"§cПокупка":"§aПродажа";
+    player.sendMessage("§8"+HISTORY_DATE.withZone(ZoneId.systemDefault()).format(transaction.createdAt())+" §7| "+action+" §f"+details+" §e"+transaction.amount().stripTrailingZeros().toPlainString()+" "+currency);
+   }
+   if(totalPages>1)player.sendMessage(PREFIX+"§7Следующая: /ah history "+(requestedPage<totalPages?requestedPage+1:1)+" §8| §7Предыдущая: /ah history "+(requestedPage>1?requestedPage-1:totalPages));
+  }));
  }
  private void buy(Player buyer,String id){
   Listing l=find(id);if(l==null||expired(l)){buyer.sendMessage(PREFIX+"§cОбъявление уже недоступно.");open(buyer,"browse",0,null);return;}
