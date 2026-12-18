@@ -379,7 +379,7 @@ public final class NEXORAMarket extends PluginBase implements Listener {
   if(l==null){purchaseLocks.remove(id);getLogger().error("Не удалось прочитать ожидающую покупку "+id);return;}
   UUID buyerId;try{buyerId=UUID.fromString(data.getString(purchasePath(id)+".buyer",""));}catch(IllegalArgumentException error){purchaseLocks.remove(id);return;}
   if(buyer!=null&&!buyer.getUniqueId().equals(buyerId)){purchaseLocks.remove(id);return;}
-  economy.withdrawOnce(buyerId,"nexora-market:purchase:"+id,BigDecimal.valueOf(l.price),"NEXORA Market purchase "+l.name+" x"+l.count+" ("+id+"))
+  economy.withdrawOnce(buyerId,"nexora-market:purchase:"+id,BigDecimal.valueOf(l.price),"NEXORA Market purchase "+l.name+" x"+l.count+" ("+id+")")
    .whenComplete((transaction,error)->runMain(()->{
     if(error!=null){
      if(isInsufficientFunds(error)){
