@@ -1,0 +1,14 @@
+name: NEXORA_Diagnostics
+main: ru.nexora.diagnostics.NEXORADiagnostics
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Lightweight tick, memory and GC diagnostics"
+commands:
+  nexoradiag:
+    description: "Save a NEXORA server diagnostics report"
+    usage: "/nexoradiag"
+    permission: nexora.diagnostics.command
+permissions:
+  nexora.diagnostics.command:
+    default: op
