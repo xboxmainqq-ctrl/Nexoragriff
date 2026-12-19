@@ -513,7 +513,25 @@ public final class NEXORAMarket extends PluginBase implements Listener {
  }
  @EventHandler public void onTransaction(InventoryTransactionEvent e){for(InventoryAction a:e.getTransaction().getActionList())if(a instanceof SlotChangeAction s&&s.getInventory() instanceof MarketMenu m){e.setCancelled();Player p=e.getTransaction().getSource();if(p!=null)click(p,m,s.getSlot());return;}}
  @EventHandler public void onInventoryClick(InventoryClickEvent e){if(e.getInventory() instanceof MarketMenu m){e.setCancelled();click(e.getPlayer(),m,e.getSlot());}}
- private void click(Player p,MarketMenu m,int slot){MarketSession s=sessions.get(p.getUniqueId());if(s==null||s.current!=m)return;MarketButton b=m.buttonAt(slot);if(b==null||b.click()==null)return;long now=System.currentTimeMillis();if(now-s.lastClick<250)return;s.lastClick=now;getServer().getScheduler().scheduleDelayedTask(this,()->{if(p.isOnline()&&s.current==m)b.click().run(p);},1);}
+ private void click(Player p,MarketMenu m,int slot){
+  MarketSession s=sessions.get(p.getUniqueId());
+  if(s==null||s.current!=m)return;
+  MarketButton b=m.buttonAt(slot);
+  if(b==null||b.click()==null)return;
+  long now=System.currentTimeMillis();
+  if(now-s.lastClick<250)return;
+  s.lastClick=now;
+  MarketClick action=b.click();
+  // Bedrock may send ContainerClose immediately after an inventory click.
+  // onWindowClosed clears s.current before this one-tick callback runs.
+  // Keep the already validated click alive when the same session has no
+  // replacement menu; otherwise the purchase action is silently discarded.
+  getServer().getScheduler().scheduleDelayedTask(this,()->{
+   if(p.isOnline()&&sessions.get(p.getUniqueId())==s&&(s.current==m||s.current==null)){
+    try{action.run(p);}catch(RuntimeException error){getLogger().error("Ошибка обработки нажатия в аукционе.",error);p.sendMessage(PREFIX+"§cНе удалось выполнить действие аукциона.");}
+   }
+  },1);
+ }
  @EventHandler public void onDrop(PlayerDropItemEvent e){if(MarketIcons.marked(e.getItem()))e.setCancelled();}
  private void removeButtons(Player p){if(!p.isOnline())return;for(Map.Entry<Integer,Item> e:p.getInventory().getContents().entrySet())if(MarketIcons.marked(e.getValue()))p.getInventory().clear(e.getKey());if(MarketIcons.marked(p.getCursorInventory().getItem(0)))p.getCursorInventory().clear(0);}
 }
