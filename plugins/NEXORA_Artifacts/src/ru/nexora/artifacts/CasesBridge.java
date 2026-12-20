@@ -120,7 +120,13 @@ final class CasesBridge {
                     || text.contains("nexora:t_") || text.contains("nexora:o_") || text.contains("nexora:p_")
                     || text.contains("minecraft:phantom_membrane") || text.contains("give %player% swd_");
             for (String id : OLD.keySet()) {
-                if (text.contains("give %player% " + id + "\"")) {
+                // Older case configs can store the legacy id directly as an artifact reward
+                // (type: artifact, id: t_deep), not only inside a console command. Detect both
+                // plain and namespaced YAML values so the migration below actually runs.
+                java.util.regex.Pattern legacyId = java.util.regex.Pattern.compile(
+                        "(?m)^\\s*id:\\s*['\\\"]?(?:nexora:)?" + java.util.regex.Pattern.quote(id)
+                                + "['\\\"]?\\s*(?:#.*)?$");
+                if (text.contains("give %player% " + id + "\"") || legacyId.matcher(text).find()) {
                     old = true;
                     break;
                 }
