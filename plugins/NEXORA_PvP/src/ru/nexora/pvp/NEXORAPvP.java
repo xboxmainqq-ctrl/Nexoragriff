@@ -81,7 +81,8 @@ public final class NEXORAPvP extends PluginBase {
         return kits.giveFromCase(player, normalized);
     }
 
-    boolean isInCombat(UUID playerId) {
+    /** Public combat-state API used by Survival teleport protection and HUD integrations. */
+    public boolean isInCombat(UUID playerId) {
         return combat != null && combat.isTagged(playerId);
     }
 
