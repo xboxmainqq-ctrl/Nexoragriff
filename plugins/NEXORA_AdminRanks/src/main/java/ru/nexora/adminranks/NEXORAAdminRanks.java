@@ -67,6 +67,7 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
         saveDefaultConfig();
+        ensureAccessDefaults();
 
         NEXORAAPI api = NEXORAAPI.getInstance();
         if (api == null || api.getServiceManager() == null) {
@@ -110,6 +111,66 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         refreshPlayerRank(event.getPlayer());
+    }
+
+    /**
+     * One-time additive migration for servers that already have an older config.yml.
+     * saveDefaultConfig() does not replace existing files, so new panel and helper
+     * permissions must be merged into the installed config without deleting custom entries.
+     */
+    private void ensureAccessDefaults() {
+        if (getConfig().getInt("access-schema-version", 0) >= 1) return;
+
+        Map<String, List<String>> permissionDefaults = Map.of(
+            "junior_helper", List.of("nexora.staff.chat", "nexora.staff.report",
+                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
+            "helper", List.of("nexora.staff.chat", "nexora.staff.report", "nexora.staff.kick",
+                "nexora.staff.mute", "nexora.staff.unmute", "nexora.adminpanel.access",
+                "nexora.adminpanel.chat"),
+            "senior_helper", List.of("nexora.staff.chat", "nexora.staff.report", "nexora.staff.kick",
+                "nexora.staff.mute", "nexora.staff.unmute", "nexora.staff.teleport",
+                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
+            "junior_moder", List.of("nexora.staff.*", "nexora.moderation.warn",
+                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
+            "moder", List.of("nexora.staff.*", "nexora.moderation.warn", "nexora.moderation.ban",
+                "nexora.moderation.unban", "nexora.moderation.tempban", "nexora.moderation.invsee",
+                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
+            "senior_moder", List.of("nexora.staff.*", "nexora.moderation.*",
+                "nexora.adminpanel.access", "nexora.adminpanel.chat"),
+            "admin", List.of("nexora.staff.*", "nexora.moderation.*", "nexora.admin.economy",
+                "nexora.admin.warps", "nexora.admin.server", "nexora.admin.manage",
+                "nexora.adminranks.manage", "nexora.adminpanel.access", "nexora.adminpanel.chat"),
+            "staff", List.of("*")
+        );
+
+        Map<String, List<String>> commandDefaults = Map.of(
+            "junior_helper", List.of("adminpanel", "adminchat", "reports"),
+            "helper", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute"),
+            "senior_helper", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "tp", "tphere"),
+            "junior_moder", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "warn", "tp", "tphere"),
+            "moder", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "warn",
+                "ban", "unban", "tempban", "tp", "tphere", "invsee"),
+            "senior_moder", List.of("adminpanel", "adminchat", "reports", "kick", "mute", "unmute", "warn",
+                "ban", "unban", "tempban", "ipban", "tp", "tphere", "invsee"),
+            "admin", List.of("adminpanel", "adminchat")
+        );
+
+        mergeConfigListDefaults("permissions", permissionDefaults);
+        mergeConfigListDefaults("staff-commands", commandDefaults);
+        getConfig().set("access-schema-version", 1);
+        saveConfig();
+        getLogger().info("Administrative rank access defaults migrated into config.yml.");
+    }
+
+    private void mergeConfigListDefaults(String section, Map<String, List<String>> defaults) {
+        for (Map.Entry<String, List<String>> entry : defaults.entrySet()) {
+            String path = section + "." + entry.getKey();
+            List<String> merged = new ArrayList<>(getConfig().getStringList(path));
+            for (String value : entry.getValue()) {
+                if (!merged.contains(value)) merged.add(value);
+            }
+            getConfig().set(path, merged);
+        }
     }
 
     private static String normalize(String raw) {
@@ -311,7 +372,10 @@ public final class NEXORAAdminRanks extends PluginBase implements Listener {
     public boolean hasCommand(UUID playerId, String command) {
         if (playerId == null || command == null || command.isBlank()) return false;
         Boolean unified = checkUnifiedDonatePolicy("hasCommand", playerId, command);
-        if (unified != null) return unified;
+        // Donate grants commands from its unified staff/donor policy first.
+        // If it does not grant this command, keep the AdminRanks allow-list as
+        // a second configurable source instead of making Donate's false final.
+        if (Boolean.TRUE.equals(unified)) return true;
         String rank = getAdminRankId(playerId);
         if (rank.isEmpty()) return false;
         String normalized = command.trim().toLowerCase(Locale.ROOT);
