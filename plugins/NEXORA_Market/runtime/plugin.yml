@@ -1,9 +1,9 @@
 name: NEXORA_Market
 main: ru.nexora.market.NEXORAMarket
-version: "1.2.0"
+version: "1.2.1"
 api: ["1.0.0"]
 author: NEXORA
-description: "Игроковый аукцион NEXORA с меню-сундуком на 54 слота"
+description: "Игроковый аукцион NEXORA с классическим окном сундука"
 load: POSTWORLD
 depend: ["NEXORA_API", "NEXORA_DATA"]
 commands:
