@@ -25,6 +25,7 @@ on:
       - "plugins/NEXORA_Diagnostics/**"
       - "plugins/NEXORA_Cosmetics/**"
       - "plugins/NEXORA_TAB/**"
+      - "plugins/NEXORA_Invsee/**"
       - ".github/workflows/build-main-server-pack.yml"
   workflow_dispatch:
 
