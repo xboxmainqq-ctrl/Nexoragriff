@@ -18,7 +18,7 @@ import ru.nexora.api.service.ServiceManager;
 
 /** Main entry point for the NEXORA API plugin. */
 public final class NEXORAAPI extends PluginBase {
-    public static final String API_VERSION = "2.5.0";
+    public static final String API_VERSION = "3.0.0";
 
     private static NEXORAAPI instance;
     private ModuleManager moduleManager;

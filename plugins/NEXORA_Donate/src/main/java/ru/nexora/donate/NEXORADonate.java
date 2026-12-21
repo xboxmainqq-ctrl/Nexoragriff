@@ -19,6 +19,9 @@ import cn.nukkit.form.window.FormWindowSimple;
 import cn.nukkit.plugin.Plugin;
 import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.utils.Config;
+import ru.nexora.api.NEXORAAPI;
+import ru.nexora.api.economy.PremiumCurrencyService;
+import ru.nexora.api.rank.DonorRankService;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,15 +30,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Lightweight donation-rank catalogue for Nukkit-MOT. */
 public final class NEXORADonate extends PluginBase implements Listener {
     private Config ranks;
     private NexCoinsModule nexCoins;
+    private PremiumCurrencyService premiumCurrency;
+    private DonorRankService donorRanks;
+    private final Map<UUID, String> donorRankCache = new ConcurrentHashMap<>();
 
     @Override
     public void onEnable() {
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
+        NEXORAAPI api = NEXORAAPI.getInstance();
+        premiumCurrency = api == null ? null : api.getServiceManager().get(PremiumCurrencyService.class).orElse(null);
+        donorRanks = api == null ? null : api.getServiceManager().get(DonorRankService.class).orElse(null);
+        if (premiumCurrency == null || donorRanks == null) {
+            getLogger().error("NEXORA_DATA PremiumCurrencyService/DonorRankService is unavailable; disabling NEXORA_Donate.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         File configFile = new File(getDataFolder(), "config.yml");
         if (!configFile.exists()) {
             saveDefaultConfig();
@@ -55,7 +72,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
         ensureRankDefaults();
         ensureCosmeticDefaults();
         ranks = new Config(new File(getDataFolder(), "ranks.yml"), Config.YAML);
-        nexCoins = new NexCoinsModule(this);
+        migrateLegacyDonorRanks();
+        nexCoins = new NexCoinsModule(this, premiumCurrency);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(nexCoins, this);
         getLogger().info("NEXORA Donate 2.3 loaded.");
@@ -419,8 +437,8 @@ public final class NEXORADonate extends PluginBase implements Listener {
             ranks.set(path, uuid);
             ranks.save();
         }
-        // Migrate a returning player's legacy internal rank ID to the canonical ID.
-        getRankId(player.getUniqueId());
+        // Load the canonical donor assignment from NEXORA_DATA; ranks.yml remains a compatibility mirror.
+        loadDonorRank(player.getUniqueId());
     }
 
     /** Emit a lightweight rank-specific particle ring around online donors. */
@@ -621,21 +639,108 @@ public final class NEXORADonate extends PluginBase implements Listener {
 
     public String getRankId(UUID uuid) {
         if (ranks == null || uuid == null) return "";
+        String cached = donorRankCache.get(uuid);
+        if (cached != null && getConfig().exists("privileges." + cached + ".label")) return cached;
         String stored = ranks.getString("players." + uuid, "").toLowerCase(Locale.ROOT);
         String rank = normalizeRankId(stored);
         if (!rank.equals(stored) && !rank.isEmpty()) {
             ranks.set("players." + uuid, rank);
             ranks.save();
         }
-        return getConfig().exists("privileges." + rank + ".label") ? rank : "";
+        if (!rank.isEmpty() && getConfig().exists("privileges." + rank + ".label")) {
+            donorRankCache.put(uuid, rank);
+            return rank;
+        }
+        return "";
+    }
+
+    /** Read donor assignment asynchronously from the dedicated API service. */
+    private void loadDonorRank(UUID uuid) {
+        donorRanks.getDonorRank(uuid).whenComplete((assignment, error) -> runMain(() -> {
+            if (error != null) {
+                getLogger().warning("Could not load donor rank for " + uuid + ": " + error.getMessage());
+                return;
+            }
+            if (assignment.isPresent()) {
+                String rank = normalizeRankId(assignment.get().rankName());
+                if (getConfig().exists("privileges." + rank + ".label")) {
+                    donorRankCache.put(uuid, rank);
+                    ranks.set("players." + uuid, rank);
+                }
+            } else {
+                donorRankCache.remove(uuid);
+                ranks.remove("players." + uuid);
+            }
+            ranks.save();
+            refreshOnlinePlayer(uuid);
+        }));
+    }
+
+    /** Import legacy YAML assignments once; existing SQLite assignments always win. */
+    private void migrateLegacyDonorRanks() {
+        File markerFile = new File(getDataFolder(), "donor-rank-migration.yml");
+        Config marker = new Config(markerFile, Config.YAML);
+        if (marker.getBoolean("completed", false)) return;
+
+        File legacyFile = new File(getDataFolder(), "ranks.yml");
+        File backup = new File(getDataFolder(), "ranks.yml.pre-api.bak");
+        try {
+            if (legacyFile.exists() && !backup.exists()) {
+                Files.copy(legacyFile.toPath(), backup.toPath());
+            }
+        } catch (IOException exception) {
+            getLogger().warning("Could not back up legacy donor ranks: " + exception.getMessage());
+        }
+
+        cn.nukkit.utils.ConfigSection players = ranks.getSection("players");
+        List<CompletableFuture<?>> imports = new ArrayList<>();
+        if (players != null) {
+            for (String rawUuid : players.getKeys(false)) {
+                UUID uuid;
+                try {
+                    uuid = UUID.fromString(rawUuid);
+                } catch (IllegalArgumentException ignored) {
+                    continue;
+                }
+                String rank = normalizeRankId(ranks.getString("players." + rawUuid, ""));
+                if (rank.isEmpty() || !getConfig().exists("privileges." + rank + ".label")) continue;
+                CompletableFuture<?> importFuture = donorRanks.getDonorRank(uuid)
+                    .thenCompose(existing -> existing.isPresent()
+                        ? CompletableFuture.completedFuture(existing.get())
+                        : donorRanks.setDonorRank(uuid, rank, null, null))
+                    .thenAccept(assignment -> donorRankCache.put(uuid, normalizeRankId(assignment.rankName())))
+                    .toCompletableFuture();
+                imports.add(importFuture);
+            }
+        }
+        CompletableFuture.allOf(imports.toArray(CompletableFuture[]::new)).whenComplete((ignored, error) ->
+            runMain(() -> {
+                if (error != null) {
+                    getLogger().error("Legacy donor rank migration failed; it will retry on next startup.", error);
+                    return;
+                }
+                marker.set("completed", true);
+                marker.set("migrated-count", imports.size());
+                marker.save();
+                getLogger().info("Legacy donor rank assignments imported into NEXORA_DATA: " + imports.size()
+                    + ". Original ranks.yml and backup were preserved.");
+            })
+        );
     }
 
     public void setRank(UUID uuid, String rank) {
         String normalized = normalizeRankId(rank);
         if (uuid == null || !getConfig().exists("privileges." + normalized + ".label")) return;
-        ranks.set("players." + uuid, normalized);
-        ranks.save();
-        refreshOnlinePlayer(uuid);
+        donorRanks.setDonorRank(uuid, normalized, null, null).whenComplete((assignment, error) -> runMain(() -> {
+            if (error != null) {
+                getLogger().error("Could not save donor rank for " + uuid, error);
+                return;
+            }
+            donorRankCache.put(uuid, normalized);
+            ranks.set("players." + uuid, normalized); // compatibility mirror for older integrations
+            ranks.save();
+            refreshOnlinePlayer(uuid);
+        }));
     }
 
     /** Grant a donation rank only when it is strictly higher than the player's current rank. */
@@ -658,9 +763,21 @@ public final class NEXORADonate extends PluginBase implements Listener {
     }
 
     public void removeRank(UUID uuid) {
-        ranks.remove("players." + uuid);
-        ranks.save();
-        refreshOnlinePlayer(uuid);
+        if (uuid == null) return;
+        donorRanks.removeDonorRank(uuid).whenComplete((removed, error) -> runMain(() -> {
+            if (error != null) {
+                getLogger().error("Could not remove donor rank for " + uuid, error);
+                return;
+            }
+            donorRankCache.remove(uuid);
+            ranks.remove("players." + uuid);
+            ranks.save();
+            refreshOnlinePlayer(uuid);
+        }));
+    }
+
+    void runMain(Runnable task) {
+        getServer().getScheduler().scheduleTask(this, task);
     }
 
     private void refreshOnlinePlayer(UUID uuid) {

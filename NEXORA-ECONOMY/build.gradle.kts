@@ -10,7 +10,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly(files("../NEXORA-API/build/libs/NEXORA_API-2.5.0.jar"))
+    compileOnly(files("../NEXORA-API/build/libs/NEXORA_API-3.0.0.jar"))
     compileOnly("cn.nukkit:Nukkit:MOT-SNAPSHOT") { isTransitive = false }
 }
 

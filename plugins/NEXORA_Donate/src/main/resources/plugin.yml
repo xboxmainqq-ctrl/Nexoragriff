@@ -4,6 +4,7 @@ version: "2.3.1"
 api: ["1.0.0"]
 author: NEXORA
 description: "Единая проверка доступа и каталог привилегий NEXORA"
+depend: [NEXORA_API, NEXORA_DATA]
 softdepend: [NEXORA_AdminRanks]
 commands:
   donate:
