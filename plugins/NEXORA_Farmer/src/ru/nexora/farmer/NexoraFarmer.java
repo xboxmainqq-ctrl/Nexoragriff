@@ -148,19 +148,64 @@ public final class NexoraFarmer extends PluginBase {
         return total;
     }
 
-    private void take(Player p, Quest q, int amount) {
+    private boolean take(Player p, Quest q, int amount) {
+        Map<Integer, Item> before = new LinkedHashMap<>();
+        Map<Integer, Item> after = new LinkedHashMap<>();
         int left = amount;
         for (int slot = 0; slot < p.getInventory().getSize() && left > 0; slot++) {
-            Item it = p.getInventory().getItem(slot);
-            if (!matches(it, q)) continue;
-            int use = Math.min(left, it.getCount());
-            if (use >= it.getCount()) {
-                p.getInventory().setItem(slot, Item.get(Item.AIR));
-            } else {
-                it.setCount(it.getCount() - use);
-                p.getInventory().setItem(slot, it);
-            }
+            Item stack = p.getInventory().getItem(slot);
+            if (!matches(stack, q)) continue;
+            int use = Math.min(left, stack.getCount());
+            Item replacement = stack.clone();
+            replacement.setCount(stack.getCount() - use);
+            before.put(slot, stack.clone());
+            after.put(slot, replacement.isNull() ? Item.get(Item.AIR) : replacement);
             left -= use;
+        }
+        if (left != 0) return false;
+
+        List<Integer> applied = new ArrayList<>();
+        for (Map.Entry<Integer, Item> change : after.entrySet()) {
+            int slot = change.getKey();
+            Item expected = change.getValue();
+            if (!p.getInventory().setItem(slot, expected)) {
+                rollbackTake(p, before, applied);
+                return false;
+            }
+            Item actual = p.getInventory().getItem(slot);
+            boolean matchesExpected = expected == null || expected.isNull()
+                    ? actual == null || actual.isNull()
+                    : actual != null && !actual.isNull()
+                        && actual.getCount() == expected.getCount()
+                        && actual.equals(expected, true, true);
+            if (!matchesExpected) {
+                rollbackTake(p, before, applied);
+                if (!p.getInventory().setItem(slot, before.get(slot))) {
+                    getLogger().error("Farmer: не удалось восстановить слот " + slot + " игрока " + p.getName());
+                }
+                return false;
+            }
+            applied.add(slot);
+        }
+        return true;
+    }
+
+    private void rollbackTake(Player p, Map<Integer, Item> before, List<Integer> applied) {
+        for (int i = applied.size() - 1; i >= 0; i--) {
+            int slot = applied.get(i);
+            if (!p.getInventory().setItem(slot, before.get(slot))) {
+                getLogger().error("Farmer: не удалось откатить слот " + slot + " игрока " + p.getName());
+            }
+        }
+    }
+
+    private void refund(Player p, Item item) {
+        if (item == null || item.isNull()) return;
+        for (Item leftover : p.getInventory().addItem(item)) {
+            if (leftover != null && !leftover.isNull()) {
+                p.getLevel().dropItem(p, leftover, null, true, 40);
+                getLogger().warning("Farmer: остаток возврата выброшен рядом с " + p.getName());
+            }
         }
     }
 
@@ -205,7 +250,10 @@ public final class NexoraFarmer extends PluginBase {
             say(p, "§cНе хватает: " + have + "/" + q.amount() + " (" + itemName(q) + ")");
             return false;
         }
-        take(p, q, q.amount());
+        if (!take(p, q, q.amount())) {
+            say(p, "§cНе удалось безопасно списать урожай. Предметы не потеряны, попробуй ещё раз.");
+            return false;
+        }
         long reward = q.coins();
         progress.set("players." + p.getUniqueId() + "." + q.id(), true);
         int total = doneCount(p);
@@ -220,7 +268,7 @@ public final class NexoraFarmer extends PluginBase {
         if (!deposit(p.getUniqueId(), reward)) {
             progress.remove("players." + p.getUniqueId() + "." + q.id());
             if (bonus > 0) progress.remove(bonusKey);
-            p.getInventory().addItem(Item.get(q.itemId(), q.meta(), q.amount()));
+            refund(p, Item.get(q.itemId(), q.meta(), q.amount()));
             say(p, "§cЭкономика сейчас недоступна, предметы возвращены.");
             return false;
         }
