@@ -24,6 +24,7 @@ on:
       - "plugins/NEXORA_Events/**"
       - "plugins/NEXORA_Diagnostics/**"
       - "plugins/NEXORA_Cosmetics/**"
+      - "plugins/NEXORA_TAB/**"
       - ".github/workflows/build-main-server-pack.yml"
   workflow_dispatch:
 
@@ -77,6 +78,7 @@ jobs:
             NEXORA_Survival \
             NEXORA_PvP \
             NEXORA_Scoreboard \
+            NEXORA_TAB \
             NEXORA_Market \
             NEXORA_Artifacts \
             NEXORA_Regions \
@@ -111,6 +113,7 @@ jobs:
             NEXORA_Survival \
             NEXORA_PvP \
             NEXORA_Scoreboard \
+            NEXORA_TAB \
             NEXORA_Market \
             NEXORA_Artifacts \
             NEXORA_Regions \
@@ -157,6 +160,7 @@ jobs:
               NEXORA_Survival \
               NEXORA_PvP \
               NEXORA_Scoreboard \
+            NEXORA_TAB \
               NEXORA_Market \
               NEXORA_Artifacts \
               NEXORA_Regions \
