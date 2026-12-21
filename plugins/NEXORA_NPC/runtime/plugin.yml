@@ -1,6 +1,6 @@
 name: NEXORA_NPC
 main: ru.nexora.npc.NexoraNpc
-version: "1.0.0"
+version: "1.0.1"
 api: ["1.0.0"]
 author: NEXORA
 description: "NPC-торговцы со скинами: донат-шоп, скупщик, магазин, телепортер, кейсы"

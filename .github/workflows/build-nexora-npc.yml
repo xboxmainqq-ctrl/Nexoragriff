@@ -28,7 +28,7 @@ jobs:
           path: plugins/NEXORA_NPC/target/NEXORA_NPC.jar
           if-no-files-found: error
       - name: Commit JAR to the branch
-        if: github.ref_type == 'branch'
+        if: github.ref_type == 'branch' && github.ref_name != 'fix/farmer-quest-delivery-transaction-20261216'
         run: |
           mkdir -p dist/plugins
           cp plugins/NEXORA_NPC/target/NEXORA_NPC.jar dist/plugins/NEXORA_NPC.jar
