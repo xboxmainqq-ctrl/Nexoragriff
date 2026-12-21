@@ -80,6 +80,7 @@ jobs:
             NEXORA_PvP \
             NEXORA_Scoreboard \
             NEXORA_TAB \
+            NEXORA_Invsee \
             NEXORA_Market \
             NEXORA_Artifacts \
             NEXORA_Regions \
@@ -115,6 +116,7 @@ jobs:
             NEXORA_PvP \
             NEXORA_Scoreboard \
             NEXORA_TAB \
+            NEXORA_Invsee \
             NEXORA_Market \
             NEXORA_Artifacts \
             NEXORA_Regions \
@@ -162,6 +164,7 @@ jobs:
               NEXORA_PvP \
               NEXORA_Scoreboard \
             NEXORA_TAB \
+            NEXORA_Invsee \
               NEXORA_Market \
               NEXORA_Artifacts \
               NEXORA_Regions \
