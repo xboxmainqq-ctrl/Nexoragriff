@@ -149,6 +149,18 @@ extends PluginBase {
         this.economy.deposit(id, amount);
     }
 
+    /** Public economy bridge used by NEXORA_Market for safe purchases. */
+    public boolean withdraw(UUID id, long amount) {
+        return id != null && amount > 0L && this.economy != null
+                && this.economy.withdraw(id, amount);
+    }
+
+    /** Idempotent seller payout bridge. Repeating the same transaction never credits twice. */
+    public boolean depositOnce(UUID id, String transactionId, long amount) {
+        return id != null && amount > 0L && this.economy != null
+                && this.economy.depositOnce(id, transactionId, amount);
+    }
+
     EconomyModule economy() {
         return this.economy;
     }

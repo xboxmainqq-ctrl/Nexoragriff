@@ -1,6 +1,6 @@
 name: NEXORA_PvP
 main: ru.nexora.pvp.NEXORAPvP
-version: "1.0.0"
+version: "1.0.2"
 api: ["1.0.0"]
 softdepend: ["NEXORA_Donate", "NEXORA_Survival"]
 author: NEXORA

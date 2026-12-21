@@ -355,7 +355,18 @@ final class ShopModule {
             return;
         }
         for (Item stack : stacks) {
-            player.getInventory().addItem(stack);
+            Item[] leftovers = player.getInventory().addItem(stack);
+            if (leftovers == null || leftovers.length == 0) {
+                continue;
+            }
+            for (Item leftover : leftovers) {
+                if (leftover != null && !leftover.isNull()) {
+                    player.getLevel().dropItem(player, leftover, null, true, 40);
+                    plugin.getLogger().warning("Магазин: остаток товара \"" + good.name()
+                            + "\" не поместился в инвентарь игрока " + player.getName()
+                            + " и выброшен рядом с ним.");
+                }
+            }
         }
         player.sendMessage(PREFIX + "§aКуплено: " + good.name()
                 + (good.single() ? "" : " §7×" + (long) good.count() * packs) + " §8за §e" + fmt(total) + " §6" + currency());
