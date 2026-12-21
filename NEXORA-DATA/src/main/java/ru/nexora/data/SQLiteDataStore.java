@@ -108,6 +108,24 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
                         counterparty_uuid TEXT,
                         description TEXT NOT NULL
                     )
+                    """);
+            // Upgrade existing databases without discarding transaction history.
+            boolean hasOperationKey = false;
+            try (ResultSet columns = statement.executeQuery("PRAGMA table_info(economy_transactions)")) {
+                while (columns.next()) {
+                    if ("operation_key".equalsIgnoreCase(columns.getString("name"))) {
+                        hasOperationKey = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasOperationKey) {
+                statement.execute("ALTER TABLE economy_transactions ADD COLUMN operation_key TEXT");
+            }
+            statement.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_economy_operation_key
+                    ON economy_transactions(operation_key)
+                    WHERE operation_key IS NOT NULL
                     """);            statement.execute("""
                     CREATE TABLE IF NOT EXISTS premium_currency_accounts (
                         player_uuid TEXT PRIMARY KEY,
@@ -195,13 +213,25 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
             UUID counterparty,
             String description
     ) throws SQLException {
+        return insertTransaction(playerId, type, amount, balanceAfter, counterparty, description, null);
+    }
+
+    private EconomyTransaction insertTransaction(
+            UUID playerId,
+            EconomyTransactionType type,
+            BigDecimal amount,
+            BigDecimal balanceAfter,
+            UUID counterparty,
+            String description,
+            String operationKey
+    ) throws SQLException {
         UUID transactionId = UUID.randomUUID();
         Instant createdAt = Instant.now();
         try (PreparedStatement insert = connection.prepareStatement("""
                 INSERT INTO economy_transactions(
                     transaction_id, player_uuid, type, amount, balance_after,
-                    created_at, counterparty_uuid, description
-                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+                    created_at, counterparty_uuid, description, operation_key
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             insert.setString(1, transactionId.toString());
             insert.setString(2, playerId.toString());
@@ -211,12 +241,53 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
             insert.setLong(6, createdAt.toEpochMilli());
             insert.setString(7, counterparty == null ? null : counterparty.toString());
             insert.setString(8, description);
+            insert.setString(9, operationKey);
             insert.executeUpdate();
         }
         return new EconomyTransaction(
                 transactionId, playerId, type, amount, balanceAfter,
                 createdAt, counterparty, description
         );
+    }
+
+    private void validateOperationKey(String operationKey) {
+        Objects.requireNonNull(operationKey, "operationKey");
+        if (operationKey.isBlank() || operationKey.length() > 128) {
+            throw new IllegalArgumentException("operationKey must contain 1 to 128 characters");
+        }
+    }
+
+    private Optional<EconomyTransaction> findTransactionByOperationKey(String operationKey) throws SQLException {
+        try (PreparedStatement query = connection.prepareStatement(
+                "SELECT * FROM economy_transactions WHERE operation_key = ?")) {
+            query.setString(1, operationKey);
+            try (ResultSet result = query.executeQuery()) {
+                if (!result.next()) return Optional.empty();
+                String counterparty = result.getString("counterparty_uuid");
+                return Optional.of(new EconomyTransaction(
+                        UUID.fromString(result.getString("transaction_id")),
+                        UUID.fromString(result.getString("player_uuid")),
+                        EconomyTransactionType.valueOf(result.getString("type")),
+                        new BigDecimal(result.getString("amount")),
+                        new BigDecimal(result.getString("balance_after")),
+                        Instant.ofEpochMilli(result.getLong("created_at")),
+                        counterparty == null ? null : UUID.fromString(counterparty),
+                        result.getString("description")
+                ));
+            }
+        }
+    }
+
+    private EconomyTransaction requireMatchingOperation(
+            EconomyTransaction transaction, UUID playerId,
+            EconomyTransactionType type, BigDecimal amount
+    ) {
+        if (!transaction.playerId().equals(playerId)
+                || transaction.type() != type
+                || transaction.amount().compareTo(amount) != 0) {
+            throw new IllegalStateException("Economy operation key was already used with different arguments");
+        }
+        return transaction;
     }
 
     private void validateAmount(BigDecimal amount) {
@@ -442,6 +513,78 @@ final class SQLiteDataStore implements PlayerProfileService, EconomyService, Pre
                 EconomyTransaction transaction = insertTransaction(
                         playerId, EconomyTransactionType.WITHDRAW, amount,
                         updated, null, description);
+                connection.commit();
+                return transaction;
+            } catch (Exception exception) {
+                connection.rollback();
+                throw exception;
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        });
+    }
+
+    @Override
+    public CompletionStage<EconomyTransaction> depositOnce(
+            UUID playerId, String operationKey, BigDecimal amount, String description
+    ) {
+        Objects.requireNonNull(playerId, "playerId");
+        validateOperationKey(operationKey);
+        validateAmount(amount);
+        validateDescription(description);
+        return submit(() -> {
+            connection.setAutoCommit(false);
+            try {
+                Optional<EconomyTransaction> existing = findTransactionByOperationKey(operationKey);
+                if (existing.isPresent()) {
+                    EconomyTransaction transaction = requireMatchingOperation(
+                            existing.get(), playerId, EconomyTransactionType.DEPOSIT, amount);
+                    connection.commit();
+                    return transaction;
+                }
+                BigDecimal updated = readBalance(playerId).add(amount);
+                writeBalance(playerId, updated);
+                EconomyTransaction transaction = insertTransaction(
+                        playerId, EconomyTransactionType.DEPOSIT, amount,
+                        updated, null, description, operationKey);
+                connection.commit();
+                return transaction;
+            } catch (Exception exception) {
+                connection.rollback();
+                throw exception;
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        });
+    }
+
+    @Override
+    public CompletionStage<EconomyTransaction> withdrawOnce(
+            UUID playerId, String operationKey, BigDecimal amount, String description
+    ) {
+        Objects.requireNonNull(playerId, "playerId");
+        validateOperationKey(operationKey);
+        validateAmount(amount);
+        validateDescription(description);
+        return submit(() -> {
+            connection.setAutoCommit(false);
+            try {
+                Optional<EconomyTransaction> existing = findTransactionByOperationKey(operationKey);
+                if (existing.isPresent()) {
+                    EconomyTransaction transaction = requireMatchingOperation(
+                            existing.get(), playerId, EconomyTransactionType.WITHDRAW, amount);
+                    connection.commit();
+                    return transaction;
+                }
+                BigDecimal current = readBalance(playerId);
+                if (current.compareTo(amount) < 0) {
+                    throw new IllegalStateException("Insufficient funds");
+                }
+                BigDecimal updated = current.subtract(amount);
+                writeBalance(playerId, updated);
+                EconomyTransaction transaction = insertTransaction(
+                        playerId, EconomyTransactionType.WITHDRAW, amount,
+                        updated, null, description, operationKey);
                 connection.commit();
                 return transaction;
             } catch (Exception exception) {
