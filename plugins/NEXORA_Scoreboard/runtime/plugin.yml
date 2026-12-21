@@ -1,6 +1,6 @@
 name: NEXORA_Scoreboard
 main: ru.nexora.scoreboard.NEXORAScoreboard
-version: "2.0.0"
+version: "2.1.0"
 api: ["1.0.0"]
 author: NEXORA
-description: "NEXORA HUD 2.0: sidebar, action bar and personal notifications"
+description: "NEXORA sidebar scoreboard only"
