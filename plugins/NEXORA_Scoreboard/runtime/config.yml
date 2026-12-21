@@ -55,16 +55,19 @@ icons:
   online: "&a●"
   world: "&3⌂"
 
-refresh-ticks: 20
+refresh-ticks: 40
 
 # --- Title ---
 # rgb   - plain letters whose colours run through the rainbow like an RGB strip (default, no pack needed).
 # glyph - the NEXORA wordmark from the resource pack NEXORA_Scoreboard (custom letters).
 # text  - plain letters with a fixed gradient (title-colors).
-title-mode: "rgb"
+title-mode: "text"
 title-name: "NEXORA"
-# RGB: how often the colours shift, in ticks (20 = 1 second; minimum 5) and the colours in order.
-rgb-ticks: 10
+# RGB animation is disabled by default because it recreates the sidebar and sends a packet burst.
+# Enable only if wanted; the implementation enforces a 5-second minimum interval.
+title-animation:
+  enabled: false
+rgb-ticks: 100
 rgb-colors: ["&c", "&6", "&e", "&a", "&b", "&9", "&d"]
 title-bold-letters: true
 # Row texts of the board.
