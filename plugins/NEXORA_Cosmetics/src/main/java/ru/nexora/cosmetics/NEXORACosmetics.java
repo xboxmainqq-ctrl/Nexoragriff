@@ -49,7 +49,6 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         saveDefaultConfig();
         if (!getDataFolder().exists()) getDataFolder().mkdirs();
         data = new Config(new File(getDataFolder(), "players.yml"), Config.YAML);
-        disableLegacyPlayerAura();
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getScheduler().scheduleRepeatingTask(this, this::tickAuras,
             Math.max(5, Math.min(20, getConfig().getInt("aura.interval-ticks", 5))));
@@ -74,22 +73,6 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
         String base = path(player);
         if (data.exists(base + ".aura.enabled") || data.exists(base + ".aura.tier")) return;
         UUID uuid = player.getUniqueId();
-        Plugin beasts = getServer().getPluginManager().getPlugin("NEXORA_Beasts");
-        if (beasts != null) {
-            File oldFile = new File(beasts.getDataFolder(), "players.yml");
-            if (oldFile.isFile()) {
-                Config old = new Config(oldFile, Config.YAML);
-                String oldBase = "players." + uuid + ".aura";
-                if (old.exists(oldBase + ".tier") || old.exists(oldBase + ".enabled")) {
-                    data.set(base + ".aura.tier", old.getInt(oldBase + ".tier", 0));
-                    data.set(base + ".aura.enabled", old.getBoolean(oldBase + ".enabled", true));
-                    data.set(base + ".aura.style", old.getString(oldBase + ".style", "classic"));
-                    data.save();
-                    player.sendMessage("§aТвои старые настройки ауры перенесены в NEXORA Cosmetics.");
-                    return;
-                }
-            }
-        }
         Plugin donate = getServer().getPluginManager().getPlugin("NEXORA_Donate");
         if (donate != null) {
             File oldFile = new File(donate.getDataFolder(), "ranks.yml");
@@ -101,18 +84,6 @@ public final class NEXORACosmetics extends PluginBase implements Listener {
                     player.sendMessage("§aСтарая настройка донат-ауры перенесена.");
                 }
             }
-        }
-    }
-
-    private void disableLegacyPlayerAura() {
-        Plugin beasts = getServer().getPluginManager().getPlugin("NEXORA_Beasts");
-        if (beasts == null || !beasts.isEnabled()) return;
-        try {
-            beasts.getConfig().set("player-aura", false);
-            beasts.saveConfig();
-            getLogger().info("Старая аура владельца отключена; ауры существ NEXORA_Beasts сохранены.");
-        } catch (RuntimeException error) {
-            getLogger().warning("Не удалось автоматически отключить старую ауру BEASTS: " + error.getMessage());
         }
     }
 
