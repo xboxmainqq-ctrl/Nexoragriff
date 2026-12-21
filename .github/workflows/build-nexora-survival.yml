@@ -20,6 +20,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Build NEXORA API dependency
+        run: gradle --no-daemon -p NEXORA-API clean build
       - name: Build plugin
         run: mvn -B -f plugins/NEXORA_Survival/pom.xml clean package
       - uses: actions/upload-artifact@v4
