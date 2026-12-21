@@ -1,14 +1,13 @@
 name: Build NEXORA AdminRanks
 on:
   push:
-    branches: [main, sources-and-fixes]
     paths:
       - "plugins/NEXORA_AdminRanks/pom.xml"
       - "plugins/NEXORA_AdminRanks/src/**"
       - ".github/workflows/build-nexora-adminranks.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: nexora-adminranks-${{ github.ref }}
   cancel-in-progress: false
@@ -22,6 +21,10 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build NEXORA API dependency
+        working-directory: NEXORA-API
+        run: gradle --no-daemon clean build
       - name: Build NEXORA_AdminRanks
         working-directory: plugins/NEXORA_AdminRanks
         run: mvn --batch-mode --no-transfer-progress clean package
@@ -31,3 +34,20 @@ jobs:
           path: plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar
           if-no-files-found: error
           retention-days: 90
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            cp plugins/NEXORA_AdminRanks/target/NEXORA_AdminRanks.jar dist/plugins/NEXORA_AdminRanks.jar
+            git add -f dist/plugins/NEXORA_AdminRanks.jar
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Build NEXORA_AdminRanks.jar [skip ci]"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            sleep 2
+          done
+          exit 1

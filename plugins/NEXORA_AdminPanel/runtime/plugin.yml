@@ -4,7 +4,7 @@ version: "1.0.0"
 api: ["1.0.0"]
 author: NEXORA
 description: "Blue staff control panel for NEXORA"
-softdepend: [NEXORA_AdminRanks, NEXORA_Survival]
+depend: [NEXORA_Permissions]
 commands:
   adminpanel:
     description: Открыть панель администрации NEXORA
@@ -14,10 +14,3 @@ commands:
     description: Сообщение в закрытый чат администрации
     usage: "/adminchat <сообщение>"
     aliases: ["ac"]
-permissions:
-  nexora.adminpanel.access:
-    description: Доступ к панели администрации NEXORA
-    default: op
-  nexora.adminpanel.chat:
-    description: Доступ к административному чату NEXORA
-    default: op
