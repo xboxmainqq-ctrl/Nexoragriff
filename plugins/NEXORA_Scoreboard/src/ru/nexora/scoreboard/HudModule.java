@@ -4,6 +4,7 @@ import cn.nukkit.Player;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.player.PlayerJoinEvent;
+import cn.nukkit.event.player.PlayerDeathEvent;
 import cn.nukkit.event.player.PlayerQuitEvent;
 import cn.nukkit.network.protocol.types.DisplaySlot;
 import cn.nukkit.network.protocol.types.SortOrder;
@@ -11,6 +12,8 @@ import cn.nukkit.plugin.Plugin;
 import cn.nukkit.scoreboard.scoreboard.IScoreboard;
 import cn.nukkit.scoreboard.scoreboard.Scoreboard;
 import cn.nukkit.utils.Config;
+import cn.nukkit.utils.BossBarColor;
+import cn.nukkit.utils.DummyBossBar;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -18,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Collections;
 
 final class HudModule implements Listener {
     // Plain Unicode symbols: Bedrock draws them itself, no client resource pack is needed.
@@ -42,6 +46,7 @@ final class HudModule implements Listener {
 
     private final NEXORAScoreboard plugin;
     private final Map<UUID, IScoreboard> boards = new HashMap<>();
+    private final Map<UUID, DummyBossBar> combatBars = new HashMap<>();
     /** Title each player's board was created with; the board is rebuilt when the title changes. */
     private final Map<UUID, String> titles = new HashMap<>();
     /** Last rows sent to each player, so the moving title can rebuild the board without asking other plugins again. */
@@ -55,7 +60,27 @@ final class HudModule implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        show(event.getPlayer());
+        Player player = event.getPlayer();
+        show(player);
+        if (cfg().getBoolean("notifications.join", true)) {
+            plugin.getServer().getScheduler().scheduleDelayedTask(plugin, () ->
+                    plugin.getServer().broadcastTitle(
+                            color(cfg().getString("notifications.join-title", "&bДобро пожаловать")),
+                            color(cfg().getString("notifications.join-subtitle", "&fна сервер &bNEXORA")),
+                            5, 35, 10, Collections.singletonList(player)), 10);
+        }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        if (!cfg().getBoolean("notifications.death", true)) {
+            return;
+        }
+        Player player = event.getEntity();
+        plugin.getServer().broadcastTitle(
+                color(cfg().getString("notifications.death-title", "&cВы погибли")),
+                color(cfg().getString("notifications.death-subtitle", "&7Не сдавайся!")),
+                3, 30, 8, Collections.singletonList(player));
     }
 
     @EventHandler
@@ -89,9 +114,10 @@ final class HudModule implements Listener {
         lines.add("§r §e▲ §7Пинг: " + pingColor(ping) + ping + " §7мс");
         lines.add("§r §a● §7Онлайн: §a" + online + "§7/" + maxPlayers);
         lines.add("§r §e♛ §7Ранг: " + readRank(id));
-        lines.add("§r §c♦ §7Клан: §f" + cfg().getString("no-clan-text", "нет"));
-        lines.add("§r §a♣ §7Уровень: §a(" + player.getExperienceLevel() + ")");
+        lines.add("§r §3⌂ §7Мир: §b" + player.getLevel().getName());
+        lines.add("§r §a♣ §7Уровень: §a" + player.getExperienceLevel());
         lines.add("§r §c⚔ §7Убийств: §c" + kills + " §8│ §7☠ §f" + deaths);
+        lines.add("§r §a✧ §7K/D: §a" + kdRatio(kills, deaths));
         lines.add("§r §6$ §f§lБаланс: §6§l" + (coins < 0 ? "—" : String.valueOf(coins)));
         lines.add("§r §b◆ §7NexCoin: §b" + nexCoins);
         if (combatSeconds > 0) {
@@ -100,6 +126,61 @@ final class HudModule implements Listener {
         java.util.Collections.reverse(lines);
         lastLines.put(id, lines);
         board.setLines(lines);
+        updateActionBar(player, ping, combatSeconds);
+        updateCombatBossBar(player, combatSeconds);
+    }
+
+    private void updateActionBar(Player player, int ping, int combatSeconds) {
+        if (!cfg().getBoolean("actionbar.enabled", true)) {
+            return;
+        }
+        String template = cfg().getString("actionbar.format",
+                "&c❤ &f{health}/{max_health}  &b⌖ &f{x} {y} {z}  &e⌁ &f{ping}ms");
+        String message = template
+                .replace("{health}", String.valueOf(Math.max(0, Math.round(player.getHealth()))))
+                .replace("{max_health}", String.valueOf(Math.max(1, Math.round(player.getMaxHealth()))))
+                .replace("{x}", String.valueOf(player.getFloorX()))
+                .replace("{y}", String.valueOf(player.getFloorY()))
+                .replace("{z}", String.valueOf(player.getFloorZ()))
+                .replace("{ping}", String.valueOf(ping))
+                .replace("{world}", player.getLevel().getName())
+                .replace("{level}", String.valueOf(player.getExperienceLevel()))
+                .replace("{combat}", combatSeconds > 0 ? "БОЙ" : "мир")
+                .replace("{combat_seconds}", String.valueOf(Math.max(0, combatSeconds)));
+        plugin.getServer().broadcastActionBar(color(message), 1, 25, 2,
+                Collections.singletonList(player));
+    }
+
+    /** Shows a per-player red boss bar only while the PvP plugin reports active combat. */
+    private void updateCombatBossBar(Player player, int combatSeconds) {
+        UUID id = player.getUniqueId();
+        if (!cfg().getBoolean("combat-bossbar.enabled", true) || combatSeconds <= 0) {
+            DummyBossBar old = combatBars.remove(id);
+            if (old != null) {
+                old.destroy();
+            }
+            return;
+        }
+
+        int duration = Math.max(1, cfg().getInt("combat-bossbar.duration-seconds", 15));
+        float progress = Math.max(0f, Math.min(100f, combatSeconds * 100f / duration));
+        String title = color(cfg().getString("combat-bossbar.format", "&c⚔ В БОЮ &f• &c{seconds}с")
+                .replace("{seconds}", String.valueOf(combatSeconds)));
+
+        DummyBossBar bar = combatBars.get(id);
+        if (bar == null) {
+            bar = new DummyBossBar.Builder(player)
+                    .text(title)
+                    .length(progress)
+                    .color(BossBarColor.RED)
+                    .build();
+            combatBars.put(id, bar);
+            bar.create();
+        } else {
+            bar.setText(title);
+            bar.setLength(progress);
+            bar.updateBossEntityPosition();
+        }
     }
 
     /** An empty row. Every row of a board must be different, so each spacer ends in its own invisible colour code. */
@@ -291,6 +372,10 @@ final class HudModule implements Listener {
 
     private void hide(Player player) {
         titles.remove(player.getUniqueId());
+        DummyBossBar combatBar = combatBars.remove(player.getUniqueId());
+        if (combatBar != null) {
+            combatBar.destroy();
+        }
         lastLines.remove(player.getUniqueId());
         IScoreboard board = boards.remove(player.getUniqueId());
         if (board != null) {
@@ -305,5 +390,6 @@ final class HudModule implements Listener {
         boards.clear();
         titles.clear();
         lastLines.clear();
+        combatBars.clear();
     }
 }
