@@ -307,17 +307,19 @@ public final class NexoraSeller extends PluginBase implements Listener {
             }
             pieces += item.getCount();
             total += (long) entry.price * item.getCount();
-            selected.put(slot.getKey(), item);
+            selected.put(slot.getKey(), item.clone());
         }
         if (total <= 0) {
             return new long[]{0, 0};
         }
-        // Credit first: if the economy bridge fails, never remove the player's items.
-        if (!deposit(player, total)) {
+        // Remove and verify first. If another plugin cancels an inventory change, no payment is made.
+        if (!removeSelected(player, selected)) {
+            player.sendMessage(PREFIX + "§cНе удалось безопасно забрать предметы. Продажа отменена.");
             return new long[]{0, 0};
         }
-        for (Integer slot : selected.keySet()) {
-            player.getInventory().clear(slot);
+        if (!deposit(player, total)) {
+            restoreSelected(player, selected);
+            return new long[]{0, 0};
         }
         return new long[]{pieces, total};
     }
@@ -352,6 +354,70 @@ public final class NexoraSeller extends PluginBase implements Listener {
         redraw(player);
     }
 
+    private boolean removeSelected(Player player, Map<Integer, Item> selected) {
+        for (Map.Entry<Integer, Item> entry : selected.entrySet()) {
+            Item current = player.getInventory().getItem(entry.getKey());
+            if (!sameStack(current, entry.getValue())) return false;
+        }
+        List<Integer> removed = new ArrayList<>();
+        for (Map.Entry<Integer, Item> entry : selected.entrySet()) {
+            int slot = entry.getKey();
+            if (!player.getInventory().clear(slot)) {
+                restoreSelectedSlots(player, selected, removed);
+                return false;
+            }
+            Item current = player.getInventory().getItem(slot);
+            if (current != null && !current.isNull()) {
+                restoreItem(player, slot, entry.getValue(), Item.get(Item.AIR));
+                restoreSelectedSlots(player, selected, removed);
+                return false;
+            }
+            removed.add(slot);
+        }
+        return true;
+    }
+
+    private void restoreSelected(Player player, Map<Integer, Item> selected) {
+        restoreSelectedSlots(player, selected, new ArrayList<>(selected.keySet()));
+    }
+
+    private void restoreSelectedSlots(Player player, Map<Integer, Item> selected, List<Integer> slots) {
+        for (int i = slots.size() - 1; i >= 0; i--) {
+            int slot = slots.get(i);
+            restoreItem(player, slot, selected.get(slot), Item.get(Item.AIR));
+        }
+    }
+
+    private void restoreItem(Player player, int slot, Item item) {
+        restoreItem(player, slot, item, Item.get(Item.AIR));
+    }
+
+    private void restoreItem(Player player, int slot, Item item, Item expectedCurrent) {
+        if (item == null || item.isNull()) return;
+        Item current = player.getInventory().getItem(slot);
+        if (sameStack(current, item)) return;
+        if (sameStack(current, expectedCurrent)
+                && player.getInventory().setItem(slot, item.clone())
+                && sameStack(player.getInventory().getItem(slot), item)) return;
+        if (current == null || current.isNull()) {
+            if (player.getInventory().setItem(slot, item.clone())
+                    && sameStack(player.getInventory().getItem(slot), item)) return;
+        }
+        for (Item leftover : player.getInventory().addItem(item.clone())) {
+            if (leftover != null && !leftover.isNull()) {
+                player.getLevel().dropItem(player, leftover, null, true, 40);
+                getLogger().warning("Скупщик: остаток возврата выброшен рядом с " + player.getName());
+            }
+        }
+    }
+
+    private static boolean sameStack(Item actual, Item expected) {
+        if (expected == null || expected.isNull()) return actual == null || actual.isNull();
+        return actual != null && !actual.isNull()
+                && actual.getCount() == expected.getCount()
+                && actual.equals(expected, true, true);
+    }
+
     private void sellHand(Player player, String[] args) {
         Item hand = player.getInventory().getItemInHand();
         PriceBook.Entry entry = entryOf(hand);
@@ -372,14 +438,19 @@ public final class NexoraSeller extends PluginBase implements Listener {
             return;
         }
         long total = (long) entry.price * count;
-        if (!deposit(player, total)) {
+        int slot = player.getInventory().getHeldItemIndex();
+        Item original = hand.clone();
+        Item replacement = hand.clone();
+        replacement.setCount(hand.getCount() - count);
+        Item expected = replacement.isNull() ? Item.get(Item.AIR) : replacement;
+        if (!player.getInventory().setItem(slot, expected) || !sameStack(player.getInventory().getItem(slot), expected)) {
+            restoreItem(player, slot, original, expected);
+            player.sendMessage(PREFIX + "§cНе удалось безопасно забрать предмет. Продажа отменена.");
             return;
         }
-        if (count >= hand.getCount()) {
-            player.getInventory().setItemInHand(Item.get(0, 0, 0));
-        } else {
-            hand.setCount(hand.getCount() - count);
-            player.getInventory().setItemInHand(hand);
+        if (!deposit(player, total)) {
+            restoreItem(player, slot, original, expected);
+            return;
         }
         player.sendMessage(PREFIX + "§aПродано §f" + entry.name + " §7× §f" + count + " §aза " + money(total));
     }
