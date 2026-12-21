@@ -26,7 +26,7 @@ public final class NEXORAScoreboard extends PluginBase {
         for (Player player : getServer().getOnlinePlayers().values()) {
             hud.show(player);
         }
-        getLogger().info("NEXORA_Scoreboard включён: обычный HUD и отдельный PvP-режим.");
+        getLogger().info("NEXORA_Scoreboard включён: только боковой скорборд.");
     }
 
     @Override
