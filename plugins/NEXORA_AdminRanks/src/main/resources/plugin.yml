@@ -1,0 +1,12 @@
+name: NEXORA_AdminRanks
+main: ru.nexora.adminranks.NEXORAAdminRanks
+version: "2.0.0"
+api: ["1.0.0"]
+load: POSTWORLD
+author: NEXORA
+depend: [NEXORA_API, NEXORA_DATA]
+description: "NEXORA rank assignments backed by NEXORA_API / SQLite"
+commands:
+  adminrank:
+    description: Управление административными рангами NEXORA
+    usage: "/adminrank <игрок> <ранг|remove>"

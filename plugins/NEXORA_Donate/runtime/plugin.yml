@@ -1,0 +1,26 @@
+name: NEXORA_Donate
+main: ru.nexora.donate.NEXORADonate
+version: "2.3.1"
+api: ["1.0.0"]
+author: NEXORA
+description: "Единая проверка доступа и каталог привилегий NEXORA"
+depend: [NEXORA_API, NEXORA_DATA]
+softdepend: [NEXORA_AdminRanks]
+commands:
+  donate:
+    description: Открыть каталог донат-привилегий
+    usage: "/donate"
+    aliases: ["донат", "привилегии"]
+  donaterank:
+    description: Выдать или снять донат-привилегию
+    usage: "/donaterank <игрок> <ранг|remove>"
+  nexcoins:
+    description: Показать баланс премиальной валюты NEXCoins
+    usage: "/nexcoins [игрок]"
+  nexcoin:
+    description: Управление балансом NEXCoins (админ)
+    usage: "/nexcoin <give|take|set> <игрок> <количество>"
+permissions:
+  nexora.donate.manage:
+    description: Управление донат-привилегиями
+    default: op

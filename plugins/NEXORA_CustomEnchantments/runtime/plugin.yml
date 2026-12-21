@@ -1,0 +1,16 @@
+name: NEXORA_CustomEnchantments
+main: ru.nexora.customenchantments.NEXORACustomEnchantments
+version: "1.1.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Extended enchantment levels and custom enchantment effects for Nukkit-MOT"
+softdepend: [NEXORA_Donate]
+commands:
+  ce:
+    description: Управление расширенными зачарованиями NEXORA
+    usage: "/ce <list|enchant|remove>"
+    aliases: ["enchantments", "зачарования"]
+permissions:
+  nexora.customenchantments.admin:
+    description: Управление расширенными зачарованиями
+    default: op

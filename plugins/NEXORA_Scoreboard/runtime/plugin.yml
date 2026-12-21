@@ -1,0 +1,6 @@
+name: NEXORA_Scoreboard
+main: ru.nexora.scoreboard.NEXORAScoreboard
+version: "2.1.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "NEXORA sidebar scoreboard only"

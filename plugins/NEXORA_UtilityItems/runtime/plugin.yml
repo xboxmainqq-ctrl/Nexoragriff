@@ -1,0 +1,16 @@
+name: NEXORA_UtilityItems
+main: ru.nexora.utilityitems.NEXORAUtilityItems
+version: "1.0.1"
+api: ["1.0.0"]
+softdepend: ["NEXORA_Regions"]
+author: NEXORA
+description: "Полезные предметы для фермерства и выживания"
+commands:
+  farmitems:
+    description: Выдать предметы фермерства
+    aliases: [farm]
+    usage: "/farmitems [menu|give <игрок> <тип>]"
+permissions:
+  nexora.utilityitems.admin:
+    description: Управление предметами фермерства
+    default: op

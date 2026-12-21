@@ -1,0 +1,25 @@
+name: NEXORA_Farmer
+main: ru.nexora.farmer.NexoraFarmer
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Фермерские задания: сдай урожай и получи монеты и опыт"
+softdepend: [NEXORA_Survival]
+commands:
+  farmer:
+    description: Открыть фермерские задания
+    usage: "/farmer"
+    aliases: [fermer]
+  farmerform:
+    description: Окно сдачи текущего задания фермера
+    usage: "/farmerform"
+  farmerdeliver:
+    description: Сдать текущее задание фермера (служебная команда меню)
+    usage: "/farmerdeliver <id>"
+  farmeradmin:
+    description: Служебные команды фермера
+    usage: "/farmeradmin <reload|reset <ник>|check <id>>"
+permissions:
+  nexora.farmer.admin:
+    description: Управление фермерскими заданиями
+    default: op

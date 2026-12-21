@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "NEXORA · Кровавый пожиратель",
+    "description": "Кровавый демон с огромным лавовым демоническим топором, рваными крыльями и четырьмя щупальцами",
+    "uuid": "8fdbcb3a-8d37-4f5c-b8d9-2f6d85a9b301",
+    "version": [
+      1,
+      0,
+      31
+    ],
+    "min_engine_version": [
+      1,
+      20,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "9ad9ef2b-fc1c-4a57-bff3-2d46c9a2c302",
+      "version": [
+        1,
+        0,
+        31
+      ]
+    }
+  ]
+}

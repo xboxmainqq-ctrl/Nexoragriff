@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "NEXORA • Clean Scoreboard UI",
+    "description": "Прозрачный стильный скорборд NEXORA: аккуратная типографика, без чёрной подложки и красных чисел",
+    "uuid": "7b96a2c3-8f41-4e52-9c70-2a6f1d8b4305",
+    "version": [
+      1,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      20,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "8c07b3d4-9a52-4f63-ad81-3b7e2c9d5416",
+      "version": [
+        1,
+        1,
+        0
+      ]
+    }
+  ]
+}

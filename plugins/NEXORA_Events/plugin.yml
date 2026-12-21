@@ -1,0 +1,16 @@
+name: NEXORA_Events
+main: ru.nexora.events.NEXORAEvents
+version: "2.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Meteorite structure event with delayed loot unlock and boss bar timer"
+softdepend: [NEXORA_Donate, NEXORA_Artifacts]
+commands:
+  meteor:
+    description: Управление метеоритным событием
+    aliases: [meteorite]
+    usage: "/meteor [start|stop|status]"
+permissions:
+  nexora.events.admin:
+    description: Управление серверными событиями NEXORA
+    default: op

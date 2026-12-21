@@ -1,0 +1,126 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.nexora.blood_devourer": {
+      "initial_state": "idle",
+      "states": {
+        "idle": {
+          "animations": [
+            "idle"
+          ],
+          "transitions": [
+            {
+              "death": "!query.is_alive"
+            },
+            {
+              "hurt": "query.hurt_time > 0.0"
+            },
+            {
+              "slam": "query.is_attacking && query.modified_move_speed <= 0.02"
+            },
+            {
+              "attack": "query.is_attacking"
+            },
+            {
+              "walk": "query.modified_move_speed > 0.02"
+            }
+          ]
+        },
+        "walk": {
+          "animations": [
+            "walk"
+          ],
+          "transitions": [
+            {
+              "death": "!query.is_alive"
+            },
+            {
+              "hurt": "query.hurt_time > 0.0"
+            },
+            {
+              "slam": "query.is_attacking && query.modified_move_speed <= 0.02"
+            },
+            {
+              "attack": "query.is_attacking"
+            },
+            {
+              "idle": "query.modified_move_speed <= 0.02"
+            }
+          ]
+        },
+        "attack": {
+          "animations": [
+            "attack"
+          ],
+          "transitions": [
+            {
+              "death": "!query.is_alive"
+            },
+            {
+              "hurt": "query.hurt_time > 0.0"
+            },
+            {
+              "slam": "query.is_attacking && query.modified_move_speed <= 0.02"
+            },
+            {
+              "walk": "query.modified_move_speed > 0.02 && !query.is_attacking"
+            },
+            {
+              "idle": "!query.is_attacking && query.modified_move_speed <= 0.02"
+            }
+          ]
+        },
+        "slam": {
+          "animations": [
+            "slam",
+            "shockwave"
+          ],
+          "transitions": [
+            {
+              "death": "!query.is_alive"
+            },
+            {
+              "hurt": "query.hurt_time > 0.0"
+            },
+            {
+              "walk": "!query.is_attacking && query.modified_move_speed > 0.02"
+            },
+            {
+              "idle": "!query.is_attacking && query.modified_move_speed <= 0.02"
+            },
+            {
+              "attack": "query.is_attacking && query.modified_move_speed > 0.02"
+            }
+          ]
+        },
+        "hurt": {
+          "animations": [
+            "hurt"
+          ],
+          "transitions": [
+            {
+              "death": "!query.is_alive"
+            },
+            {
+              "slam": "query.hurt_time <= 0.0 && query.is_attacking && query.modified_move_speed <= 0.02"
+            },
+            {
+              "attack": "query.hurt_time <= 0.0 && query.is_attacking"
+            },
+            {
+              "walk": "query.hurt_time <= 0.0 && query.modified_move_speed > 0.02"
+            },
+            {
+              "idle": "query.hurt_time <= 0.0 && query.modified_move_speed <= 0.02"
+            }
+          ]
+        },
+        "death": {
+          "animations": [
+            "death"
+          ]
+        }
+      }
+    }
+  }
+}

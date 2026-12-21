@@ -1,0 +1,15 @@
+name: NEXORA_RealisticWorldGen
+main: ru.nexora.worldgen.NexoraWorldGenPlugin
+version: "0.9.0"
+api: ["1.0.0"]
+load: STARTUP
+author: NEXORA
+description: Realistic terrain generator with climate zones, fungal and crystal caves, underground lakes and waterfalls for Nukkit-MOT
+permissions:
+  nexora.worldgen.create:
+    description: Create, teleport to, and delete NEXORA worlds
+    default: op
+
+  nexora.worldgen.locate:
+    description: Locate and teleport to NEXORA underground structures
+    default: op

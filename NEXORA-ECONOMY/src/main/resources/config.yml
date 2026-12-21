@@ -1,0 +1,5 @@
+economy:
+  currency: "монет"
+  start-balance: 100
+  migration:
+    legacy-file: "../NEXORA_Survival/economy.yml"

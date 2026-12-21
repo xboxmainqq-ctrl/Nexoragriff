@@ -1,0 +1,32 @@
+name: Build NEXORA Blood Devourer
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_BloodDevourer/**"
+      - ".github/workflows/build-blood-devourer.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-blood-devourer-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_BloodDevourer
+        working-directory: plugins/NEXORA_BloodDevourer
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_BloodDevourer
+          path: plugins/NEXORA_BloodDevourer/target/nexora-blood-devourer-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 90

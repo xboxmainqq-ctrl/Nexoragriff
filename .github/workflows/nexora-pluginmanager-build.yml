@@ -1,0 +1,33 @@
+name: Build NEXORA PluginManager
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_PluginManager/**"
+      - ".github/workflows/nexora-pluginmanager-build.yml"
+  pull_request:
+    paths:
+      - "plugins/NEXORA_PluginManager/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/NEXORA_PluginManager
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -U clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-PluginManager-1.0.1
+          path: plugins/NEXORA_PluginManager/target/*.jar
+          if-no-files-found: error

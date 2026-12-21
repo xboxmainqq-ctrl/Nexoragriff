@@ -1,0 +1,17 @@
+name: NEXORA_Arena
+main: ru.nexora.arena.ArenaPlugin
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Big round arena with an invisible barrier: /arena build|setspawn|join|leave|info|on|off"
+commands:
+  arena:
+    description: NEXORA arena
+    usage: "/arena <join|leave|info|build|setspawn|on|off>"
+permissions:
+  nexora.arena.admin:
+    description: Build the arena and toggle the barrier
+    default: op
+  nexora.arena.bypass:
+    description: Ignore the arena barrier and block protection
+    default: op

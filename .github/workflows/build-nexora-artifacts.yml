@@ -1,0 +1,42 @@
+name: Build NEXORA_Artifacts
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Artifacts/**"
+      - ".github/workflows/build-nexora-artifacts.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nexora-artifacts-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_Artifacts/pom.xml clean package
+      - name: Stage JAR
+        run: |
+          mkdir -p plugins/NEXORA_Artifacts/dist
+          cp plugins/NEXORA_Artifacts/target/NEXORA_Artifacts.jar plugins/NEXORA_Artifacts/dist/NEXORA_Artifacts.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Artifacts
+          path: plugins/NEXORA_Artifacts/dist/NEXORA_Artifacts.jar
+          if-no-files-found: error
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          cp plugins/NEXORA_Artifacts/dist/NEXORA_Artifacts.jar dist/plugins/NEXORA_Artifacts.jar
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f dist/plugins/NEXORA_Artifacts.jar
+          git diff --cached --quiet || (git commit -m "Build NEXORA_Artifacts.jar [skip ci]" && git push)

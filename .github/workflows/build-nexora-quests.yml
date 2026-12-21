@@ -1,0 +1,31 @@
+name: Build NEXORA_Quests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/NEXORA_Quests/**'
+      - '.github/workflows/build-nexora-quests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build plugin
+        working-directory: plugins/NEXORA_Quests
+        run: mvn --batch-mode --no-transfer-progress clean package
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Quests
+          path: plugins/NEXORA_Quests/target/nexora-quests-1.0.1.jar
+          if-no-files-found: error
+          retention-days: 90

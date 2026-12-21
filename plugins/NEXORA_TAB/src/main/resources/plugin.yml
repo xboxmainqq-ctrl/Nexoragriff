@@ -1,0 +1,7 @@
+name: NEXORA_TAB
+main: ru.nexora.tab.NEXORATab
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Оформленный список игроков NEXORA для Bedrock/Nukkit-MOT"
+softdepend: [NEXORA_AdminRanks, NEXORA_Prefix, NEXORA_Donate, NEXORA_Survival]

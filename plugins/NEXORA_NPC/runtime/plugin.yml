@@ -1,0 +1,17 @@
+name: NEXORA_NPC
+main: ru.nexora.npc.NexoraNpc
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "NPC-торговцы со скинами: донат-шоп, магазин, телепортер, кейсы"
+commands:
+  npc:
+    description: Управление NPC
+    usage: "/npc <create|remove|list|move|cmd|name|skin|reload>"
+  farmerquests:
+    description: Открыть фермерские задания
+    usage: "/farmerquests"
+permissions:
+  nexora.npc.admin:
+    description: Создание и удаление NPC
+    default: op

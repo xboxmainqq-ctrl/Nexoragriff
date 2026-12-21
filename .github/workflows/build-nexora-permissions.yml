@@ -1,0 +1,48 @@
+name: Build NEXORA_Permissions
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_Permissions/**"
+      - ".github/workflows/build-nexora-permissions.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: nexora-permissions-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_Permissions
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Permissions/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Permissions
+          path: plugins/NEXORA_Permissions/target/NEXORA_Permissions.jar
+          if-no-files-found: error
+          retention-days: 90
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          cp plugins/NEXORA_Permissions/target/NEXORA_Permissions.jar dist/plugins/NEXORA_Permissions.jar
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            cp plugins/NEXORA_Permissions/target/NEXORA_Permissions.jar dist/plugins/NEXORA_Permissions.jar
+            git add -f dist/plugins/NEXORA_Permissions.jar
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Build NEXORA_Permissions.jar [skip ci]"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            sleep 2
+          done
+          exit 1

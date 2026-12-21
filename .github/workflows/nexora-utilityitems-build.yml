@@ -1,0 +1,27 @@
+name: Build NEXORA UtilityItems
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_UtilityItems/**"
+      - ".github/workflows/nexora-utilityitems-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build
+        run: mvn -B -f plugins/NEXORA_UtilityItems/pom.xml clean package
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_UtilityItems
+          path: plugins/NEXORA_UtilityItems/target/NEXORA_UtilityItems.jar
+          if-no-files-found: error

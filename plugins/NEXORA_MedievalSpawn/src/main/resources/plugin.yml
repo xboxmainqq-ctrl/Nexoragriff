@@ -1,0 +1,15 @@
+name: NEXORA_MedievalSpawn
+main: ru.nexora.medievalspawn.MedievalSpawnPlugin
+version: "1.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Builds a medieval town with a castle around the player: /spawnbuild"
+commands:
+  spawnbuild:
+    description: Build the NEXORA medieval spawn around you
+    usage: "/spawnbuild [confirm]"
+    permission: nexora.medievalspawn.build
+permissions:
+  nexora.medievalspawn.build:
+    description: Allows building the medieval spawn
+    default: op

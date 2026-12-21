@@ -1,0 +1,43 @@
+name: Build NEXORA_AdminPanel
+on:
+  push:
+    paths:
+      - "plugins/NEXORA_AdminPanel/**"
+      - ".github/workflows/nexora-adminpanel-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build plugin
+        run: mvn -B -f plugins/NEXORA_AdminPanel/pom.xml clean package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_AdminPanel
+          path: plugins/NEXORA_AdminPanel/target/NEXORA_AdminPanel.jar
+          if-no-files-found: error
+      - name: Commit JAR to the branch
+        if: github.ref_type == 'branch'
+        run: |
+          mkdir -p dist/plugins
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            cp plugins/NEXORA_AdminPanel/target/NEXORA_AdminPanel.jar dist/plugins/NEXORA_AdminPanel.jar
+            git add -f dist/plugins/NEXORA_AdminPanel.jar
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Build NEXORA_AdminPanel.jar [skip ci]"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            sleep 2
+          done
+          exit 1

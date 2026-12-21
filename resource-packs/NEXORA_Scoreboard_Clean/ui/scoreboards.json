@@ -1,0 +1,11 @@
+{
+  "namespace": "scoreboard",
+  "scoreboard_sidebar_score": {
+    "ignored": true,
+    "visible": false,
+    "size": [
+      0,
+      0
+    ]
+  }
+}

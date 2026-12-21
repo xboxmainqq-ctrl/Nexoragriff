@@ -1,0 +1,42 @@
+name: Build NEXORA Disks
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/NEXORA_Disks/**"
+      - ".github/workflows/build-nexora-disks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexora-disks-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build NEXORA_Disks (retry transient Maven Central errors)
+        working-directory: plugins/NEXORA_Disks
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "Maven build attempt ${attempt}/5"
+            if mvn -B -Dmaven.wagon.http.retryHandler.count=5 clean package; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 20)); fi
+          done
+          echo "Build failed after 5 attempts."
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_Disks
+          path: plugins/NEXORA_Disks/target/NEXORA_Disks.jar
+          if-no-files-found: error
+          retention-days: 90

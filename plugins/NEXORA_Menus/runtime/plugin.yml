@@ -1,0 +1,16 @@
+name: NEXORA_Menus
+main: ru.nexora.menus.NexoraMenus
+version: "2.0.0"
+api: ["1.0.0"]
+author: NEXORA
+description: "Chest-style menus (54 slots) with sections: kits, shop, homes, warps, teleports, clans, balance"
+softdepend: [NEXORA_Survival, NEXORA_PvP, NEXORA_Donate]
+commands:
+  menu:
+    description: Open the NEXORA menu (or one of its sections)
+    usage: "/menu [kits|shop|balance|homes|warps|tp|players|clans|donate]"
+    aliases: ["menus"]
+permissions:
+  nexora.menus.use:
+    description: Open NEXORA menus
+    default: true

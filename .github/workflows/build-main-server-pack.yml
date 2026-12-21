@@ -1,0 +1,183 @@
+name: Build main NEXORA server pack
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "NEXORA-API/**"
+      - "NEXORA-DATA/**"
+      - "NEXORA-ECONOMY/**"
+      - "plugins/NEXORA_AdminRanks/**"
+      - "plugins/NEXORA_Donate/**"
+      - "plugins/NEXORA_Permissions/**"
+      - "plugins/NEXORA_AdminPanel/**"
+      - "plugins/NEXORA_Profile/**"
+      - "plugins/NEXORA_Survival/**"
+      - "plugins/NEXORA_PvP/**"
+      - "plugins/NEXORA_Scoreboard/**"
+      - "plugins/NEXORA_Market/**"
+      - "plugins/NEXORA_Artifacts/**"
+      - "plugins/NEXORA_Regions/**"
+      - "plugins/NEXORA_UtilityItems/**"
+      - "plugins/NEXORA_Orbs/**"
+      - "plugins/NEXORA_Seller/**"
+      - "plugins/NEXORA_Events/**"
+      - "plugins/NEXORA_Diagnostics/**"
+      - "plugins/NEXORA_Cosmetics/**"
+      - ".github/workflows/build-main-server-pack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexora-main-server-pack
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build NEXORA API 3.0.0
+        run: gradle --no-daemon -p NEXORA-API clean build
+      - name: Build NEXORA DATA 1.0.1 and run tests
+        run: gradle --no-daemon -p NEXORA-DATA clean build
+      - name: Build NEXORA ECONOMY 1.0.0
+        run: gradle --no-daemon -p NEXORA-ECONOMY clean build
+      - name: Install API for Market
+        run: >
+          mvn --batch-mode --no-transfer-progress install:install-file
+          -Dfile=NEXORA-API/build/libs/NEXORA_API-3.0.0.jar
+          -DgroupId=ru.nexora
+          -DartifactId=NEXORA_API
+          -Dversion=3.0.0
+          -Dpackaging=jar
+          -DgeneratePom=true
+
+      - name: Build updated Maven plugins
+        shell: bash
+        run: |
+          set -euo pipefail
+          for plugin in \
+            NEXORA_AdminRanks \
+            NEXORA_Donate \
+            NEXORA_Permissions \
+            NEXORA_AdminPanel \
+            NEXORA_Profile \
+            NEXORA_Survival \
+            NEXORA_PvP \
+            NEXORA_Scoreboard \
+            NEXORA_Market \
+            NEXORA_Artifacts \
+            NEXORA_Regions \
+            NEXORA_UtilityItems \
+            NEXORA_Orbs \
+            NEXORA_Seller \
+            NEXORA_Events \
+            NEXORA_Diagnostics
+          do
+            echo "Building $plugin"
+            mvn --batch-mode --no-transfer-progress -f "plugins/$plugin/pom.xml" clean package
+          done
+
+      - name: Try build NEXORA_Cosmetics (non-blocking)
+        continue-on-error: true
+        run: mvn --batch-mode --no-transfer-progress -f plugins/NEXORA_Cosmetics/pom.xml clean package
+
+      - name: Stage complete plugin pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/plugins
+          cp NEXORA-API/build/libs/NEXORA_API-3.0.0.jar dist/plugins/NEXORA_API.jar
+          cp NEXORA-DATA/build/libs/NEXORA_DATA-1.0.1.jar dist/plugins/NEXORA_DATA.jar
+          cp NEXORA-ECONOMY/build/libs/NEXORA_ECONOMY-1.0.0.jar dist/plugins/NEXORA_ECONOMY.jar
+          for plugin in \
+            NEXORA_AdminRanks \
+            NEXORA_Donate \
+            NEXORA_Permissions \
+            NEXORA_AdminPanel \
+            NEXORA_Profile \
+            NEXORA_Survival \
+            NEXORA_PvP \
+            NEXORA_Scoreboard \
+            NEXORA_Market \
+            NEXORA_Artifacts \
+            NEXORA_Regions \
+            NEXORA_UtilityItems \
+            NEXORA_Orbs \
+            NEXORA_Seller \
+            NEXORA_Events \
+            NEXORA_Diagnostics
+          do
+            jar=$(find "plugins/$plugin/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' | sort | head -n 1)
+            test -n "$jar"
+            cp "$jar" "dist/plugins/$plugin.jar"
+          done
+          jar=$(find plugins/NEXORA_Cosmetics/target -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' 2>/dev/null | sort | head -n 1 || true)
+          if [ -n "$jar" ]; then cp "$jar" dist/plugins/NEXORA_Cosmetics.jar; fi
+
+      - name: Upload complete server plugin pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA_MAIN_SERVER_PACK
+          path: dist/plugins/*.jar
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Commit built JARs to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p dist/plugins
+            cp NEXORA-API/build/libs/NEXORA_API-3.0.0.jar dist/plugins/NEXORA_API.jar
+            cp NEXORA-DATA/build/libs/NEXORA_DATA-1.0.1.jar dist/plugins/NEXORA_DATA.jar
+            cp NEXORA-ECONOMY/build/libs/NEXORA_ECONOMY-1.0.0.jar dist/plugins/NEXORA_ECONOMY.jar
+            for plugin in \
+              NEXORA_AdminRanks \
+              NEXORA_Donate \
+              NEXORA_Permissions \
+              NEXORA_AdminPanel \
+              NEXORA_Profile \
+              NEXORA_Survival \
+              NEXORA_PvP \
+              NEXORA_Scoreboard \
+              NEXORA_Market \
+              NEXORA_Artifacts \
+              NEXORA_Regions \
+              NEXORA_UtilityItems \
+              NEXORA_Orbs \
+              NEXORA_Seller \
+              NEXORA_Events \
+              NEXORA_Diagnostics
+            do
+              jar=$(find "plugins/$plugin/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' | sort | head -n 1)
+              cp "$jar" "dist/plugins/$plugin.jar"
+            done
+            jar=$(find plugins/NEXORA_Cosmetics/target -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' 2>/dev/null | sort | head -n 1 || true)
+            if [ -n "$jar" ]; then cp "$jar" dist/plugins/NEXORA_Cosmetics.jar; fi
+            git add -f dist/plugins/*.jar
+            if git diff --cached --quiet; then
+              echo "Plugin JAR pack is already current."
+              exit 0
+            fi
+            git commit -m "Build main NEXORA server pack [skip ci]"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1

@@ -1,0 +1,51 @@
+# NPC types. "command" is run BY THE PLAYER who clicks the NPC (without the slash).
+# "skin" is a png (64x64) from plugins/NEXORA_NPC/skins/ . You can drop your own skins there.
+click-cooldown-ms: 600
+look-at-players: true
+look-radius: 6.0
+types:
+  dshop:
+    title: "&d&lДОНАТ-ШОП"
+    subtitle: "&7Скины, сферы, талисманы"
+    command: "dshop"
+    skin: "donate.png"
+  shop:
+    title: "&9&lМАГАЗИН"
+    subtitle: "&7Блоки и расходники"
+    command: "menu shop"
+    skin: "shop.png"
+  teleporter:
+    title: "&b&lТЕЛЕПОРТЕР"
+    subtitle: "&7Варпы и телепорты"
+    command: "menu warps"
+    skin: "teleporter.png"
+  cases:
+    title: "&6&lКЕЙСЫ"
+    subtitle: "&7Открой и испытай удачу"
+    command: "cases"
+    skin: "cases.png"
+  auction:
+    title: "&e&lАУКЦИОН"
+    subtitle: "&7Покупка и продажа между игроками"
+    command: "ah"
+    skin: "auction.png"
+  quests:
+    title: "&2&lЗАДАНИЯ"
+    subtitle: "&7Выполняй и получай награды"
+    command: "quests"
+    skin: "quests.png"
+  arena:
+    title: "&c&lАРЕНА"
+    subtitle: "&7Сражения с игроками"
+    command: "arena"
+    skin: "arena.png"
+  farmer:
+    title: "&a&lФЕРМЕР"
+    subtitle: "&7Одноразовые задания за урожай"
+    command: "farmer"
+    skin: "farmer_v2.png"
+  kits:
+    title: "&6&lНАБОРЫ"
+    subtitle: "&7Стартовые и ежедневные киты"
+    command: "kit"
+    skin: "kits.png"

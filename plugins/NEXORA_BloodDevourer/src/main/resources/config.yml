@@ -1,0 +1,41 @@
+# NEXORA: Кровавый пожиратель
+boss:
+  display-name: "§4§lКРОВАВЫЙ ПОЖИРАТЕЛЬ"
+  max-health: 5000
+  fight-time-seconds: 900
+  spawn-min-hours: 6
+  spawn-max-hours: 12
+  target-range: 48
+  move-speed: 0.22
+  phases:
+    # Boss changes behavior at these remaining-health percentages.
+    fury-health: 0.65
+    frenzy-health: 0.30
+  claw:
+    damage: 8
+    range: 3.2
+    cooldown-seconds: 2
+    multi-target-radius: 3.6
+  slam:
+    damage: 14
+    range: 7
+    cooldown-seconds: 12
+    wave-one-radius: 2.4
+    wave-two-radius: 4.5
+    wave-three-radius: 6.5
+    wave-four-radius: 8.2
+    wave-damage: 5
+  defense:
+    cooldown-seconds: 18
+    duration-seconds: 4
+    damage-reduction: 0.55
+  rewards:
+    # Команды выполняются от консоли; {player} заменяется ником убийцы.
+    commands:
+      - "give {player} diamond 12"
+      - "xp 30 {player}"
+arena:
+  world: ""
+  x: 0
+  y: 80
+  z: 0

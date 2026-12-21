@@ -1,0 +1,5 @@
+# Игроки с этим permission видят панель и считаются администрацией.
+access-permission: "nexora.adminpanel.access"
+chat-permission: "nexora.adminpanel.chat"
+# Показывать ли в списке персонала операторов сервера.
+include-operators: true
