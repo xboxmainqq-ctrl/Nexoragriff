@@ -293,6 +293,18 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
     }
 
+    /** Set the base damage before NEXORA_CustomEnchantments applies its NBT bonuses. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onReaperBaseDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker)) {
+            return;
+        }
+        Catalog.Def def = defOf(attacker.getInventory().getItemInHand());
+        if (def != null && def.id.equals("reaper_scythe")) {
+            event.setDamage((float) def.damage);
+        }
+    }
+
     private void swordHit(EntityDamageByEntityEvent event, Player attacker) {
         Catalog.Def def = defOf(attacker.getInventory().getItemInHand());
         if (def == null || def.kind != Catalog.Kind.SWORD) {
@@ -328,8 +340,6 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
                 }
                 break;
             case "reaper_scythe":
-                // Custom items have no vanilla attack damage, so apply the catalog base damage.
-                event.setDamage((float) def.damage);
                 if (Math.random() < reaperSlowChance) {
                     target.addEffect(Effect.getEffect(Catalog.SLOWNESS).setDuration(40).setAmplifier(0));
                     attacker.sendTip("§5☠ Коса Жнеца замедлила цель!");
