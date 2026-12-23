@@ -97,6 +97,7 @@ final class CasesBridge {
     /** the id the plugin knows for an id from an old case config (or the same id) */
     static String map(String id) {
         String key = id.toLowerCase(Locale.ROOT);
+        if (key.equals("reaper")) return "reaper_scythe";
         return OLD.getOrDefault(key, key);
     }
 

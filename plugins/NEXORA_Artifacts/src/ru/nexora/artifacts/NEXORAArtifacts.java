@@ -42,12 +42,14 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
     private int igniteSeconds;
     private long useCooldownMs;
     private float skinSwordDamage;
+    private double reaperSlowChance;
     private int skinRefundPercent;
 
     /** custom items must be registered before the server starts to accept players */
     @Override
     public void onLoad() {
         Skins.register(this);
+        ReaperItem.register(this);
     }
 
     @Override
@@ -57,6 +59,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         wallet = new Wallet(this);
         wardrobe = new Wardrobe(this);
         Skins.installPack(this);
+        ReaperItem.installPack(this);
         chest = new ChestService(this,
                 getConfig().getString("menu.title", "§l§dДОНАТ-МАГАЗИН"),
                 Math.max(30, getConfig().getInt("menu.open-delay-ticks", 30)),
@@ -94,6 +97,7 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         igniteSeconds = getConfig().getInt("magma-ignite-seconds", 4);
         useCooldownMs = Math.max(0, getConfig().getInt("use-cooldown-ms", 400));
         skinSwordDamage = (float) getConfig().getDouble("skins.sword-base-damage", 8.0);
+        reaperSlowChance = Math.max(0.0, Math.min(1.0, getConfig().getDouble("reaper-scythe-slow-chance", 0.18)));
         skinRefundPercent = Math.max(0, Math.min(100, getConfig().getInt("skins.duplicate-refund-percent", 50)));
     }
 
@@ -289,6 +293,18 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
         }
     }
 
+    /** Set the base damage before NEXORA_CustomEnchantments applies its NBT bonuses. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onReaperBaseDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker)) {
+            return;
+        }
+        Catalog.Def def = defOf(attacker.getInventory().getItemInHand());
+        if (def != null && def.id.equals("reaper_scythe")) {
+            event.setDamage((float) def.damage);
+        }
+    }
+
     private void swordHit(EntityDamageByEntityEvent event, Player attacker) {
         Catalog.Def def = defOf(attacker.getInventory().getItemInHand());
         if (def == null || def.kind != Catalog.Kind.SWORD) {
@@ -321,6 +337,12 @@ public final class NEXORAArtifacts extends PluginBase implements Listener {
                 if (Math.random() < 0.20) {
                     event.setDamage(event.getDamage() + 4);
                     attacker.sendTip("§e⚡ Удар молнии!");
+                }
+                break;
+            case "reaper_scythe":
+                if (Math.random() < reaperSlowChance) {
+                    target.addEffect(Effect.getEffect(Catalog.SLOWNESS).setDuration(40).setAmplifier(0));
+                    attacker.sendTip("§5☠ Коса Жнеца замедлила цель!");
                 }
                 break;
             default:

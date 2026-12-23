@@ -23,6 +23,7 @@ prices:
   swd_shadow: 1200
   swd_thunder: 1800
   swd_netherite: 2200
+  reaper_scythe: 2600
   esw_dawn: 1600
   esw_nova: 1900
   esw_frost: 1500
@@ -73,6 +74,8 @@ shadow-dodge-chance: 0.12
 magma-ignite-seconds: 4
 # Пауза между двумя правыми кликами (телефоны шлют клик дважды).
 use-cooldown-ms: 400
+# Коса Жнеца: шанс замедлить цель при попадании (0.18 = 18%).
+reaper-scythe-slow-chance: 0.18
 
 # ---- Скины (другой внешний вид предметов) ----
 # Скины работают для мечей, сфер, талисманов и зелий. У брони скинов нет.
