@@ -70,6 +70,7 @@ final class ReaperItem {
         public CustomItemDefinition getDefinition() {
             return CustomItemDefinition.simpleBuilder(this, CreativeItemCategory.ITEMS)
                     .allowOffHand(false)
+                    .handEquipped(true)
                     .foil(true)
                     .build();
         }
