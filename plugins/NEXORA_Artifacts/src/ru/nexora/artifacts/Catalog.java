@@ -180,6 +180,13 @@ final class Catalog {
         add(sword("swd_netherite", "§l§8Незеритовый меч", 2200, "minecraft:netherite_sword", 10, 3000,
                 new String[]{"§7Тёмный металл глубин.", "§aУрон 10", "§aШанс иссушить цель (Иссушение, 3 секунды)"}));
 
+        add(sword("reaper_scythe", "§l§5Коса Жнеца", 2600, "nexora:reaper_scythe", 9, 4200,
+                new String[]{"§7Клинок, выкованный в сумраке.", "§aУрон 9", "§dСила I · Вампиризм I · Острота VI",
+                        "§5Шанс 18% замедлить цель на 2 секунды"}));
+        Def reaper = BY_ID.get("reaper_scythe");
+        reaper.custom = Map.of("power", 1, "vampirism", 1, "sharpness", 6);
+        reaper.customLore = new String[]{"§cСила I", "§dВампиризм I", "§bОстрота VI"};
+
         // ---- enchanted swords: real enchantments + NEXORA custom enchantments (read by NEXORA_CustomEnchantments)
         add(enchSword("esw_dawn", "§l§6Клинок Рассвета", 1600,
                 new String[]{"§7Каждый удар лечит хозяина.", "§7Острота VI · Добыча III · Починка · Прочность III",

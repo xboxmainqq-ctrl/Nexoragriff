@@ -1,6 +1,6 @@
 name: NEXORA_Artifacts
 main: ru.nexora.artifacts.NEXORAArtifacts
-version: "1.1.1"
+version: "1.1.2"
 api: ["1.0.0"]
 author: NEXORA
 load: STARTUP
