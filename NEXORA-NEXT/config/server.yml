@@ -1,0 +1,23 @@
+server:
+  name: "NEXORA"
+  environment: "production"
+  minecraft-target: "1.26.60"
+
+runtime:
+  java-required: 21
+  debug: false
+  autosave: true
+  shutdown-timeout-seconds: 30
+
+modules:
+  fail-fast: true
+  load-order:
+    - player
+    - permissions
+    - economy
+    - events
+    - interface
+
+logging:
+  level: "INFO"
+  console-colors: true
