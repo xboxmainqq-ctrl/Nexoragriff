@@ -1,0 +1,7 @@
+name: NEXORA-Core
+main: ru.nexora.bootstrap.NexoraBootstrap
+version: 1.0.0-SNAPSHOT
+api: ["1.0.0"]
+load: STARTUP
+author: NEXORA
+description: NEXORA platform bootstrap and public API host
