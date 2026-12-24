@@ -1,0 +1,32 @@
+name: NEXORA NEXT Build
+
+on:
+  push:
+    branches:
+      - rebuild/core-v1
+    paths:
+      - "NEXORA-NEXT/**"
+      - ".github/workflows/nexora-next.yml"
+  pull_request:
+    paths:
+      - "NEXORA-NEXT/**"
+      - ".github/workflows/nexora-next.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NEXORA-NEXT
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12"
+      - name: Build and test
+        run: gradle clean test build
