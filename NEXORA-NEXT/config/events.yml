@@ -1,0 +1,17 @@
+events:
+  meteor:
+    enabled: true
+    world: "nex"
+    open-delay-seconds: 150
+    despawn-delay-seconds: 120
+    chest-size: 54
+    max-active: 1
+
+  world-boss:
+    enabled: true
+    max-active: 1
+
+  random-events:
+    enabled: true
+    minimum-interval-minutes: 45
+    maximum-interval-minutes: 90
