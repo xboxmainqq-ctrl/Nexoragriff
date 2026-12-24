@@ -1,0 +1,28 @@
+database:
+  primary: "sqlite"
+
+  sqlite:
+    file: "data/nexora.db"
+    busy-timeout-ms: 5000
+    journal-mode: "WAL"
+
+  mysql:
+    enabled: false
+    host: "127.0.0.1"
+    port: 3306
+    database: "nexora"
+    username: "nexora"
+    password: ""
+    pool:
+      maximum-size: 10
+      minimum-idle: 2
+      connection-timeout-ms: 10000
+
+  migrations:
+    enabled: true
+    validate-on-startup: true
+
+  backups:
+    enabled: true
+    interval-minutes: 60
+    keep-last: 24
